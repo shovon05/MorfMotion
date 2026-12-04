@@ -5,8 +5,13 @@ B64="${KEYSTORE_B64:-${APK_KEYSTORE_B64:-}}"
 PASSWORD="${KEYSTORE_PASSWORD:-${APK_KEYSTORE_PASSWORD:-}}"
 ALIAS="${KEYSTORE_ALIAS:-${APK_KEYSTORE_ALIAS:-}}"
 ENTRY_PASSWORD="${KEYSTORE_ENTRY_PASSWORD:-${APK_KEYSTORE_ENTRY_PASSWORD:-$PASSWORD}}"
+REQUIRE_KEYSTORE="${REQUIRE_KEYSTORE:-0}"
 
 if [ -z "$B64" ]; then
+  if [ "$REQUIRE_KEYSTORE" = "1" ]; then
+    echo "::error::KEYSTORE_B64 secret is missing; refusing to build APKs without the release signing keystore."
+    exit 1
+  fi
   exit 0
 fi
 
@@ -15,6 +20,7 @@ export CONVERT_KEYSTORE_ENTRY_PASSWORD="$ENTRY_PASSWORD"
 export CONVERT_KEYSTORE_ALIAS="$ALIAS"
 
 mkdir -p .secrets
+chmod 700 .secrets
 printf '%s' "$B64" | tr -d '[:space:]' | base64 -d > .secrets/release-source.keystore
 
 cat > .secrets/ConvertKeystore.java <<'JAVA'
@@ -24,6 +30,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.Key;
 import java.security.KeyStore;
+import java.security.MessageDigest;
 import java.security.Provider;
 import java.security.Security;
 import java.security.cert.Certificate;
@@ -41,6 +48,7 @@ public final class ConvertKeystore {
     Path input = Path.of(args[0]);
     Path output = Path.of(args[1]);
     Path aliasOut = Path.of(args[2]);
+    Path fpOut = Path.of(args[3]);
 
     String rawStorePassword = envOr("CONVERT_KEYSTORE_PASSWORD", "");
     String rawEntryPassword = envOr("CONVERT_KEYSTORE_ENTRY_PASSWORD", rawStorePassword);
@@ -106,6 +114,14 @@ public final class ConvertKeystore {
       bks.store(stream, outStorePassword);
     }
     Files.writeString(aliasOut, alias);
+
+    byte[] digest = MessageDigest.getInstance("SHA-256").digest(chain[0].getEncoded());
+    StringBuilder hex = new StringBuilder();
+    for (int i = 0; i < digest.length; i++) {
+      if (i > 0) hex.append(':');
+      hex.append(String.format("%02X", digest[i]));
+    }
+    Files.writeString(fpOut, hex.toString());
   }
 
   private static String resolveAlias(KeyStore store, String type, String requested) throws Exception {
@@ -172,9 +188,15 @@ javac -cp .cache/tools/morphe-cli.jar .secrets/ConvertKeystore.java
 java -cp ".cache/tools/morphe-cli.jar:.secrets" ConvertKeystore \
   .secrets/release-source.keystore \
   .secrets/release.bks \
-  .secrets/resolved-alias.txt
+  .secrets/resolved-alias.txt \
+  .secrets/cert-sha256.txt
 
+chmod 600 .secrets/release-source.keystore .secrets/release.bks
 RESOLVED_ALIAS="$(cat .secrets/resolved-alias.txt)"
-echo "KEYSTORE_FILE=.secrets/release.bks" >> "$GITHUB_ENV"
-echo "RESOLVED_KEYSTORE_ALIAS=$RESOLVED_ALIAS" >> "$GITHUB_ENV"
-echo "Restored signing keystore (.secrets/release.bks) using alias '$RESOLVED_ALIAS'."
+CERT_SHA256="$(cat .secrets/cert-sha256.txt)"
+{
+  echo "KEYSTORE_FILE=.secrets/release.bks"
+  echo "RESOLVED_KEYSTORE_ALIAS=$RESOLVED_ALIAS"
+  echo "KEYSTORE_CERT_SHA256=$CERT_SHA256"
+} >> "$GITHUB_ENV"
+echo "Restored private signing keystore (.secrets/release.bks) [cert SHA-256: $CERT_SHA256]."

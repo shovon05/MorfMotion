@@ -10,7 +10,7 @@ import {
   isMainScript,
   runMorphe,
 } from "./builder-common.mjs";
-import { envPath, rootBuild, packageNameOptionsDisabled } from "./morphe.mjs";
+import { envPath, packageNameOptionsDisabled } from "./morphe.mjs";
 
 const root = builderRoot(import.meta.url);
 const command = process.argv[2] || "build";
@@ -46,14 +46,9 @@ export const appConfigs = {
     requestedVersion: env("GOOGLE_PHOTOS_APK_VERSION"),
     input: envPath("GOOGLE_PHOTOS_APK", "input/google-photos.apk"),
     url: env("GOOGLE_PHOTOS_APK_URL"),
-    output: envPath("GOOGLE_PHOTOS_OUT", rootBuild ? "output/root/google-photos-root.apk" : "output/google-photos-patched.apk"),
-    options: envPath("GOOGLE_PHOTOS_OPTIONS", rootBuild ? "config/devanced/root/google-photos-options.json" : "config/devanced/google-photos-options.json"),
-    result: envPath("GOOGLE_PHOTOS_RESULT", rootBuild ? "output/root/google-photos-result.json" : "output/google-photos-result.json"),
-    rootModuleId: "morfmotion_google_photos_root",
-    rootModuleName: "MorfMotion Google Photos Root",
-    rootApkPath: "system/product/app/Photos/Photos.apk",
-    zygiskRepo: env("GOOGLE_PHOTOS_ZYGISK_REPO") || "MeowDump/Unlimited-Photos-Storage",
-    rootModuleTemplate: "config/devanced/templates/google-photos-root-template",
+    output: envPath("GOOGLE_PHOTOS_OUT", "output/google-photos-patched.apk"),
+    options: envPath("GOOGLE_PHOTOS_OPTIONS", "config/devanced/google-photos-options.json"),
+    result: envPath("GOOGLE_PHOTOS_RESULT", "output/google-photos-result.json"),
   },
 };
 
@@ -71,9 +66,7 @@ if (isMain) {
     MORPHE_PATCHES_VERSION: env("DEVANCED_PATCHES_VERSION") || env("MORPHE_PATCHES_VERSION") || "stable",
     MORPHE_CREATE_DEFAULT_OPTIONS: env("MORPHE_CREATE_DEFAULT_OPTIONS") || "1",
     MORPHE_DISABLE_PACKAGE_RENAME_OPTIONS: env("MORPHE_DISABLE_PACKAGE_RENAME_OPTIONS") || "1",
-    ROOT_ALLOW_OPTIONS_FILE: "1",
     GOOGLE_PHOTOS_OPTIONS: env("GOOGLE_PHOTOS_OPTIONS") || "config/devanced/google-photos-options.json",
-    GOOGLE_PHOTOS_ZYGISK_REPO: env("GOOGLE_PHOTOS_ZYGISK_REPO") || "MeowDump/Unlimited-Photos-Storage",
   };
 
   applyDefaultPatchArgs(childEnv, command, { optionsUpdate: true });

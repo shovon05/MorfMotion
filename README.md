@@ -2,13 +2,13 @@
 
 # MorfMotion
 
-**Personal automated Android APK patcher & root-module pipeline (`arm64-v8a` · Latest Compatible)**  
+**Personal automated Android APK patcher (`arm64-v8a` · Always Stable · Non-Root)**  
 Built for my own daily driver setup so I never have to patch APKs manually.
 
 [![15-Day Stable Sync & Builder](https://github.com/shovon05/MorfMotion/actions/workflows/sync-and-build.yml/badge.svg)](https://github.com/shovon05/MorfMotion/actions/workflows/sync-and-build.yml)
 [![Latest Release](https://img.shields.io/github/v/release/shovon05/MorfMotion?label=auto-release&color=blue)](https://github.com/shovon05/MorfMotion/releases/tag/auto-release)
 [![Arch](https://img.shields.io/badge/arch-arm64--v8a%20only-059669)](#target-apps--sources)
-[![Variants](https://img.shields.io/badge/variants-APK%20%2B%20Root%20Module-7c3aed)](#how-it-works)
+[![Policy](https://img.shields.io/badge/builds-stable%20recommended%20only-2563eb)](#how-it-works)
 
 [Download Latest Releases](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) · [Workflow Runs](https://github.com/shovon05/MorfMotion/actions) · [Report an Issue](https://github.com/shovon05/MorfMotion/issues)
 
@@ -18,35 +18,33 @@ Built for my own daily driver setup so I never have to patch APKs manually.
 
 ## About This Repo
 
-I maintain **MorfMotion** primarily for **personal use**—to keep the Android apps I actually use updated on **latest patch-compatible** releases (both **non-root APKs** and **Magisk/KernelSU root modules**), signed with my own key, and bundled alongside **MicroG-RE** in a single GitHub Release.
+I maintain **MorfMotion** primarily for **personal use**—to keep the non-root Android apps I actually use updated strictly on **stable patch releases and stable recommended APKs**, consistently signed with my own private keystore, and bundled alongside the official **MicroG-RE** companion APK in a single GitHub Release.
 
-- **Need the builds?** Grab the pre-built `arm64-v8a` APKs and `*-root-module.zip` Magisk/KernelSU modules from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release).
+- **Need the builds?** Grab the pre-built `arm64-v8a` patched APKs and `MicroG-RE` from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release).
 - **Spotted a bug or broken patch?** Open an [Issue](https://github.com/shovon05/MorfMotion/issues) or submit a pull request.
-- **Want your own setup?** Fork the repo, add your keystore secrets, and adjust the JSON files in `config/`.
+- **Want your own setup?** Fork the repo, add your private keystore secrets, and adjust the JSON files in `config/`.
 
 ---
 
 ## Target Apps & Sources
 
-The currently configured **`arm64-v8a`** targets build both **non-root patched APKs** and **Magisk/KernelSU root modules** (`*-root-module.zip`), plus **MicroG-RE** companion APK:
+The currently configured **`arm64-v8a`** pipeline builds **non-root patched APKs** (always using stable patch bundles and non-experimental recommended APK versions) alongside official **MicroG-RE**:
 
 | App | Package Name | Stock / Upstream Source | Patch Source (Stable Only) | MicroG-RE Required |
 | :--- | :--- | :--- | :--- | :---: |
-| **YouTube** | `com.google.android.youtube` | **APKMirror** (`google-inc/youtube`, `arm64-v8a`)* | [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) | Non-root only |
-| **YouTube Music** | `com.google.android.apps.youtube.music` | **APKMirror** (`google-inc/youtube-music`, `arm64-v8a`)* | [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) | Non-root only |
+| **YouTube** | `com.google.android.youtube` | **APKMirror** (`google-inc/youtube`, `arm64-v8a`)* | [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) | Yes |
+| **YouTube Music** | `com.google.android.apps.youtube.music` | **APKMirror** (`google-inc/youtube-music`, `arm64-v8a`)* | [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) | Yes |
 | **Reddit** | `com.reddit.frontpage` | **APKMirror** (`redditinc/reddit`, `arm64-v8a`)* | [MorpheApp/morphe-patches](https://github.com/MorpheApp/morphe-patches) | No |
-| **Google Photos** | `com.google.android.apps.photos` | **APKMirror** (`google-inc/google-photos`, `arm64-v8a`)* | [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) | Non-root only |
+| **Google Photos** | `com.google.android.apps.photos` | **APKMirror** (`google-inc/google-photos`, `arm64-v8a`)* | [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced) | Yes |
 | **MicroG-RE** *(Companion)* | `app.revanced.android.gms` | [MorpheApp/MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) (`icon-arm64-v8a`) | Official prebuilt stable APK | — |
 
-> *Fallback chain if APKMirror fails: `apkmirror` → `apkpure` → `uptodown` → `divxland`. Runs include the latest experimental patch-compatible targets (`MORPHE_INCLUDE_EXPERIMENTAL_TARGETS=1`) and check for newer Google Photos APKs every 15 days.
+> *Fallback chain if APKMirror fails: `apkmirror` → `apkpure` → `uptodown` → `divxland`. Automated runs always stay on stable non-experimental recommended APK versions (`apk_version_source: recommended`, `apk_fallback_to_latest: false`).
 
 > [!NOTE]
-> **Reddit Sign-In (Root vs Non-Root):**
-> - **Rooted devices (Recommended for Google SSO / Play Integrity):** Flash `reddit-*-root-module.zip` in Magisk / KernelSU / APatch. It registers the stock Play-signed package and bind-mounts the patched APK over it so Reddit sign-in works natively.
-> - **Non-Root APK (`reddit-*-patched.apk`):** MorfMotion automatically disables the conflicting universal `Spoof signature` patch (`--di=...`) while keeping Reddit's own signature/installer fix enabled. Sign in using **username/email + password** (Google SSO is blocked by Play Integrity on non-root patched APKs).
+> **Reddit Non-Root Sign-In Fix:** MorfMotion automatically detects duplicate disabled universal patch names (`--di=<index>`) so universal `Spoof signature` is disabled while Reddit's own `Spoof signature` + installer-source patch remains active cleanly. Sign in using **username/email + password** (Google SSO is blocked by Play Integrity on non-root patched APKs).
 
 > [!TIP]
-> **First-Time Non-Root Setup:** Install `microg-*-icon-arm64-v8a.apk` from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) before signing in to non-root **YouTube**, **YouTube Music**, or **Google Photos**.
+> **First-Time Setup:** Install the official `microg-*-icon-arm64-v8a.apk` from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) before signing in to **YouTube**, **YouTube Music**, or **Google Photos**.
 
 ---
 
@@ -56,17 +54,17 @@ The orchestrator workflow ([`sync-and-build.yml`](.github/workflows/sync-and-bui
 
 ```mermaid
 flowchart LR
-    A["15-Day Cron (1st & 16th, 23:50 BST)<br/>or Manual Dispatch"] --> B["Check Upstream Releases & Latest APKs<br/>(Morphe, De-Vanced, Google Photos, MicroG-RE)"]
+    A["15-Day Cron (1st & 16th, 23:50 BST)<br/>or Manual Dispatch"] --> B["Check Upstream Stable Releases<br/>(Morphe, De-Vanced, MicroG-RE)"]
     B -->|No update & assets complete| C["Skip Run"]
     B -->|Update found / Forced| D["Refresh config/*-options.json<br/>& Commit to main"]
-    D --> E["Download Latest Compatible arm64-v8a APKs,<br/>Patch APKs & Package Root Modules"]
-    E --> F["Sign & Update Release: auto-release<br/>(APKs + Root Modules + MicroG-RE)"]
+    D --> E["Download Stable Recommended arm64-v8a APKs<br/>& Patch with Private Keystore"]
+    E --> F["Publish Release: auto-release<br/>(Patched APKs + Official MicroG-RE)"]
 ```
 
-1. **Stable patch + APK check:** Queries GitHub's `/releases/latest` for `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced`, and `MorpheApp/MicroG-RE`, plus checks for newer `Google Photos` APKs and verifies all APKs & `*-root-module.zip` files exist on `auto-release`.
-2. **Skip when unchanged:** If nothing updated and all release assets exist, the workflow skips cleanly.
-3. **Sync, patch & package (`arm64-v8a`):** Updates `config/` options, downloads latest patch-compatible `arm64-v8a` stock APKs, patches non-root APKs (`--striplibs arm64-v8a` + duplicate universal patch guard), packages Magisk/KernelSU root modules, and syncs `MicroG-RE`.
-4. **Combined release:** Publishes all APKs, root modules, and `MicroG-RE` together with artifact sizes and collapsible SHA-256 checksums under [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release).
+1. **Stable release check:** Queries GitHub's `/releases/latest` (non-draft, non-prerelease) for `MorpheApp/morphe-patches`, `RookieEnough/De-Vanced`, and `MorpheApp/MicroG-RE`, and verifies all required APKs exist on `auto-release`.
+2. **Skip when unchanged:** If no upstream stable release changed and all assets exist, the workflow skips cleanly.
+3. **Sync & patch (`arm64-v8a`):** Updates `config/` options, restores your private signing keystore into transient `.secrets/` (`0600`), downloads stable recommended `arm64-v8a` stock APKs, patches with `--striplibs arm64-v8a`, and fetches official `MicroG-RE` (`sha256`-verified).
+4. **Combined release:** Publishes all signed APKs and `MicroG-RE` together with artifact sizes, signing certificate fingerprint, and collapsible SHA-256 checksums under [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release).
 
 ---
 
@@ -77,8 +75,8 @@ Requires **Node.js ≥ 20**, **Java 21**, and **Python 3** (`pip install -r requ
 | Command | Description |
 | :--- | :--- |
 | `npm run status` | Show tracked versions, per-app enabled/disabled patch counts, cache, and build outputs |
-| `npm run check` | Run offline syntax, Python compile, JSON schema, template, workflow, and unit checks |
-| `npm run versions` | Query Morphe tools + compatible stock versions for Morphe targets |
+| `npm run check` | Run offline syntax, Python compile, JSON schema, keystore privacy, workflow, and unit checks |
+| `npm run versions` | Query Morphe tools + stable recommended stock versions for Morphe targets |
 | `npm run options` | Refresh `config/morphe/*-options.json` using current patch bundles |
 | `npm run build` | Download stock APKs, patch, strip unused ABIs, and sign Morphe targets into `output/` |
 | `npm run photos` | Build Google Photos using the De-Vanced builder (`scripts/devanced-builder.mjs`) |
@@ -94,17 +92,17 @@ Requires **Node.js ≥ 20**, **Java 21**, and **Python 3** (`pip install -r requ
 │   │   ├── list-patches.mjs            # Generates per-package step summary tables of patches
 │   │   ├── publish-release.mjs         # Shared GitHub Release create/merge/stale-asset publisher
 │   │   ├── release-notes.mjs           # Generates Markdown release tables & SHA-256 checksums
-│   │   └── restore-morphe-keystore.sh  # Restores PKCS12/JKS/BKS keystore for morphe-cli
+│   │   └── restore-morphe-keystore.sh  # Restores private PKCS12/JKS/BKS keystore for morphe-cli
 │   └── workflows/
-│       ├── sync-and-build.yml          # 15-day sync orchestrator (23:50 BST, + MicroG-RE sync)
+│       ├── sync-and-build.yml          # 15-day stable sync orchestrator (23:50 BST, + MicroG-RE sync)
 │       ├── build.yml                   # Morphe builder (YouTube, YouTube Music, Reddit)
 │       └── build-devanced.yml          # De-Vanced builder (Google Photos)
 ├── config/
-│   ├── patch-versions.json             # Tracked patch, APK & MicroG-RE versions
-│   ├── morphe/                         # Patch options & root module template (Morphe apps)
-│   └── devanced/                       # Patch options & root module template (Google Photos)
+│   ├── patch-versions.json             # Tracked stable patch, APK & MicroG-RE versions
+│   ├── morphe/                         # Patch options (YouTube, YouTube Music, Reddit)
+│   └── devanced/                       # Patch options (Google Photos)
 ├── scripts/
-│   ├── morphe.mjs                      # Core downloader, patcher, ABI stripper & root packager
+│   ├── morphe.mjs                      # Core downloader, patcher & ABI stripper
 │   ├── devanced-builder.mjs            # De-Vanced wrapper around morphe.mjs
 │   ├── builder-common.mjs              # Shared CLI wrapper & release-notes helpers
 │   ├── check.mjs                       # Offline validation & unit test suite (`npm run check`)
@@ -133,20 +131,17 @@ MorfMotion is structured to scale cleanly beyond the current 4 apps:
 2. **External Morphe-compatible patch repos:** Create a `scripts/<name>-builder.mjs` exporting `appConfigs` built with `externalPatchAppConfigs(...)` from `scripts/morphe.mjs` and shared scaffolding from [`scripts/builder-common.mjs`](scripts/builder-common.mjs) (see [`scripts/devanced-builder.mjs`](scripts/devanced-builder.mjs) as a template).
 3. Both [`npm run status`](scripts/status.mjs) and [`.github/scripts/list-patches.mjs`](.github/scripts/list-patches.mjs) automatically discover targets from `scripts/morphe.mjs` and any `scripts/*-builder.mjs`.
 
-### Running Your Own Fork
-1. Fork this repository and go to **Settings → Actions → General** → set **Workflow permissions** to **Read and write permissions**.
-2. Add your signing keystore under **Settings → Secrets and variables → Actions**:
+### Private Signing Keystore Setup
+All signing material stays strictly in **GitHub Actions Encrypted Secrets** (never committed to git).
 
 | Secret | Required | Description |
 | :--- | :---: | :--- |
-| `KEYSTORE_B64` | Yes | Base64-encoded keystore (`PKCS12`, `JKS`, or `BKS` — e.g. `base64 -i my.keystore \| tr -d '\n'`) |
+| `KEYSTORE_B64` | Yes | Base64-encoded keystore (`PKCS12`, `JKS`, or `BKS` — e.g. `base64 -i morphe.keystore \| tr -d '\n'`) |
 | `KEYSTORE_ALIAS` | Recommended | Key alias inside the keystore (auto-detected if there is only one key entry) |
 | `KEYSTORE_ENTRY_PASSWORD` | Yes | Key entry password |
 | `KEYSTORE_PASSWORD` | Optional | Keystore container password (can be omitted for BKS keystores without a store password) |
 
 > `APK_KEYSTORE_*` secret names are also accepted as fallbacks.
-
-3. Trigger **Actions → 15-Day Stable Sync & Builder → Run workflow** with `force_run: true` for the initial release.
 
 ---
 

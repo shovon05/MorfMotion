@@ -8,7 +8,7 @@ function parseArgs(argv) {
     repo: 'MorpheApp/morphe-patches',
     patchesMeta: '.cache/tools/patches.json',
     cliMeta: '.cache/tools/morphe-cli.json',
-    patchesVersion: process.env.PATCHES_VERSION || 'latest',
+    patchesVersion: process.env.PATCHES_VERSION || 'stable',
     cliVersion: process.env.MORPHE_CLI_VERSION || 'latest',
   };
 
@@ -64,7 +64,7 @@ const rawPatchesMeta = readJsonSafe(opts.patchesMeta);
 const patchesMeta = metaMatchesRepo(rawPatchesMeta, opts.repo) ? rawPatchesMeta : null;
 const cliMeta = readJsonSafe(opts.cliMeta);
 
-const patchesTag = patchesMeta?.tag || opts.patchesVersion || 'latest';
+const patchesTag = patchesMeta?.tag || opts.patchesVersion || 'stable';
 const patchesUrl =
   patchesMeta?.url ||
   (patchesTag && !['latest', 'stable'].includes(patchesTag.toLowerCase())
@@ -78,6 +78,9 @@ lines.push('');
 lines.push(`- **Patches**: [${opts.repo} \`${patchesTag}\`](${patchesUrl})`);
 lines.push(`- **Morphe CLI**: \`${cliVersion}\``);
 lines.push(`- **Architecture**: \`arm64-v8a\``);
+if (process.env.KEYSTORE_CERT_SHA256) {
+  lines.push(`- **Signing Cert (SHA-256)**: \`${process.env.KEYSTORE_CERT_SHA256}\``);
+}
 lines.push(`- **Built**: ${new Date().toUTCString()}`);
 lines.push('');
 
@@ -115,57 +118,13 @@ if (existsSync('output')) {
     }
 
     rows.push(
-      `| **${res.label || res.app}** | \`${res.packageVersion || 'unknown'}\` | Standard APK | \`${artifact}\` | ${stats?.sizeMb || '—'} | ✅ ${succeeded} / ❌ ${failed} | ${status} |`,
-    );
-  }
-}
-
-const rootResults = {};
-if (existsSync('output/root')) {
-  for (const file of readdirSync('output/root')) {
-    if (!file.endsWith('-result.json')) continue;
-    const res = readJsonSafe(join('output/root', file));
-    if (!res) continue;
-    const id = res.app || file.replace(/-result\.json$/, '');
-    rootResults[id] = res;
-  }
-}
-
-const rootMeta = readJsonSafe('output/root-modules/root-modules.json');
-const reportedRootIds = new Set();
-
-if (rootMeta?.targets) {
-  for (const target of rootMeta.targets) {
-    reportedRootIds.add(target.id);
-    const res = rootResults[target.id] || null;
-    const succeeded = patchNames(res?.appliedPatches).length;
-    const failed = patchNames(res?.failedPatches).length;
-    totalSucceeded += succeeded;
-    totalFailed += failed;
-
-    const artifact = basename(target.module);
-    const stats = fileStats(target.module);
-    if (stats) {
-      checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
-    }
-
-    const patchCell = res ? `✅ ${succeeded} / ❌ ${failed}` : '—';
-    rows.push(
-      `| **${target.label || target.id}** | \`${target.version || 'unknown'}\` | Root Module | \`${artifact}\` | ${stats?.sizeMb || '—'} | ${patchCell} | ✅ Ready |`,
-    );
-  }
-}
-
-for (const res of Object.values(rootResults)) {
-  if (res.success === false && !reportedRootIds.has(res.app)) {
-    rows.push(
-      `| **${res.label || res.app}** | \`${res.packageVersion || 'unknown'}\` | Root Module | \`N/A\` | — | — | ❌ ${res.error ? String(res.error).split(/\r?\n/)[0] : 'Failed'} |`,
+      `| **${res.label || res.app}** | \`${res.packageVersion || 'unknown'}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || '—'} | ✅ ${succeeded} / ❌ ${failed} | ${status} |`,
     );
   }
 }
 
 if (rows.length) {
-  lines.push('| App | Version | Variant | Artifact | Size | Patches | Status |');
+  lines.push('| App | Version | Type | Artifact | Size | Patches | Status |');
   lines.push('| :--- | :--- | :--- | :--- | ---: | :---: | :--- |');
   lines.push(...rows);
   lines.push('');

@@ -63,9 +63,9 @@ async function discoverAppPackages() {
 
 const targetToPackage = await discoverAppPackages();
 
-// Load options overrides keyed by package name (excluding root/ subdirs unless ROOT_BUILD is set).
+// Load options overrides keyed by package name.
 const overridesByPackage = new Map();
-const candidates = findOptionsFiles('config').filter((p) => !p.includes('/root/') && !p.includes('\\root\\'));
+const candidates = findOptionsFiles('config');
 
 for (const filePath of candidates) {
   try {

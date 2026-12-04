@@ -108,7 +108,6 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
         label: label || id,
         version: "unknown",
         standard: null,
-        root: null,
       };
     }
     return apps[id];
@@ -139,37 +138,6 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     });
   }
 
-  const rootOutputDir = join(root, "output/root");
-  if (fs.existsSync(rootOutputDir)) {
-    fs.readdirSync(rootOutputDir).sort().forEach((file) => {
-      if (file.endsWith("-result.json")) {
-        try {
-          const res = JSON.parse(fs.readFileSync(join(rootOutputDir, file), "utf8"));
-          const appObj = getApp(res.app || res.id, res.label);
-          if (res.packageVersion) appObj.version = res.packageVersion;
-          appObj.root = res;
-        } catch {}
-      }
-    });
-  }
-
-  const rootMetaPath = join(root, "output/root-modules/root-modules.json");
-  if (fs.existsSync(rootMetaPath)) {
-    try {
-      const rootMeta = JSON.parse(fs.readFileSync(rootMetaPath, "utf8"));
-      (rootMeta.targets || []).forEach((target) => {
-        const appObj = getApp(target.id, target.label);
-        if (target.version) appObj.version = target.version;
-        appObj.root = {
-          ...(appObj.root || {}),
-          success: true,
-          output: target.module,
-          artifactName: basename(target.module),
-        };
-      });
-    } catch {}
-  }
-
   const patchLines = [];
   let patchVersionsConfig = {};
   try {
@@ -198,14 +166,9 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       }
       patchLines.push(`- **${source.label || "Patches"}**: [${source.repo} \`${tag}\`](${url})`);
     }
-  } else if (patchesRepo) {
-    const repoKey = patchesRepo.toLowerCase().includes("de-vanced")
-      ? patchVersionsConfig.devanced
-      : patchVersionsConfig.morphe;
-    let patchesTag = process.env.PATCHES_VERSION || repoKey || "latest";
-    let patchesUrl = patchesTag && !["latest", "stable"].includes(patchesTag.toLowerCase())
-      ? `https://github.com/${patchesRepo}/releases/tag/${encodeURIComponent(patchesTag)}`
-      : `https://github.com/${patchesRepo}/releases`;
+  } else {
+    let patchesTag = process.env.PATCHES_VERSION || "stable";
+    let patchesUrl = `https://github.com/${patchesRepo}/releases`;
     try {
       const patchesMeta = JSON.parse(fs.readFileSync(join(root, ".cache/tools/patches.json"), "utf8"));
       if (metaMatchesRepo(patchesMeta, patchesRepo)) {
@@ -222,65 +185,55 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     cliVersion = cliMeta.tag || cliVersion;
   } catch {}
 
-  const lines = [
-    `## ${heading}`,
-    "",
-    ...patchLines,
-    `- **Morphe CLI**: \`${cliVersion}\``,
-    `- **Architecture**: \`arm64-v8a\``,
-    `- **Built**: ${new Date().toUTCString()}`,
-    "",
-  ];
-
-  const appKeys = Object.keys(apps).sort();
-  if (appKeys.length === 0) {
-    lines.push("_No artifacts were built._");
-    lines.push("");
-    console.log(lines.join("\n"));
-    return;
+  const lines = [];
+  lines.push(`## ${heading}`);
+  lines.push("");
+  lines.push(...patchLines);
+  lines.push(`- **Morphe CLI**: \`${cliVersion}\``);
+  lines.push("- **Architecture**: `arm64-v8a`");
+  if (process.env.KEYSTORE_CERT_SHA256) {
+    lines.push(`- **Signing Cert (SHA-256)**: \`${process.env.KEYSTORE_CERT_SHA256}\``);
   }
+  lines.push(`- **Built**: ${new Date().toUTCString()}`);
+  lines.push("");
 
-  lines.push("| App | Version | Variant | Artifact | Size | Patches | Status |");
-  lines.push("| :--- | :--- | :--- | :--- | ---: | :---: | :--- |");
-
-  let totalApplied = 0;
+  const rows = [];
+  let totalSucceeded = 0;
   let totalFailed = 0;
   const checksums = [];
 
-  for (const key of appKeys) {
-    const app = apps[key];
-
-    const recordVariant = (entry, variantLabel) => {
-      const applied = patchesFrom(entry.appliedPatches).length;
-      const failed = failedPatchesFrom(entry.failedPatches).length;
-      totalApplied += applied;
+  for (const app of Object.values(apps).sort((a, b) => a.label.localeCompare(b.label))) {
+    if (app.standard) {
+      const entry = app.standard;
+      const applied = Array.isArray(entry.appliedPatches) ? entry.appliedPatches.length : 0;
+      const failed = Array.isArray(entry.failedPatches) ? entry.failedPatches.length : 0;
+      totalSucceeded += applied;
       totalFailed += failed;
 
       const resolvedOutput = entry.output ? (entry.output.startsWith("/") ? entry.output : join(root, entry.output)) : "";
-      const fileExists = resolvedOutput ? fs.existsSync(resolvedOutput) : false;
-      const ok = entry.success !== false && (applied > 0 || variantLabel === "Root Module") && (!resolvedOutput || fileExists);
-      const artifact = entry.artifactName || (resolvedOutput ? basename(resolvedOutput) : "N/A");
+      const fileExists = resolvedOutput && fs.existsSync(resolvedOutput);
+      const ok = entry.success !== false && applied > 0 && (!resolvedOutput || fileExists);
+      const status = ok ? "✅ Ready" : `❌ ${entry.error ? String(entry.error).split(/\r?\n/)[0] : "Failed"}`;
+      const artifact = entry.artifactName || (entry.output ? basename(entry.output) : "N/A");
       const stats = ok ? fileStats(resolvedOutput) : null;
-      if (stats) checksums.push({ artifact, sizeMb: stats.sizeMb, sha256: stats.sha256 });
-
-      const status = ok
-        ? "✅ Ready"
-        : `❌ ${entry.error || (applied === 0 ? "0 patches applied" : "Artifact missing")}`;
-      const patchCell = variantLabel === "Root Module" && applied === 0 && failed === 0
-        ? "—"
-        : `✅ ${applied} / ❌ ${failed}`;
-
-      lines.push(
-        `| **${app.label}** | \`${app.version}\` | ${variantLabel} | \`${artifact}\` | ${stats?.sizeMb || "—"} | ${patchCell} | ${status} |`,
+      if (stats) {
+        checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
+      }
+      rows.push(
+        `| **${app.label}** | \`${app.version}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || "—"} | ✅ ${applied} / ❌ ${failed} | ${status} |`,
       );
-    };
-
-    if (app.standard) recordVariant(app.standard, "Standard APK");
-    if (app.root) recordVariant(app.root, "Root Module");
+    }
   }
 
-  lines.push("");
-  lines.push(`**Patch Totals**: ✅ ${totalApplied} Succeeded · ❌ ${totalFailed} Failed`);
+  if (rows.length) {
+    lines.push("| App | Version | Type | Artifact | Size | Patches | Status |");
+    lines.push("| :--- | :--- | :--- | :--- | ---: | :---: | :--- |");
+    lines.push(...rows);
+    lines.push("");
+    lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);
+  } else {
+    lines.push("_No artifacts were built._");
+  }
 
   if (checksums.length) {
     lines.push("");
@@ -288,42 +241,11 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     lines.push("");
     lines.push("| Artifact | Size | SHA-256 |");
     lines.push("| :--- | ---: | :--- |");
-    for (const c of checksums) {
-      lines.push(`| \`${c.artifact}\` | ${c.sizeMb} | \`${c.sha256}\` |`);
-    }
+    checksums.forEach((c) => lines.push(`| \`${c.artifact}\` | ${c.sizeMb} | \`${c.sha256}\` |`));
     lines.push("");
     lines.push("</details>");
   }
 
   lines.push("");
-  console.log(lines.join("\n"));
-}
-
-function patchesFrom(patches) {
-  return Array.isArray(patches)
-    ? patches.map(patchName).filter(Boolean)
-    : [];
-}
-
-function failedPatchesFrom(patches) {
-  return Array.isArray(patches)
-    ? patches.map((entry) => ({
-        name: patchName(entry?.name || entry?.patch || entry),
-        reason: firstReasonLine(entry?.error || entry?.reason),
-      })).filter((entry) => entry.name)
-    : [];
-}
-
-function patchName(patch) {
-  if (typeof patch === "string") return patch;
-  if (patch?.name) return patch.name;
-  if (Number.isInteger(patch?.index)) return `#${patch.index}`;
-  return "";
-}
-
-function firstReasonLine(reason) {
-  return String(reason || "")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .find(Boolean) || "";
+  fs.writeFileSync(join(root, "release-notes.md"), lines.join("\n"));
 }

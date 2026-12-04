@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Offline validation suite for MorfMotion scripts, configs, root templates, and workflows.
+// Offline validation suite for MorfMotion scripts, configs, security hygiene, and workflows.
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -136,56 +136,28 @@ for (const file of optionsFiles) {
   }
 }
 
-// 4. Root module templates validation
-const templateDirs = [];
-for (const family of readdirSync(join(root, 'config'), { withFileTypes: true })) {
-  if (!family.isDirectory()) continue;
-  const templatesRoot = join(root, 'config', family.name, 'templates');
-  if (!existsSync(templatesRoot)) continue;
-  for (const tpl of readdirSync(templatesRoot, { withFileTypes: true })) {
-    if (tpl.isDirectory()) templateDirs.push(join(templatesRoot, tpl.name));
+// 4. Keystore & secrets privacy guard
+try {
+  const gitignore = readFileSync(join(root, '.gitignore'), 'utf8');
+  for (const entry of ['.secrets/', '*.keystore', '*.bks', '*.jks', '*.p12', '*.key']) {
+    assert.ok(gitignore.includes(entry), `.gitignore missing privacy rule: ${entry}`);
   }
+  const secretFiles = walkFiles(root, (p) => /\.(keystore|bks|jks|p12|pem)$/i.test(p) || p.includes('/.secrets/'));
+  assert.deepEqual(secretFiles, [], `Keystore/secret files must never live inside repository: ${secretFiles.join(', ')}`);
+  pass('security:keystore-privacy');
+} catch (err) {
+  fail('security:keystore-privacy', err.message);
 }
 
-const requiredTemplateFiles = ['module.prop', 'customize.sh', 'post-mount.sh', 'service.sh', 'uninstall.sh'];
-for (const dir of templateDirs) {
-  const label = relative(root, dir);
-  try {
-    for (const file of requiredTemplateFiles) {
-      assert.ok(existsSync(join(dir, file)), `Missing template file: ${file}`);
-    }
-    const moduleProp = readFileSync(join(dir, 'module.prop'), 'utf8');
-    for (const token of ['{{MODULE_ID}}', '{{MODULE_NAME}}', '{{VERSION}}', '{{VERSION_CODE}}', '{{DESCRIPTION}}']) {
-      assert.ok(moduleProp.includes(token), `module.prop missing placeholder ${token}`);
-    }
-    const customize = readFileSync(join(dir, 'customize.sh'), 'utf8');
-    assert.ok(customize.includes('{{APP_LIST}}'), 'customize.sh missing {{APP_LIST}}');
-
-    const postMount = readFileSync(join(dir, 'post-mount.sh'), 'utf8');
-    assert.ok(postMount.includes('{{APP_LIST}}'), 'post-mount.sh missing {{APP_LIST}}');
-
-    const service = readFileSync(join(dir, 'service.sh'), 'utf8');
-    assert.ok(service.includes('{{APP_LIST}}'), 'service.sh missing {{APP_LIST}}');
-
-    const uninstall = readFileSync(join(dir, 'uninstall.sh'), 'utf8');
-    assert.ok(
-      uninstall.includes('{{PACKAGE_NAMES}}') || /PACKAGES=["'][^"']+["']/.test(uninstall),
-      'uninstall.sh missing {{PACKAGE_NAMES}} or PACKAGES definition',
-    );
-
-    pass(`template:${label}`);
-  } catch (err) {
-    fail(`template:${label}`, err.message);
-  }
-}
-
-// 5. Workflow script reference & hygiene checks
+// 5. Workflow script reference & stable/non-root policy checks
 const workflowFiles = walkFiles(join(root, '.github/workflows'), (p) => p.endsWith('.yml') || p.endsWith('.yaml'));
 for (const file of workflowFiles) {
   const label = relative(root, file);
   try {
     const content = readFileSync(file, 'utf8');
     assert.ok(!content.includes('\t'), 'Contains hard tab characters in YAML');
+    assert.ok(!/ROOT_BUILD|build_root_modules|root-modules/i.test(content), 'Contains unwanted root-module workflow steps');
+    assert.ok(!/MORPHE_INCLUDE_EXPERIMENTAL_TARGETS|include_experimental_targets/i.test(content), 'Contains experimental APK target overrides');
 
     // Verify all local scripts/ or .github/scripts/ invocations exist on disk
     const refs = content.match(/(?:\.github\/scripts|scripts)\/[A-Za-z0-9._-]+\.(?:mjs|py|sh)/g) || [];

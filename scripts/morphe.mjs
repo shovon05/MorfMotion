@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, readFileSync } from "node:fs";
+import { chmodSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -25,21 +25,9 @@ const paths = {
   apkpure: fromRoot(".cache/apkpure"),
   input: fromRoot("input"),
   output: fromRoot("output"),
-  rootModules: fromRoot("output/root-modules"),
 };
 const packageNamePatch = "Change package name";
-const rootDisabledPatches = new Set([
-  "change package name",
-  "gmscore support",
-  "custom branding",
-  "custom branding name for reddit",
-]);
-const rootEnabledPatches = new Set([
-  "disable play store updates",
-]);
-const rootStockInputExtensions = new Set([".apk", ".xapk", ".apkm", ".apks"]);
 const packageNamePattern = /^[a-z]\w*(\.[a-z]\w*)+$/;
-export const rootBuild = truthy(env("ROOT_BUILD"));
 export const packageNameOptionsDisabled = truthy(env("MORPHE_DISABLE_PACKAGE_RENAME_OPTIONS"));
 const defaultTargets = ["youtube", "youtube-music", "reddit"];
 const allYoutubeAbiVariants = [
@@ -59,9 +47,6 @@ export const morpheAppConfigs = {
     divxlandSlug: "youtube",
     apkmirrorOrg: "google-inc",
     apkmirrorRepo: "youtube",
-    rootModuleId: "morfmotion_youtube_root",
-    rootModuleName: "MorfMotion YouTube Root",
-    rootApkPath: "system/product/app/YouTube/YouTube.apk",
   }),
   ...youtubeAbiAppConfigs({
     id: "youtube-music",
@@ -74,9 +59,6 @@ export const morpheAppConfigs = {
     divxlandSlug: "youtube-music",
     apkmirrorOrg: "google-inc",
     apkmirrorRepo: "youtube-music",
-    rootModuleId: "morfmotion_youtube_music_root",
-    rootModuleName: "MorfMotion YouTube Music Root",
-    rootApkPath: "system/product/app/YouTubeMusic/YouTubeMusic.apk",
   }),
   reddit: {
     id: "reddit",
@@ -97,12 +79,9 @@ export const morpheAppConfigs = {
     requestedVersion: env("REDDIT_APK_VERSION"),
     input: envPath("REDDIT_APK", "input/reddit.apk"),
     url: env("REDDIT_APK_URL"),
-    output: envPath("REDDIT_OUT", rootBuild ? "output/root/reddit-root.apk" : "output/reddit-patched.apk"),
-    options: envPath("REDDIT_OPTIONS", rootBuild ? `config/${env("MORPHE_BUILDER") || "morphe"}/root/reddit-options.json` : `config/${env("MORPHE_BUILDER") || "morphe"}/reddit-options.json`),
-    result: envPath("REDDIT_RESULT", rootBuild ? "output/root/reddit-result.json" : "output/reddit-result.json"),
-    rootModuleId: "morfmotion_reddit_root",
-    rootModuleName: "MorfMotion Reddit Root",
-    rootApkPath: "system/app/Reddit/Reddit.apk",
+    output: envPath("REDDIT_OUT", "output/reddit-patched.apk"),
+    options: envPath("REDDIT_OPTIONS", `config/${env("MORPHE_BUILDER") || "morphe"}/reddit-options.json`),
+    result: envPath("REDDIT_RESULT", "output/reddit-result.json"),
   },
 };
 
@@ -148,9 +127,7 @@ export function youtubeAbiAppConfigs(config) {
     const id = youtubeAbiTargetId(config.id, variant);
     const envPrefix = envPrefixFor(config.id);
     const variantEnvPrefix = envPrefixFor(id);
-    const rootOutput = `output/root/${id}-root.apk`;
     const standardOutput = `output/${id}-patched.apk`;
-    const rootResult = `output/root/${id}-result.json`;
     const standardResult = `output/${id}-result.json`;
 
     return [id, {
@@ -183,15 +160,13 @@ export function youtubeAbiAppConfigs(config) {
       requestedVersion: env(`${variantEnvPrefix}_APK_VERSION`) || env(`${envPrefix}_APK_VERSION`),
       input: envPathValue(env(`${variantEnvPrefix}_APK`) || env(`${envPrefix}_APK`) || `input/${id}.apk`),
       url: env(`${variantEnvPrefix}_APK_URL`) || env(`${envPrefix}_APK_URL`),
-      output: envPath(`${variantEnvPrefix}_OUT`, rootBuild ? rootOutput : standardOutput),
+      output: envPath(`${variantEnvPrefix}_OUT`, standardOutput),
       options: envPathValue(
         env(`${variantEnvPrefix}_OPTIONS`)
         || env(`${envPrefix}_OPTIONS`)
-        || (rootBuild ? `config/${env("MORPHE_BUILDER") || "morphe"}/root/${config.id}-options.json` : `config/${env("MORPHE_BUILDER") || "morphe"}/${config.id}-options.json`),
+        || `config/${env("MORPHE_BUILDER") || "morphe"}/${config.id}-options.json`,
       ),
-      result: envPath(`${variantEnvPrefix}_RESULT`, rootBuild ? rootResult : standardResult),
-      rootModuleId: `${config.rootModuleId}_${variant.artifactAbi.replaceAll("-", "_")}`,
-      rootModuleName: `${config.rootModuleName} (${variant.artifactAbi})`,
+      result: envPath(`${variantEnvPrefix}_RESULT`, standardResult),
     }];
   }));
 }
@@ -296,9 +271,6 @@ async function main() {
       break;
     case "release-check":
       await checkReleaseOutputs();
-      break;
-    case "root-modules":
-      await packageRootModules();
       break;
     case "clean":
       clean();
@@ -465,7 +437,6 @@ function discardReleaseOutput(output, label, app = null) {
 
 
 function stripLibsForApp(app) {
-  if (rootBuild) return "";
   const override = env("MORPHE_STRIP_LIBS");
   if (override) {
     return ["none", "false", "0", "off"].includes(override.toLowerCase()) ? "" : override;
@@ -505,11 +476,9 @@ async function buildApp(app, tools) {
     args.push("--striplibs", stripLibs);
   }
 
-  if (existsSync(app.options) && (!rootBuild || truthy(env("ROOT_ALLOW_OPTIONS_FILE")))) {
+  if (existsSync(app.options)) {
     args.push("--options-file", app.options);
     if (truthy(env("MORPHE_OPTIONS_UPDATE"))) args.push("--options-update");
-  } else if (rootBuild && existsSync(app.options)) {
-    console.log(`${app.label}: ignoring ${relative(app.options)} for root build so Morphe default patches stay enabled.`);
   }
 
   const duplicateDisableArgs = duplicateUniversalDisableArgs(app, tools, patchArgs);
@@ -517,12 +486,7 @@ async function buildApp(app, tools) {
 
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
-  if (rootBuild) {
-    await assertRootPackageName(app);
-    await renameVersionedBuildOutput(app, "root");
-  } else {
-    await renameVersionedBuildOutput(app);
-  }
+  await renameVersionedBuildOutput(app);
 }
 
 async function writeBuildFailure(app, error) {
@@ -548,21 +512,6 @@ async function writeBuildFailure(app, error) {
 
 function shouldContinueBuildOnError() {
   return truthy(env("MORPHE_CONTINUE_ON_ERROR")) || truthy(env("CONTINUE_ON_ERROR")) || passthroughArgs.includes("--continue-on-error");
-}
-
-async function assertRootPackageName(app) {
-  const result = await readJson(app.result);
-  const packageName = result?.packageName;
-  if (!packageName) {
-    console.warn(`${app.label}: could not verify package name because ${relative(app.result)} is missing packageName.`);
-    return;
-  }
-
-  if (packageName !== app.packageName) {
-    throw new Error(`${app.label}: root APK package name is ${packageName}, expected original package ${app.packageName}. Check root patch options.`);
-  }
-
-  console.log(`${app.label}: verified root APK package name ${packageName}.`);
 }
 
 async function renameVersionedBuildOutput(app, variant = "patched") {
@@ -602,208 +551,6 @@ async function appVersionFor(app) {
   const result = await readJson(app.result);
   const apkMeta = await readApkMetadata(app);
   return result?.packageVersion || apkMeta?.version || "unknown";
-}
-
-async function packageRootModules() {
-  checkJava();
-  const apps = selectedApps();
-  const continueOnError = shouldContinueBuildOnError();
-  const stagingRoot = fromRoot(".cache/root-modules");
-  const versionCode = releaseVersionCode();
-
-  rmSync(stagingRoot, { recursive: true, force: true });
-  mkdirSync(paths.rootModules, { recursive: true });
-
-  const packaged = [];
-  const packageable = [];
-  const missing = [];
-  const skippedLabels = [];
-  for (const app of apps) {
-    const outputStatus = await inspectReleaseOutput(app);
-    if (!outputStatus.ok) {
-      if (continueOnError) {
-        console.warn(`warning: ${app.label}: ${outputStatus.reason} - skipping root module (continue-on-error is set).`);
-        discardReleaseOutput(outputStatus.output, app.label, app);
-        skippedLabels.push(app.label);
-        continue;
-      }
-      missing.push(`${app.label}: ${outputStatus.reason}`);
-      continue;
-    }
-
-    await resolveRootStockInput(app);
-    const appVersion = await appVersionFor(app);
-    const moduleVersion = releaseVersionName(appVersion);
-    if (!usableFile(app.input) || !rootStockInputExtensions.has(extname(app.input).toLowerCase())) {
-      const reason = `root modules need the original stock APK or APK split archive at ${relative(app.input)} so the package can be registered before bind mounting`;
-      if (continueOnError) {
-        console.warn(`warning: ${app.label}: ${reason} - skipping root module (continue-on-error is set).`);
-        skippedLabels.push(app.label);
-        continue;
-      }
-      missing.push(`${app.label}: ${reason}`);
-      continue;
-    }
-
-    packageable.push({ app, appVersion, moduleVersion });
-  }
-
-  if (continueOnError && packageable.length === 0) {
-    throw new Error("Root module outputs are incomplete: all selected targets failed to build. Nothing to package.");
-  }
-
-  if (missing.length) {
-    throw new Error(`Root module outputs are incomplete:\n- ${missing.join("\n- ")}`);
-  }
-
-  for (const { app, appVersion, moduleVersion } of packageable) {
-    const moduleDir = join(stagingRoot, app.id);
-    
-    let zygiskAssets = null;
-    if (app.zygiskRepo) {
-      zygiskAssets = await downloadZygiskAssets(app.zygiskRepo);
-    }
-    
-    const builderName = env("MORPHE_BUILDER") || "morphe";
-    const defaultTemplate = `config/${builderName}/templates/root-module`;
-    const templatePath = app.rootModuleTemplate
-      ? fromRoot(app.rootModuleTemplate)
-      : (existsSync(fromRoot(defaultTemplate)) ? fromRoot(defaultTemplate) : null);
-
-    createRootModule(moduleDir, {
-      id: app.rootModuleId,
-      name: app.rootModuleName,
-      version: moduleVersion,
-      versionCode,
-      description: `${app.label} root module by MorfMotion. Installs the patched APK with the original package name and detaches Play Store updates.`,
-      apps: [app],
-      templatePath,
-      zygiskAssets,
-    });
-
-    const zip = join(paths.rootModules, `${app.id}-${safeVersionForFile(appVersion)}-root-module.zip`);
-    createZip(moduleDir, zip);
-    packaged.push({ app, appVersion, file: zip });
-    console.log(`${app.label}: root module written to ${relative(zip)}`);
-  }
-
-  await writeJson(join(paths.rootModules, "root-modules.json"), {
-    generatedAt: new Date().toISOString(),
-    rootBuild: true,
-    compatibleRootManagers: ["Magisk", "KernelSU", "KernelSU Next", "APatch"],
-    installStrategy: {
-      registerOriginalPackage: true,
-      bindMountPatchedBaseApk: true,
-      persistentPatchedApkDir: "/data/adb/morfmotion-root",
-    },
-    playStoreDetach: {
-      unregisterPlayStoreInstaller: true,
-      playStoreDatabaseDetach: "best-effort when sqlite3 is available",
-    },
-    modules: packaged.map(({ file }) => relative(file)),
-    targets: packaged.map(({ app, appVersion, file }) => ({
-      id: app.id,
-      baseId: app.baseId || app.id,
-      label: app.label,
-      abi: app.artifactAbi,
-      apkMirrorArch: app.apkmirrorArch,
-      version: appVersion,
-      packageName: app.packageName,
-      modulePath: app.rootApkPath,
-      apk: relative(app.output),
-      module: relative(file),
-    })),
-  });
-
-  if (skippedLabels.length) {
-    console.warn(`warning: skipped root modules for ${skippedLabels.join(", ")}.`);
-  }
-}
-
-async function resolveRootPatchedOutput(app) {
-  if (usableFile(app.output)) return;
-
-  const result = await readJson(app.result);
-  const resultOutput = result?.output ? resolveMaybeRoot(result.output) : "";
-  if (resultOutput && usableFile(resultOutput)) {
-    app.output = resultOutput;
-    return;
-  }
-
-  if (result?.output) {
-    console.warn(`${app.label}: build result points to missing patched APK ${relative(resultOutput)}.`);
-  }
-}
-
-async function resolveRootStockInput(app) {
-  if (usableFile(app.input)) return;
-
-  const metadata = await readApkMetadata(app);
-  const metadataDestination = metadata?.destination ? resolveMaybeRoot(metadata.destination) : "";
-  if (metadataDestination && usableFile(metadataDestination)) {
-    app.input = metadataDestination;
-    return;
-  }
-
-  if (metadata?.destination) {
-    console.warn(`${app.label}: cached APK metadata points to missing stock input ${relative(metadataDestination)}.`);
-  }
-}
-
-async function downloadZygiskAssets(repo) {
-  const cacheDir = fromRoot(".cache/zygisk");
-  const extractDir = join(cacheDir, "extracted");
-  if (existsSync(join(extractDir, "zygisk"))) {
-    console.log(`Zygisk assets already cached at ${relative(extractDir)}`);
-    return extractDir;
-  }
-
-  rmSync(cacheDir, { recursive: true, force: true });
-  mkdirSync(cacheDir, { recursive: true });
-
-  console.log(`Downloading Zygisk module from ${repo} (latest release)...`);
-  const releaseUrl = `https://api.github.com/repos/${repo}/releases/latest`;
-  const headers = {
-    Accept: "application/vnd.github.v3+json",
-    "User-Agent": "MorfMotion",
-  };
-  if (env("GITHUB_TOKEN") && !env("GITHUB_TOKEN").includes("dummy")) {
-    headers.Authorization = `Bearer ${env("GITHUB_TOKEN")}`;
-  }
-
-  const response = await fetchWithRetry(releaseUrl, { headers });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch Zygisk release info from ${repo}: HTTP ${response.status}`);
-  }
-
-  const release = await response.json();
-  const zipAsset = (release.assets || []).find((a) => a.name.endsWith(".zip"));
-  if (!zipAsset) {
-    throw new Error(`No .zip asset found in ${repo} release ${release.tag_name}`);
-  }
-
-  const zipPath = join(cacheDir, zipAsset.name);
-  console.log(`Downloading ${zipAsset.name} (${release.tag_name})...`);
-  await downloadFile(zipAsset.browser_download_url, zipPath);
-
-  mkdirSync(extractDir, { recursive: true });
-  console.log(`Extracting Zygisk assets...`);
-  const result = spawnSync("jar", ["--extract", "--file", zipPath], {
-    cwd: extractDir,
-    env: process.env,
-    stdio: "inherit",
-  });
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`Failed to extract Zygisk module zip (jar exit ${result.status})`);
-  }
-
-  if (!existsSync(join(extractDir, "zygisk"))) {
-    throw new Error(`Extracted Zygisk module does not contain a zygisk/ directory`);
-  }
-
-  console.log(`Zygisk assets ready (${release.tag_name}) at ${relative(extractDir)}`);
-  return extractDir;
 }
 
 async function downloadApks({ force = false } = {}) {
@@ -1123,13 +870,12 @@ async function printReleaseNotes() {
   const cliMeta = await readJson(releaseAssets.cli.meta);
   const rawPatchesMeta = await readJson(releaseAssets.patches.meta);
   const patchesMeta = rawPatchesMeta?.repo === releaseAssets.patches.repo ? rawPatchesMeta : null;
-  const rootModulesMeta = rootBuild ? await readJson(join(paths.rootModules, "root-modules.json")) : null;
   const patchArgs = parseJsonArrayEnv("MORPHE_EXTRA_ARGS_JSON");
   const patchesTag = patchesMeta?.tag || env("MORPHE_PATCHES_VERSION") || "latest";
   const patchesUrl = releaseUrl(releaseAssets.patches, patchesTag, patchesMeta?.url);
   const lines = [];
 
-  lines.push(rootBuild ? "Automated root module build." : "Automated patched APK build.");
+  lines.push("Automated patched APK build.");
   lines.push("");
   lines.push("## Build Summary");
   lines.push("");
@@ -1137,7 +883,7 @@ async function printReleaseNotes() {
   lines.push(`- Morphe CLI: ${cliMeta?.tag || env("MORPHE_CLI_VERSION") || "latest"}`);
   lines.push(`- Patches repo: ${releaseAssets.patches.repo}`);
   lines.push(`- Patches: [${releaseAssets.patches.repo} ${patchesTag}](${patchesUrl})`);
-  lines.push(`- Build variant: ${rootBuild ? "root module" : "standard APK"}`);
+  lines.push("- Build variant: patched APK");
   lines.push(`- YouTube ABIs: ${youtubeAbiVariants.map((variant) => variant.artifactAbi).join(", ")}`);
   const apkVersionSource = (env("APK_VERSION_SOURCE") || "recommended").toLowerCase();
   lines.push(`- APK version source: ${env("APK_VERSION_SOURCE") || "recommended"}`);
@@ -1146,9 +892,6 @@ async function printReleaseNotes() {
   }
   lines.push(`- Recommended APK fallback to latest: ${truthy(env("APK_FALLBACK_TO_LATEST")) ? "enabled" : "disabled"}`);
   lines.push(`- Patch args: ${patchArgs.length ? patchArgs.join(" ") : "none"}`);
-  if (rootBuild) {
-    lines.push("- Root modules: Magisk, KernelSU, and APatch compatible ZIPs.");
-  }
   lines.push("");
   lines.push("## App Results");
   lines.push("");
@@ -1161,7 +904,7 @@ async function printReleaseNotes() {
     const apkMeta = await readApkMetadata(app);
     const apkVersion = result?.packageVersion || apkMeta?.version || "unknown";
     const sourcePackageName = result?.packageName || app.packageName;
-    const packageName = rootBuild ? app.packageName : app.patchedPackageName || sourcePackageName;
+    const packageName = app.patchedPackageName || sourcePackageName;
     const applied = patchesFrom(result?.appliedPatches);
     const failed = failedPatchesFrom(result?.failedPatches);
     const stepFailures = stepFailuresFrom(result?.patchingSteps);
@@ -1188,10 +931,7 @@ async function printReleaseNotes() {
       const sourceArch = apkMeta?.arch && apkMeta.arch !== abi ? `; source arch ${apkMeta.arch}` : "";
       lines.push(`  - ABI: ${abi}${sourceArch}`);
     }
-    if (rootBuild) lines.push(`  - Module path: /${app.rootApkPath}`);
     if (result?.artifactName) lines.push(`  - Artifact: ${result.artifactName}`);
-    const rootModule = rootModulesMeta?.targets?.find((target) => target.id === app.id);
-    if (rootModule?.module) lines.push(`  - Root module: ${basename(rootModule.module)}`);
     if (sourceParts.length) lines.push(`  - Source: ${sourceParts.join("; ")}`);
     if (result?.success === false && result?.error) lines.push(`  - Error: ${firstReasonLine(result.error)}`);
     if (result?.success === false && result?.errorOutputTail) lines.push(`  - Error output: ${firstReasonLine(result.errorOutputTail)}`);
@@ -1422,47 +1162,16 @@ function patchArgsFor(app) {
     console.log(`${app.label}: adding --force because latest APK fallback is being used.`);
     args.push("--force");
   }
-  if (rootBuild) args.push(...(app.rootPatchArgs || []));
   return args;
 }
 
 async function ensurePatchOptions(app, tools = null) {
   const activeTools = tools || await ensureTools(flag("refresh-tools"));
 
-  if (rootBuild) {
-    await ensureRootPatchArgs(app);
-    return;
-  }
   if (packageNameOptionsDisabled) {
     return;
   }
   await ensurePackageNameOptions(app, activeTools);
-}
-
-async function ensureRootPatchArgs(app) {
-  const patchesList = await fetchPatchesList();
-  const args = [];
-  const disabled = [];
-  const enabled = [];
-
-  for (const patch of patchesList?.patches || []) {
-    if (!patch?.name || !patchCompatibleWithApp(patch, app)) continue;
-
-    const patchKey = patch.name.toLowerCase();
-    if (rootDisabledPatches.has(patchKey)) {
-      args.push("--disable", patch.name);
-      disabled.push(patch.name);
-    } else if (rootEnabledPatches.has(patchKey)) {
-      args.push("--enable", patch.name);
-      enabled.push(patch.name);
-    }
-  }
-
-  app.rootPatchArgs = args;
-
-  console.log(`${app.label}: root build keeps original package ${app.packageName}.`);
-  if (disabled.length) console.log(`${app.label}: root patch args disable: ${disabled.join(", ")}.`);
-  if (enabled.length) console.log(`${app.label}: root patch args enable: ${enabled.join(", ")}.`);
 }
 
 async function ensurePackageNameOptions(app, tools = null) {
@@ -1707,675 +1416,6 @@ function mergePatchOptions(patch, existingEntry) {
     ...defaults,
     ...(existingEntry?.options || {}),
   };
-}
-
-function copyDirRecursive(src, dest) {
-  mkdirSync(dest, { recursive: true });
-  const entries = readdirSync(src, { withFileTypes: true });
-  for (const entry of entries) {
-    const srcPath = join(src, entry.name);
-    const destPath = join(dest, entry.name);
-    if (entry.isDirectory()) {
-      copyDirRecursive(srcPath, destPath);
-    } else {
-      copyFileSync(srcPath, destPath);
-    }
-  }
-}
-
-function createRootModule(moduleDir, { id, name, version, versionCode, description, apps, templatePath = null, zygiskAssets = null }) {
-  rmSync(moduleDir, { recursive: true, force: true });
-  mkdirSync(moduleDir, { recursive: true });
-
-  const packageNames = apps.map((app) => app.packageName);
-  const entries = apps.map((app) => ({
-    ...app,
-    stagedPatchedApkName: `${app.id}-patched.apk`,
-    stagedStockDirName: app.id,
-    fallbackSystemPath: rootSystemPathFor(app.rootApkPath),
-  }));
-
-  if (templatePath && existsSync(templatePath)) {
-    console.log(`Using custom root module template from ${relative(templatePath)}`);
-    copyDirRecursive(templatePath, moduleDir);
-
-    const appListInstall = entries.map((app) => [
-      app.packageName,
-      app.label,
-      app.stagedPatchedApkName,
-      app.stagedStockDirName,
-      app.fallbackSystemPath,
-    ].join("|")).join("\n");
-
-    const appListLifecycle = entries.map((app) => [
-      app.packageName,
-      app.label,
-    ].join("|")).join("\n");
-
-    const replacements = {
-      "{{MODULE_ID}}": id,
-      "{{MODULE_NAME}}": name,
-      "{{VERSION}}": version,
-      "{{VERSION_CODE}}": String(versionCode),
-      "{{DESCRIPTION}}": description,
-      "{{PACKAGE_NAMES}}": packageNames.join(" "),
-    };
-
-    const processDir = (dir) => {
-      const dirEntries = readdirSync(dir, { withFileTypes: true });
-      for (const entry of dirEntries) {
-        const fullPath = join(dir, entry.name);
-        if (entry.isDirectory()) {
-          if (entry.name === "common" || entry.name === "zygisk" || entry.name === "system" || entry.name === "META-INF") {
-            continue;
-          }
-          processDir(fullPath);
-        } else {
-          let content = readFileSync(fullPath, "utf8");
-          for (const [placeholder, value] of Object.entries(replacements)) {
-            content = content.replaceAll(placeholder, value);
-          }
-          if (entry.name === "customize.sh") {
-            content = content.replaceAll("{{APP_LIST}}", appListInstall);
-          } else if (entry.name === "post-mount.sh" || entry.name === "service.sh") {
-            content = content.replaceAll("{{APP_LIST}}", appListLifecycle);
-          }
-          writeFileSync(fullPath, content);
-          if (entry.name.endsWith(".sh")) {
-            chmodSync(fullPath, 0o755);
-          }
-        }
-      }
-    };
-    processDir(moduleDir);
-    writeMagiskInstaller(moduleDir);
-  } else {
-    writeFileSync(join(moduleDir, "module.prop"), [
-      `id=${id}`,
-      `name=${name}`,
-      `version=${version}`,
-      `versionCode=${versionCode}`,
-      "author=MorfMotion",
-      `description=${description}`,
-      "",
-    ].join("\n"));
-
-    writeTextFile(join(moduleDir, "customize.sh"), rootCustomizeScript(entries), 0o755);
-
-    writeTextFile(join(moduleDir, "post-mount.sh"), rootLifecycleScript(entries, "post-mount"), 0o755);
-    writeTextFile(join(moduleDir, "service.sh"), rootLifecycleScript(entries, "service"), 0o755);
-    writeTextFile(join(moduleDir, "uninstall.sh"), rootUninstallScript(packageNames), 0o755);
-    writeMagiskInstaller(moduleDir);
-    writeFileSync(join(moduleDir, "system.prop"), [
-      "# Module intentionally keeps system properties unchanged.",
-      "",
-    ].join("\n"));
-
-    writeFileSync(join(moduleDir, "README.md"), [
-      `# ${name}`,
-      "",
-      "Install this ZIP with Magisk, KernelSU, KernelSU Next, or APatch, then reboot.",
-      "During installation, the module registers the original package using the stock APK files, then bind-mounts the patched APK over the package base APK.",
-      "The module re-applies the bind mount and Play Store detach commands at boot.",
-      "This keeps the launcher entry tied to the original package while running the patched APK.",
-      "",
-      "Included apps:",
-      ...entries.map((app) => `- ${app.label}: ${app.packageName}`),
-      "",
-    ].join("\n"));
-  }
-
-  if (zygiskAssets && existsSync(zygiskAssets)) {
-    console.log(`Bundling Zygisk assets from ${relative(zygiskAssets)}`);
-    const zygiskSrc = join(zygiskAssets, "zygisk");
-    const systemSrc = join(zygiskAssets, "system");
-    if (existsSync(zygiskSrc)) {
-      copyDirRecursive(zygiskSrc, join(moduleDir, "zygisk"));
-    }
-    if (existsSync(systemSrc)) {
-      copyDirRecursive(systemSrc, join(moduleDir, "system"));
-    }
-  }
-
-  for (const app of entries) {
-    const patchedDestination = join(moduleDir, "common", "patched", app.stagedPatchedApkName);
-    const stockDestination = join(moduleDir, "common", "stock", app.stagedStockDirName);
-    mkdirSync(dirname(patchedDestination), { recursive: true });
-    copyFileSync(app.output, patchedDestination);
-    stageRootStockFiles(app, stockDestination);
-  }
-
-  const commonDir = join(moduleDir, "common");
-  if (existsSync(commonDir)) {
-    console.log(`\n==> Compressing module resources as tar.xz (highest compression)...`);
-    const archivePath = join(moduleDir, "common.tar.xz");
-
-    const tarVersion = runCapture("tar", ["--version"]) || "";
-    const isBsdtar = tarVersion.toLowerCase().includes("bsdtar") || tarVersion.toLowerCase().includes("libarchive");
-
-    const tarArgs = ["-c", "-J", "-f", archivePath];
-    if (isBsdtar) {
-      tarArgs.push("--options", "compression-level=9");
-    }
-    tarArgs.push("common");
-
-    const tarEnv = { ...process.env };
-    if (!isBsdtar) {
-      tarEnv.XZ_OPT = "-9";
-    }
-
-    const result = spawnSync("tar", tarArgs, {
-      cwd: moduleDir,
-      env: tarEnv,
-      stdio: "inherit",
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) {
-      throw new Error(`tar exited with status ${result.status} while compressing module APKs.`);
-    }
-    rmSync(commonDir, { recursive: true, force: true });
-  }
-}
-
-function stageRootStockFiles(app, destinationDir) {
-  rmSync(destinationDir, { recursive: true, force: true });
-  mkdirSync(destinationDir, { recursive: true });
-
-  const extension = extname(app.input).toLowerCase();
-  if (extension === ".apk") {
-    copyFileSync(app.input, join(destinationDir, "base.apk"));
-    return;
-  }
-
-  const entries = archiveApkEntries(app.input);
-  if (!entries.length) {
-    throw new Error(`${app.label}: stock archive ${relative(app.input)} did not contain any APK files.`);
-  }
-
-  const extractRoot = join(paths.tmp, "root-stock", app.id);
-  rmSync(extractRoot, { recursive: true, force: true });
-  mkdirSync(extractRoot, { recursive: true });
-
-  entries.forEach((entry, index) => {
-    extractArchiveEntry(app.input, entry, extractRoot);
-    const extracted = join(extractRoot, ...entry.split("/"));
-    if (!usableFile(extracted)) {
-      throw new Error(`${app.label}: stock archive entry ${entry} was not extracted.`);
-    }
-
-    const stagedName = stagedStockApkName(entry, index, entries.length);
-    copyFileSync(extracted, join(destinationDir, stagedName));
-  });
-}
-
-function archiveApkEntries(archive) {
-  const output = runCapture("jar", ["--list", "--file", archive]);
-  return output
-    .split(/\r?\n/)
-    .map((entry) => entry.trim().replaceAll("\\", "/"))
-    .filter(isSafeArchiveApkEntry);
-}
-
-function extractArchiveEntry(archive, entry, destinationDir) {
-  const result = spawnSync("jar", ["--extract", "--file", archive, entry], {
-    cwd: destinationDir,
-    env: process.env,
-    stdio: "inherit",
-  });
-
-  if (result.error) throw result.error;
-  if (result.status !== 0) {
-    throw new Error(`jar exited with status ${result.status}`);
-  }
-}
-
-function isSafeArchiveApkEntry(entry) {
-  if (!entry || entry.endsWith("/") || !entry.toLowerCase().endsWith(".apk")) return false;
-  if (entry.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(entry)) return false;
-  return entry.split("/").every((part) => part && part !== "." && part !== "..");
-}
-
-function stagedStockApkName(entry, index, entryCount) {
-  if (entryCount === 1) return "base.apk";
-  const name = basename(entry).replace(/[^A-Za-z0-9._-]/g, "_") || `split-${index + 1}.apk`;
-  return `${String(index + 1).padStart(2, "0")}-${name}`;
-}
-
-function rootCustomizeScript(apps) {
-  const appLines = apps.map((app) => [
-    app.packageName,
-    app.label,
-    app.stagedPatchedApkName,
-    app.stagedStockDirName,
-    app.fallbackSystemPath,
-  ].join("|"));
-
-  return [
-    "#!/system/bin/sh",
-    "",
-    "command -v ui_print >/dev/null 2>&1 || ui_print() { echo \"$@\"; }",
-    "command -v abort >/dev/null 2>&1 || abort() { ui_print \"! $*\"; exit 1; }",
-    "",
-    "ui_print \"\"",
-    "ui_print \"*******************************\"",
-    "ui_print \"  $MODNAME\"",
-    "ui_print \"  by MorfMotion\"",
-    "ui_print \"*******************************\"",
-    "ui_print \"\"",
-    "ui_print \"- Root managers: Magisk, KernelSU, KernelSU Next, APatch\"",
-    "ui_print \"- Package mode: original package names\"",
-    "ui_print \"- Install mode: stock package registration + patched base.apk bind mount\"",
-    "ui_print \"- Play Store: detach installer/database ownership\"",
-    "ui_print \"- Legacy replace file: not used\"",
-    "ui_print \"\"",
-    "",
-    "APP_LIST=$(cat <<'EOF_APP_LIST'",
-    ...appLines,
-    "EOF_APP_LIST",
-    ")",
-    "",
-    "DATA_DIR=/data/adb/morfmotion-root/${MODPATH##*/}",
-    "mkdir -p \"$DATA_DIR\"",
-    "",
-    "if [ -f \"$MODPATH/common.tar.xz\" ]; then",
-    "  ui_print \"  Extracting APK resources (tar.xz)...\"",
-    "  tar -xf \"$MODPATH/common.tar.xz\" -C \"$MODPATH\" || abort \"Failed to extract APK resources\"",
-    "  rm -f \"$MODPATH/common.tar.xz\"",
-    "fi",
-    "",
-    "pmex() {",
-    "  local out",
-    "  out=\"$(pm \"$@\" 2>&1 </dev/null)\"",
-    "  local status=$?",
-    "  printf '%s\\n' \"$out\"",
-    "  return $status",
-    "}",
-    "",
-    "pm_base_path() {",
-    "  pm path \"$1\" 2>/dev/null | sed -n 's/^package://p' | grep '/base\\.apk$' | head -n 1",
-    "}",
-    "",
-    "uninstall_system_updates_if_needed() {",
-    "  local pkg=\"$1\" flags",
-    "  flags=\"$(dumpsys package \"$pkg\" 2>/dev/null | grep -m1 'pkgFlags=')\"",
-    "  if printf '%s\\n' \"$flags\" | grep -Fq UPDATED_SYSTEM_APP; then",
-    "    ui_print \"  Removing Play Store system update overlay\"",
-    "    pmex uninstall-system-updates \"$pkg\" >/dev/null 2>&1 || true",
-    "  fi",
-    "}",
-    "",
-    "set_pm_installer() {",
-    "  cmd package set-installer \"$1\" com.android.shell >/dev/null 2>&1 || true",
-    "  pm set-installer \"$1\" com.android.shell >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "enable_package() {",
-    "  cmd package install-existing --user 0 \"$1\" >/dev/null 2>&1 || true",
-    "  pm enable \"$1\" >/dev/null 2>&1 || true",
-    "  cmd package unsuspend \"$1\" >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "install_stock_session() {",
-    "  local pkg=\"$1\" label=\"$2\" stock_dir=\"$3\"",
-    "  local total size session out verify_adb package_verifier apk name",
-    "  [ -d \"$stock_dir\" ] || abort \"Missing stock APK directory for $label: $stock_dir\"",
-    "  total=0",
-    "  for apk in \"$stock_dir\"/*.apk; do",
-    "    [ -f \"$apk\" ] || continue",
-    "    size=\"$(wc -c < \"$apk\")\"",
-    "    total=$((total + size))",
-    "  done",
-    "  [ \"$total\" -gt 0 ] || abort \"No stock APK files found for $label in $stock_dir\"",
-    "  verify_adb=\"$(settings get global verifier_verify_adb_installs 2>/dev/null)\"",
-    "  package_verifier=\"$(settings get global package_verifier_enable 2>/dev/null)\"",
-    "  settings put global verifier_verify_adb_installs 0 >/dev/null 2>&1 || true",
-    "  settings put global package_verifier_enable 0 >/dev/null 2>&1 || true",
-    "  out=\"$(pm install-create --user 0 -i com.android.vending -r -d -S \\\"$total\\\" 2>&1)\" || { settings put global verifier_verify_adb_installs \\\"$verify_adb\\\" >/dev/null 2>&1 || true; settings put global package_verifier_enable \\\"$package_verifier\\\" >/dev/null 2>&1 || true; last_pm_error=\\\"$out\\\"; ui_print \\\"$out\\\"; return 1; }",
-    "  session=\"${out#*[}\"",
-    "  session=\"${session%]*}\"",
-    "  for apk in \"$stock_dir\"/*.apk; do",
-    "    [ -f \"$apk\" ] || continue",
-    "    size=\"$(wc -c < \"$apk\")\"",
-    "    name=\"${apk##*/}\"",
-    "    out=\"$(pm install-write -S \"$size\" \"$session\" \"$name\" \"$apk\" 2>&1)\" || { pm install-abandon \"$session\" >/dev/null 2>&1 || true; settings put global verifier_verify_adb_installs \\\"$verify_adb\\\" >/dev/null 2>&1 || true; settings put global package_verifier_enable \\\"$package_verifier\\\" >/dev/null 2>&1 || true; last_pm_error=\\\"$out\\\"; ui_print \\\"$out\\\"; return 1; }",
-    "  done",
-    "  out=\"$(pm install-commit \"$session\" 2>&1)\" || { settings put global verifier_verify_adb_installs \\\"$verify_adb\\\" >/dev/null 2>&1 || true; settings put global package_verifier_enable \\\"$package_verifier\\\" >/dev/null 2>&1 || true; last_pm_error=\\\"$out\\\"; ui_print \\\"$out\\\"; return 1; }",
-    "  settings put global verifier_verify_adb_installs \"$verify_adb\" >/dev/null 2>&1 || true",
-    "  settings put global package_verifier_enable \"$package_verifier\" >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "install_stock_package() {",
-    "  local pkg=\"$1\" label=\"$2\" stock_dir=\"$3\"",
-    "  local existing_base",
-    "  [ -d \"$stock_dir\" ] || abort \"Missing stock APK directory for $label: $stock_dir\"",
-    "  uninstall_system_updates_if_needed \"$pkg\"",
-    "  existing_base=\"$(pm_base_path \"$pkg\")\"",
-    "  if [ -n \"$existing_base\" ]; then",
-    "    ui_print \"  Refreshing original package registration\"",
-    "    if ! install_stock_session \"$pkg\" \"$label\" \"$stock_dir\"; then",
-    "      if printf '%s\\n' \"$last_pm_error\" | grep -Eq 'INSTALL_FAILED_VERSION_DOWNGRADE|INSTALL_FAILED_UPDATE_INCOMPATIBLE'; then",
-    "        ui_print \"  Downgrade detected: removing conflicting newer app update\"",
-    "        pm uninstall -k \"$pkg\" >/dev/null 2>&1 || pm uninstall \"$pkg\" >/dev/null 2>&1 || true",
-    "        if ! install_stock_session \"$pkg\" \"$label\" \"$stock_dir\"; then",
-    "          ui_print \"  Stock refresh failed after cleanup; keeping existing package registration\"",
-    "        fi",
-    "      else",
-    "        ui_print \"  Stock refresh failed; keeping existing package registration\"",
-    "      fi",
-    "    fi",
-    "    enable_package \"$pkg\"",
-    "    return 0",
-    "  fi",
-    "  ui_print \"  Registering original package with stock APK files\"",
-    "  install_stock_session \"$pkg\" \"$label\" \"$stock_dir\" || abort \"stock package install failed for $label\"",
-    "  enable_package \"$pkg\"",
-    "}",
-    "",
-    "mount_bind_global() {",
-    "  local source=\"$1\" target=\"$2\" out",
-    "  if su -M -c true >/dev/null 2>&1; then",
-    "    out=\"$(su -M -c \"mount -o bind '$source' '$target'\" 2>&1)\" || { ui_print \"$out\"; return 1; }",
-    "  elif command -v nsenter >/dev/null 2>&1; then",
-    "    out=\"$(nsenter -t 1 -m mount -o bind \"$source\" \"$target\" 2>&1)\" || { ui_print \"$out\"; return 1; }",
-    "  else",
-    "    out=\"$(mount -o bind \"$source\" \"$target\" 2>&1)\" || { ui_print \"$out\"; return 1; }",
-    "  fi",
-    "}",
-    "",
-    "unmount_global() {",
-    "  local target=\"$1\"",
-    "  [ -n \"$target\" ] || return 0",
-    "  if su -M -c true >/dev/null 2>&1; then",
-    "    su -M -c \"umount '$target' || umount -l '$target'\" >/dev/null 2>&1 && return 0",
-    "  fi",
-    "  if command -v nsenter >/dev/null 2>&1; then",
-    "    nsenter -t 1 -m umount \"$target\" >/dev/null 2>&1 && return 0",
-    "    nsenter -t 1 -m umount -l \"$target\" >/dev/null 2>&1 && return 0",
-    "  fi",
-    "  umount \"$target\" >/dev/null 2>&1 || umount -l \"$target\" >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "stage_patched_apk() {",
-    "  local source=\"$1\" target=\"$2\" tmp",
-    "  tmp=\"$target.tmp.$$\"",
-    "  rm -f \"$tmp\" >/dev/null 2>&1 || true",
-    "  cp -f \"$source\" \"$tmp\" || { rm -f \"$tmp\" >/dev/null 2>&1 || true; return 1; }",
-    "  chmod 0644 \"$tmp\"",
-    "  chcon u:object_r:apk_data_file:s0 \"$tmp\" >/dev/null 2>&1 || true",
-    "  mv -f \"$tmp\" \"$target\" || { rm -f \"$tmp\" >/dev/null 2>&1 || true; return 1; }",
-    "  sync \"$target\" >/dev/null 2>&1 || sync >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "install_root_apk() {",
-    "  local pkg=\"$1\" label=\"$2\" patched_name=\"$3\" stock_dir_name=\"$4\" fallback_path=\"$5\"",
-    "  local patched_apk stock_dir persistent_apk target_path",
-    "  patched_apk=\"$MODPATH/common/patched/$patched_name\"",
-    "  stock_dir=\"$MODPATH/common/stock/$stock_dir_name\"",
-    "  persistent_apk=\"$DATA_DIR/$pkg.apk\"",
-    "  [ -f \"$patched_apk\" ] || abort \"Missing patched APK for $label: $patched_apk\"",
-    "",
-    "  ui_print \"- App: $label\"",
-    "  ui_print \"  Package: $pkg\"",
-    "  am force-stop \"$pkg\" >/dev/null 2>&1 || true",
-    "  target_path=\"$(pm_base_path \"$pkg\")\"",
-    "  unmount_global \"$target_path\"",
-    "  install_stock_package \"$pkg\" \"$label\" \"$stock_dir\"",
-    "  target_path=\"$(pm_base_path \"$pkg\")\"",
-    "  [ -n \"$target_path\" ] || abort \"Package path not found after stock registration for $label\"",
-    "  stage_patched_apk \"$patched_apk\" \"$persistent_apk\" || abort \"Failed to stage patched APK for $label\"",
-    "  cmd package compile --reset \"$pkg\" >/dev/null 2>&1 || true",
-    "  unmount_global \"$target_path\"",
-    "  mount_bind_global \"$persistent_apk\" \"$target_path\" || abort \"Bind mount failed for $label\"",
-    "  set_pm_installer \"$pkg\"",
-    "  am force-stop \"$pkg\" >/dev/null 2>&1 || true",
-    "  cmd package compile -m speed-profile -f \"$pkg\" >/dev/null 2>&1 || true",
-    "  ui_print \"  Stock base: $target_path\"",
-    "  ui_print \"  Patched base: $persistent_apk\"",
-    "}",
-    "",
-    "while IFS='|' read -r pkg label patched_name stock_name fallback_path; do",
-    "  [ -n \"$pkg\" ] || continue",
-    "  install_root_apk \"$pkg\" \"$label\" \"$patched_name\" \"$stock_name\" \"$fallback_path\"",
-    "done <<EOF_INSTALL_APPS",
-    "$APP_LIST",
-    "EOF_INSTALL_APPS",
-    "",
-    "rm -rf \"$MODPATH/common\"",
-    "ui_print \"\"",
-    "ui_print \"- Install files prepared successfully\"",
-    "ui_print \"- Reboot is required\"",
-    "ui_print \"\"",
-    "",
-  ].join("\n");
-}
-
-function rootLifecycleScript(apps, stage) {
-  const appLines = apps.map((app) => [
-    app.packageName,
-    app.label,
-  ].join("|"));
-  const waitForBoot = stage === "service"
-    ? [
-        "boot_wait() {",
-        "  local boot_completed",
-        "  for _ in $(seq 1 60); do",
-        "    boot_completed=\"$(getprop sys.boot_completed 2>/dev/null)\"",
-        "    [ \"$boot_completed\" = \"1\" ] && return 0",
-        "    sleep 2",
-        "  done",
-        "}",
-        "",
-        "boot_wait",
-      ]
-    : [];
-
-  return [
-    "#!/system/bin/sh",
-    "",
-    "MODDIR=${0%/*}",
-    "LOG=\"$MODDIR/root-module.log\"",
-    "DATA_DIR=/data/adb/morfmotion-root/${MODDIR##*/}",
-    "ORIG_PROP=\"$MODDIR/module.prop.orig\"",
-    "PLAY_STORE=com.android.vending",
-    "APP_LIST=$(cat <<'EOF_APP_LIST'",
-    ...appLines,
-    "EOF_APP_LIST",
-    ")",
-    "",
-    "log() {",
-    "  echo \"$(date '+%Y-%m-%d %H:%M:%S') [$1] $2\" >> \"$LOG\"",
-    "}",
-    "",
-    "set_description_status() {",
-    "  local status=\"$1\"",
-    "  local base_description description_tmp",
-    "  [ -f \"$ORIG_PROP\" ] || cp \"$MODDIR/module.prop\" \"$ORIG_PROP\" >/dev/null 2>&1 || true",
-    "  [ -f \"$ORIG_PROP\" ] && cp \"$ORIG_PROP\" \"$MODDIR/module.prop\" >/dev/null 2>&1 || true",
-    "  base_description=\"$(sed -n 's/^description=//p' \"$ORIG_PROP\" 2>/dev/null | head -n 1)\"",
-    "  base_description=\"${base_description%% | Status: *}\"",
-    "  [ -n \"$base_description\" ] || base_description=\"MorfMotion root module\"",
-    "  if [ -f \"$MODDIR/module.prop\" ]; then",
-    "    description_tmp=\"$MODDIR/module.prop.tmp\"",
-    "    awk -v description=\"$base_description | Status: $status\" '",
-    "      BEGIN { updated = 0 }",
-    "      /^description=/ { print \"description=\" description; updated = 1; next }",
-    "      { print }",
-    "      END { if (!updated) print \"description=\" description }",
-    "    ' \"$MODDIR/module.prop\" > \"$description_tmp\" && mv \"$description_tmp\" \"$MODDIR/module.prop\"",
-    "    rm -f \"$description_tmp\" >/dev/null 2>&1 || true",
-    "  fi",
-    "}",
-    "",
-    ...waitForBoot,
-    "",
-    "pm_base_path() {",
-    "  pm path \"$1\" 2>/dev/null | sed -n 's/^package://p' | grep '/base\\.apk$' | head -n 1",
-    "}",
-    "",
-    "mount_bind_global() {",
-    "  local source=\"$1\" target=\"$2\"",
-    "  if su -M -c true >/dev/null 2>&1; then",
-    "    su -M -c \"mount -o bind '$source' '$target'\" >/dev/null 2>&1 && return 0",
-    "  fi",
-    "  if command -v nsenter >/dev/null 2>&1; then",
-    "    nsenter -t 1 -m mount -o bind \"$source\" \"$target\" >/dev/null 2>&1 && return 0",
-    "  fi",
-    "  mount -o bind \"$source\" \"$target\" >/dev/null 2>&1",
-    "}",
-    "",
-    "unmount_global() {",
-    "  local target=\"$1\"",
-    "  [ -n \"$target\" ] || return 0",
-    "  if su -M -c true >/dev/null 2>&1; then",
-    "    su -M -c \"umount '$target' || umount -l '$target'\" >/dev/null 2>&1 && return 0",
-    "  fi",
-    "  if command -v nsenter >/dev/null 2>&1; then",
-    "    nsenter -t 1 -m umount \"$target\" >/dev/null 2>&1 && return 0",
-    "    nsenter -t 1 -m umount -l \"$target\" >/dev/null 2>&1 && return 0",
-    "  fi",
-    "  umount \"$target\" >/dev/null 2>&1 || umount -l \"$target\" >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "apply_package() {",
-    "  local pkg=\"$1\" label=\"$2\" patched_apk target_path",
-    "  patched_apk=\"$DATA_DIR/$pkg.apk\"",
-    "  [ -f \"$patched_apk\" ] || { log \"warn\" \"$label patched APK missing at $patched_apk\"; set_description_status \"Needs reinstall: $label patched APK missing\"; return 0; }",
-    "  cmd package install-existing \"$pkg\" >/dev/null 2>&1 || true",
-    "  pm enable \"$pkg\" >/dev/null 2>&1 || true",
-    "  cmd package unsuspend \"$pkg\" >/dev/null 2>&1 || true",
-    "  target_path=\"$(pm_base_path \"$pkg\")\"",
-    "  [ -n \"$target_path\" ] || { log \"warn\" \"$label package path not found\"; set_description_status \"Needs reinstall: $label package path not found\"; return 0; }",
-    "  cmd package compile --reset \"$pkg\" >/dev/null 2>&1 || true",
-    "  unmount_global \"$target_path\"",
-    "  if ! mount_bind_global \"$patched_apk\" \"$target_path\"; then",
-    "    log \"warn\" \"$label bind mount failed for $target_path\"",
-    "    set_description_status \"Needs reinstall: $label bind mount failed\"",
-    "    return 0",
-    "  fi",
-    "  cmd package set-installer \"$pkg\" com.android.shell >/dev/null 2>&1 || true",
-    "  pm set-installer \"$pkg\" com.android.shell >/dev/null 2>&1 || true",
-    "  cmd package compile -m speed-profile -f \"$pkg\" >/dev/null 2>&1 || true",
-    "}",
-    "",
-    "detach_play_store_db() {",
-    "  command -v sqlite3 >/dev/null 2>&1 || return 0",
-    "  [ -d /data/data/$PLAY_STORE/databases ] || return 0",
-    "",
-    "  local pkg label db",
-    "  while IFS='|' read -r pkg label; do",
-    "    [ -n \"$pkg\" ] || continue",
-    "    for db in /data/data/$PLAY_STORE/databases/*.db; do",
-    "      [ -f \"$db\" ] || continue",
-    "      sqlite3 \"$db\" \"DELETE FROM ownership WHERE doc_id='$pkg' OR package_name='$pkg' OR packageName='$pkg';\" >/dev/null 2>&1 || true",
-    "      sqlite3 \"$db\" \"DELETE FROM auto_update WHERE doc_id='$pkg' OR package_name='$pkg' OR packageName='$pkg';\" >/dev/null 2>&1 || true",
-    "      sqlite3 \"$db\" \"DELETE FROM appstate WHERE package_name='$pkg' OR packageName='$pkg';\" >/dev/null 2>&1 || true",
-    "      sqlite3 \"$db\" \"UPDATE localappstate SET auto_update=0 WHERE package_name='$pkg' OR packageName='$pkg';\" >/dev/null 2>&1 || true",
-    "      sqlite3 \"$db\" \"UPDATE local_app_state SET auto_update=0 WHERE package_name='$pkg' OR packageName='$pkg';\" >/dev/null 2>&1 || true",
-    "    done",
-    "  done <<EOF_DETACH_APPS",
-    "$APP_LIST",
-    "EOF_DETACH_APPS",
-    "}",
-    "",
-    "while IFS='|' read -r pkg label; do",
-    "  [ -n \"$pkg\" ] || continue",
-    "  apply_package \"$pkg\" \"$label\"",
-    "done <<EOF_APPLY_APPS",
-    "$APP_LIST",
-    "EOF_APPLY_APPS",
-    "detach_play_store_db",
-    "set_description_status \"Active: patched APK bind-mounted over original package\"",
-    "log \"ok\" \"Applied root module bind mounts and Play Store detach.\"",
-    "",
-  ].join("\n");
-}
-
-function rootUninstallScript(packageNames) {
-  return [
-    "#!/system/bin/sh",
-    "MODDIR=${0%/*}",
-    "DATA_DIR=/data/adb/morfmotion-root/${MODDIR##*/}",
-    `PACKAGES="${packageNames.join(" ")}"`,
-    "for pkg in $PACKAGES; do",
-    "  cmd package set-installer \"$pkg\" com.android.vending >/dev/null 2>&1 || true",
-    "  pm set-installer \"$pkg\" com.android.vending >/dev/null 2>&1 || true",
-    "done",
-    "rm -rf \"$DATA_DIR\"",
-    "",
-  ].join("\n");
-}
-
-function rootSystemPathFor(modulePath) {
-  const normalized = modulePath.replaceAll("\\", "/");
-  if (normalized.startsWith("system/product/")) return `/${normalized.slice("system/".length)}`;
-  if (normalized.startsWith("system/system_ext/")) return `/${normalized.slice("system/".length)}`;
-  if (normalized.startsWith("system/vendor/")) return `/${normalized.slice("system/".length)}`;
-  if (normalized.startsWith("system/")) return `/${normalized}`;
-  return `/${normalized}`;
-}
-
-function writeTextFile(file, content, mode = 0o644) {
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, content, { mode });
-  chmodSync(file, mode);
-}
-
-function writeMagiskInstaller(moduleDir) {
-  const metaInf = join(moduleDir, "META-INF", "com", "google", "android");
-  writeTextFile(join(metaInf, "updater-script"), "#MAGISK\n", 0o644);
-  writeTextFile(join(metaInf, "update-binary"), [
-    "#!/sbin/sh",
-    "",
-    "umask 022",
-    "ui_print() { echo \"$1\"; }",
-    "",
-    "OUTFD=$2",
-    "ZIPFILE=$3",
-    "",
-    "mount /data 2>/dev/null",
-    "if [ ! -f /data/adb/magisk/util_functions.sh ]; then",
-    "  ui_print \"Magisk v25.2+ installer environment was not found.\"",
-    "  exit 1",
-    "fi",
-    "",
-    ". /data/adb/magisk/util_functions.sh",
-    "if [ \"$MAGISK_VER_CODE\" -lt 25200 ]; then",
-    "  ui_print \"Please install Magisk v25.2 or newer.\"",
-    "  exit 1",
-    "fi",
-    "",
-    "install_module",
-    "exit 0",
-    "",
-  ].join("\n"), 0o755);
-}
-
-function createZip(sourceDir, destination) {
-  rmSync(destination, { force: true });
-  mkdirSync(dirname(destination), { recursive: true });
-  const zip = spawnSync("zip", ["-v"], { stdio: "ignore" });
-  if (!zip.error && zip.status === 0) {
-    const result = spawnSync("zip", ["-r", "-9", destination, "."], {
-      cwd: sourceDir,
-      env: process.env,
-      stdio: "inherit",
-    });
-    if (result.error) throw result.error;
-    if (result.status !== 0) throw new Error(`zip exited with status ${result.status}`);
-    return;
-  }
-
-  run("jar", ["--create", "--file", destination, "-C", sourceDir, "."]);
-}
-
-function releaseVersionName(fallbackVersion = "") {
-  return env("ROOT_MODULE_VERSION") || fallbackVersion || new Date().toISOString().slice(0, 10);
-}
-
-function releaseVersionCode() {
-  const explicit = env("ROOT_MODULE_VERSION_CODE");
-  if (explicit) return explicit;
-  return String(Math.floor(Date.now() / 1000));
 }
 
 async function downloadApkApp(app, { force = false, patchesList = null } = {}) {
@@ -3512,7 +2552,6 @@ function printHelp() {
   node scripts/morphe.mjs versions
   node scripts/morphe.mjs release-notes
   node scripts/morphe.mjs release-check
-  node scripts/morphe.mjs root-modules
   node scripts/morphe.mjs clean
 
 Environment:
@@ -3521,7 +2560,7 @@ Environment:
   YOUTUBE_ABIS               YouTube/YouTube Music ABI artifact. Defaults to
                              arm64-v8a (arm64-v8a only).
   MORPHE_STRIP_LIBS          Comma-separated native ABIs to keep via --striplibs
-                             (defaults to arm64-v8a for non-root builds; set to none to disable).
+                             (defaults to arm64-v8a; set to none to disable).
   MORPHE_CLI_VERSION         Release tag such as v1.7.0, or latest.
   MORPHE_PATCHES_VERSION     stable, dev, latest, or a release tag such as v1.24.0.
   MORPHE_PATCHES_REPO        Patch bundle repo. Defaults to MorpheApp/morphe-patches.
@@ -3586,10 +2625,6 @@ Environment:
                               that manage clone package names through other patches.
   MORPHE_CREATE_DEFAULT_OPTIONS
                               Set to 1 to create and pass default patch option files.
-  ROOT_BUILD                  Set to 1 for root module builds that keep original package names.
-  ROOT_ALLOW_OPTIONS_FILE     Set to 1 to pass root build options files. Defaults to off.
-  ROOT_MODULE_VERSION         Optional module version label. Defaults to current UTC date.
-  ROOT_MODULE_VERSION_CODE    Optional numeric module versionCode.
   AUTO_UPDATE_APKS           Set to 1 to refresh existing APK downloads during build.
   MORPHE_CONTINUE_ON_ERROR   Set to 1 to keep building later targets after a target fails.
   MORPHE_DISABLE_VERSIONED_OUTPUTS

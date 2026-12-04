@@ -10,6 +10,7 @@ output/*
 
 # Signing material must stay private.
 *.keystore
+*.bks
 *.jks
 *.p12
 *.pem
