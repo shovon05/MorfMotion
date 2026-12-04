@@ -1,9 +1,9 @@
 {
-  "name": "mortomation",
+  "name": "morfmotion",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Automated patching builder for YouTube, YouTube Music, Reddit (Morphe) and Google Photos (De-Vanced).",
+  "description": "Automated patching builder for YouTube, YouTube Music, Reddit (Morphe), Google Photos (De-Vanced), and MicroG-RE sync.",
   "scripts": {
     "build": "node scripts/morphe.mjs build",
     "devanced": "node scripts/devanced-builder.mjs build",

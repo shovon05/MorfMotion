@@ -464,6 +464,18 @@ function discardReleaseOutput(output, label, app = null) {
 }
 
 
+function stripLibsForApp(app) {
+  if (rootBuild) return "";
+  const override = env("MORPHE_STRIP_LIBS");
+  if (override) {
+    return ["none", "false", "0", "off"].includes(override.toLowerCase()) ? "" : override;
+  }
+  if (app?.artifactAbi) return app.artifactAbi;
+  const arches = splitList(app?.apkmirrorArch || "");
+  if (arches.includes("arm64-v8a")) return "arm64-v8a";
+  return "";
+}
+
 async function buildApp(app, tools) {
   await ensureInput(app);
   await ensurePatchOptions(app, tools);
@@ -488,6 +500,10 @@ async function buildApp(app, tools) {
   ];
 
   appendSigningArgs(args);
+  const stripLibs = stripLibsForApp(app);
+  if (stripLibs) {
+    args.push("--striplibs", stripLibs);
+  }
 
   if (existsSync(app.options) && (!rootBuild || truthy(env("ROOT_ALLOW_OPTIONS_FILE")))) {
     args.push("--options-file", app.options);
@@ -3508,8 +3524,10 @@ function printHelp() {
 Environment:
   BUILD_TARGETS              Comma-separated targets. Defaults to youtube,youtube-music,reddit.
                              youtube and youtube-music expand according to YOUTUBE_ABIS.
-  YOUTUBE_ABIS               YouTube/YouTube Music ABI artifacts. Defaults to
-                             arm64-v8a,arm-v7a. Use arm64-v8a for v8a-only builds.
+  YOUTUBE_ABIS               YouTube/YouTube Music ABI artifact. Defaults to
+                             arm64-v8a (arm64-v8a only).
+  MORPHE_STRIP_LIBS          Comma-separated native ABIs to keep via --striplibs
+                             (defaults to arm64-v8a for non-root builds; set to none to disable).
   MORPHE_CLI_VERSION         Release tag such as v1.7.0, or latest.
   MORPHE_PATCHES_VERSION     stable, dev, latest, or a release tag such as v1.24.0.
   MORPHE_PATCHES_REPO        Patch bundle repo. Defaults to MorpheApp/morphe-patches.

@@ -205,7 +205,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
           KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
-          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorTomation' }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorfMotion' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/morphe.mjs build
 
@@ -235,7 +235,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
           KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
-          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorTomation' }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorfMotion' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/morphe.mjs build
 
@@ -308,7 +308,7 @@ jobs:
           esac
 
           if [ "$tag" = "auto-release" ]; then
-            release_name="MorTomation Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
             release_prerelease_flag=""
           else
             release_name="${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"
@@ -467,7 +467,7 @@ jobs:
               } else {
                 const heading = "Morphe Build Summary";
                 const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                const regex = new RegExp(`(^|\\n)##[ \\t]+${escaped}[\\s\\S]*?(?=\\n##[ \\t]+|$)`, "i");
+                const regex = new RegExp(`(^|\\n)##[ \\t]+${escaped}[\\s\\S]*?(?=\\n---|\\n##[ \\t]+|$)`, "i");
                 if (regex.test(existing)) {
                   combined = existing.replace(regex, `\n\n${incoming.trim()}`).trim();
                 } else if (existing.trim()) {
