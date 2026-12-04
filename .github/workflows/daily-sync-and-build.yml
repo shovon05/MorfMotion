@@ -432,7 +432,7 @@ jobs:
           fi
 
           gh api "$endpoint" > microg-release.json
-          node -e '
+          eval "$(node -e '
             const fs = require("node:fs");
             const rel = JSON.parse(fs.readFileSync("microg-release.json", "utf8"));
             if (rel.draft || rel.prerelease) {
@@ -448,13 +448,13 @@ jobs:
             if (!chosen) {
               throw new Error(`No APK asset found in MorpheApp/MicroG-RE ${rel.tag_name}`);
             }
-            const envFile = process.env.GITHUB_ENV;
-            fs.appendFileSync(envFile, `RESOLVED_MICROG_TAG=${rel.tag_name}\n`);
-            fs.appendFileSync(envFile, `RESOLVED_MICROG_URL=${rel.html_url || "https://github.com/MorpheApp/MicroG-RE/releases"}\n`);
-            fs.appendFileSync(envFile, `MICROG_ASSET_NAME=${chosen.name}\n`);
-            fs.appendFileSync(envFile, `MICROG_ASSET_DIGEST=${chosen.digest || ""}\n`);
-            console.log(`Selected MicroG-RE ${rel.tag_name}: ${chosen.name} (${chosen.size} bytes)`);
-          '
+            const sh = (s) => JSON.stringify(String(s || ""));
+            process.stderr.write(`Selected MicroG-RE ${rel.tag_name}: ${chosen.name} (${chosen.size} bytes)\n`);
+            console.log(`export RESOLVED_MICROG_TAG=${sh(rel.tag_name)}`);
+            console.log(`export RESOLVED_MICROG_URL=${sh(rel.html_url || "https://github.com/MorpheApp/MicroG-RE/releases")}`);
+            console.log(`export MICROG_ASSET_NAME=${sh(chosen.name)}`);
+            console.log(`export MICROG_ASSET_DIGEST=${sh(chosen.digest || "")}`);
+          ')"
 
           gh release download "$RESOLVED_MICROG_TAG" \
             --repo MorpheApp/MicroG-RE \
