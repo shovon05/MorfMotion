@@ -2,7 +2,7 @@ name: 15-Day Stable Sync & Builder
 
 on:
   schedule:
-    - cron: '0 0 1,16 * *' # Runs every ~15 days (1st and 16th of each month at 00:00 UTC)
+    - cron: '50 17 1,16 * *' # Runs every ~15 days (1st and 16th of each month at 23:50 BST / 17:50 UTC)
   workflow_dispatch:
     inputs:
       force_run:
@@ -33,13 +33,17 @@ on:
       build_root_modules:
         description: "Build root Magisk/KernelSU modules"
         type: boolean
-        default: false
+        default: true
+      include_experimental_targets:
+        description: "Include latest experimental patch-compatible APK versions (e.g. YouTube 21.47.483, YT Music 9.47.52, Reddit 2026.49.0)"
+        type: boolean
+        default: true
       run_morphe:
-        description: "Build Morphe APKs (YouTube, YouTube Music, Reddit)"
+        description: "Build Morphe APKs & Root Modules (YouTube, YouTube Music, Reddit)"
         type: boolean
         default: true
       run_devanced:
-        description: "Build De-Vanced Google Photos APK"
+        description: "Build De-Vanced Google Photos APK & Root Module"
         type: boolean
         default: true
       run_microg_re:
@@ -47,9 +51,9 @@ on:
         type: boolean
         default: true
       check_apk_releases:
-        description: "Also check APKPure for newer Google Photos APKs even when De-Vanced stable has not updated"
+        description: "Also check for newer Google Photos APK releases on every run"
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: morfmotion-sync-and-build
@@ -83,6 +87,7 @@ jobs:
       run_microg_re: ${{ steps.check.outputs.run_microg_re }}
       build_apks: ${{ steps.check.outputs.build_apks }}
       build_root_modules: ${{ steps.check.outputs.build_root_modules }}
+      include_experimental_targets: ${{ steps.check.outputs.include_experimental_targets }}
       youtube_abis: ${{ steps.check.outputs.youtube_abis }}
     steps:
       - name: Check out repository
@@ -115,6 +120,7 @@ jobs:
           INPUT_CHECK_APK_RELEASES: ${{ inputs.check_apk_releases }}
           INPUT_BUILD_APKS: ${{ inputs.build_apks }}
           INPUT_BUILD_ROOT_MODULES: ${{ inputs.build_root_modules }}
+          INPUT_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets }}
           INPUT_YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
         run: |
           # Query latest STABLE releases only (non-draft, non-prerelease)
@@ -147,13 +153,21 @@ jobs:
           fi
 
           combined_has_morphe="false"
+          combined_has_morphe_root="false"
           combined_has_devanced="false"
+          combined_has_devanced_root="false"
           combined_has_microg_re="false"
           if echo "$combined_assets" | grep -qiE '^(youtube|youtube-music|reddit)-.*\.apk$'; then
             combined_has_morphe="true"
           fi
+          if echo "$combined_assets" | grep -qiE '^(youtube|youtube-music|reddit)-.*-root-module\.zip$'; then
+            combined_has_morphe_root="true"
+          fi
           if echo "$combined_assets" | grep -qiE '^google-photos-.*\.apk$'; then
             combined_has_devanced="true"
+          fi
+          if echo "$combined_assets" | grep -qiE '^google-photos-.*-root-module\.zip$'; then
+            combined_has_devanced_root="true"
           fi
           if echo "$combined_assets" | grep -qiE '^microg-.*\.apk$'; then
             combined_has_microg_re="true"
@@ -171,11 +185,13 @@ jobs:
           export MICROG_RE_RELEASE_EXISTS="$microg_re_exists"
           export COMBINED_RELEASE_EXISTS="$combined_exists"
           export COMBINED_HAS_MORPHE="$combined_has_morphe"
+          export COMBINED_HAS_MORPHE_ROOT="$combined_has_morphe_root"
           export COMBINED_HAS_DEVANCED="$combined_has_devanced"
+          export COMBINED_HAS_DEVANCED_ROOT="$combined_has_devanced_root"
           export COMBINED_HAS_MICROG_RE="$combined_has_microg_re"
           export DEVANCED_ASSET_APK="$devanced_asset_apk"
 
-          echo "Existing releases: morphe=$morphe_exists, devanced=$devanced_exists, microg_re=$microg_re_exists, combined($target_release_tag)=$combined_exists (has_morphe=$combined_has_morphe, has_devanced=$combined_has_devanced, has_microg_re=$combined_has_microg_re, photos_apk=${devanced_asset_apk:-none})"
+          echo "Existing releases: morphe=$morphe_exists, devanced=$devanced_exists, microg_re=$microg_re_exists, combined($target_release_tag)=$combined_exists (has_morphe=$combined_has_morphe, has_morphe_root=$combined_has_morphe_root, has_devanced=$combined_has_devanced, has_devanced_root=$combined_has_devanced_root, has_microg_re=$combined_has_microg_re, photos_apk=${devanced_asset_apk:-none})"
 
           node -e '
             (async () => {
@@ -232,7 +248,11 @@ jobs:
               const microgRe = (process.env.MICROG_RE_LATEST || state.microg_re || "").trim();
               const force = process.env.FORCE_RUN === "true";
               const isSchedule = process.env.EVENT_NAME === "schedule";
-              const checkApkReleases = isSchedule ? false : (process.env.INPUT_CHECK_APK_RELEASES === "true");
+
+              const buildApks = isSchedule ? true : (process.env.INPUT_BUILD_APKS !== "false");
+              const buildRootModules = isSchedule ? true : (process.env.INPUT_BUILD_ROOT_MODULES !== "false");
+              const includeExperimentalTargets = isSchedule ? true : (process.env.INPUT_INCLUDE_EXPERIMENTAL_TARGETS !== "false");
+              const checkApkReleases = isSchedule ? true : (process.env.INPUT_CHECK_APK_RELEASES !== "false");
 
               let latestGooglePhotosApk = "";
               if (checkApkReleases) {
@@ -253,15 +273,17 @@ jobs:
               const microgReReleaseExists = process.env.MICROG_RE_RELEASE_EXISTS === "true";
               const combinedReleaseExists = process.env.COMBINED_RELEASE_EXISTS === "true";
               const combinedHasMorphe = process.env.COMBINED_HAS_MORPHE === "true";
+              const combinedHasMorpheRoot = process.env.COMBINED_HAS_MORPHE_ROOT === "true";
               const combinedHasDevanced = process.env.COMBINED_HAS_DEVANCED === "true";
+              const combinedHasDevancedRoot = process.env.COMBINED_HAS_DEVANCED_ROOT === "true";
               const combinedHasMicrogRe = process.env.COMBINED_HAS_MICROG_RE === "true";
 
               const morpheMissing = releaseMode === "separate"
                 ? !morpheReleaseExists
-                : (!combinedReleaseExists || !combinedHasMorphe);
+                : (!combinedReleaseExists || (buildApks && !combinedHasMorphe) || (buildRootModules && !combinedHasMorpheRoot));
               const devancedMissing = releaseMode === "separate"
                 ? !devancedReleaseExists
-                : (!combinedReleaseExists || !combinedHasDevanced);
+                : (!combinedReleaseExists || (buildApks && !combinedHasDevanced) || (buildRootModules && !combinedHasDevancedRoot));
               const microgReMissing = releaseMode === "separate"
                 ? !microgReReleaseExists
                 : (!combinedReleaseExists || !combinedHasMicrogRe);
@@ -292,19 +314,16 @@ jobs:
 
               const devancedApkSource = devancedApkChanged ? (latestGooglePhotosApk || "latest") : "recommended";
               const shouldBuild = runMorphe || runDevanced || runMicrogRe;
-
-              const buildApks = isSchedule ? true : (process.env.INPUT_BUILD_APKS !== "false");
-              const buildRootModules = isSchedule ? false : (process.env.INPUT_BUILD_ROOT_MODULES === "true");
               const youtubeAbis = "arm64-v8a";
 
               console.log(`Current state: Morphe=${state.morphe}, De-Vanced=${state.devanced}, MicroG-RE=${state.microg_re || "none"}, GooglePhotosAPK=${recordedGooglePhotosApk || "none"}`);
-              console.log(`Target stable: Morphe=${morphe}, De-Vanced=${devanced}, MicroG-RE=${microgRe || "none"}, GooglePhotosAPK=${latestGooglePhotosApk || "skipped (stable patch check only)"}`);
+              console.log(`Target stable: Morphe=${morphe}, De-Vanced=${devanced}, MicroG-RE=${microgRe || "none"}, GooglePhotosAPK=${latestGooglePhotosApk || "skipped"}`);
               console.log(`Changes: Morphe=${morpheChanged} (missing=${morpheMissing}), De-Vanced=${devancedChanged} (missing=${devancedMissing}), MicroG-RE=${microgReChanged} (missing=${microgReMissing}), GooglePhotosAPK=${devancedApkChanged} (missing=${devancedApkMissing})`);
               console.log(`Decision: shouldBuild=${shouldBuild} (force=${force}), runMorphe=${runMorphe} (${morpheReleaseTag}), runDevanced=${runDevanced} (${devancedReleaseTag}), runMicrogRe=${runMicrogRe} (${microgReReleaseTag})`);
               if (!shouldBuild) {
-                console.log("No new stable patch or MicroG-RE release found and release assets exist — skipping build.");
+                console.log("No new stable patch, APK, or MicroG-RE release found and release assets exist — skipping build.");
               }
-              console.log(`Artifacts: youtubeAbis=${youtubeAbis}, buildApks=${buildApks}, buildRootModules=${buildRootModules}, devancedApkSource=${devancedApkSource}`);
+              console.log(`Artifacts: youtubeAbis=${youtubeAbis}, buildApks=${buildApks}, buildRootModules=${buildRootModules}, includeExperimentalTargets=${includeExperimentalTargets}, devancedApkSource=${devancedApkSource}`);
 
               if (shouldBuild) {
                 const anyChanged = morpheChanged || devancedChanged || devancedApkChanged || microgReChanged;
@@ -339,6 +358,7 @@ jobs:
                 fs.appendFileSync(outputFile, `run_microg_re=${runMicrogRe ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `build_apks=${buildApks ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `build_root_modules=${buildRootModules ? "true" : "false"}\n`);
+                fs.appendFileSync(outputFile, `include_experimental_targets=${includeExperimentalTargets ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `youtube_abis=${youtubeAbis}\n`);
               }
             })().catch((err) => {
@@ -373,7 +393,7 @@ jobs:
           fi
 
   build-morphe:
-    name: Morphe APKs (YouTube, YouTube Music, Reddit)
+    name: Morphe APKs & Root Modules (YouTube, YouTube Music, Reddit)
     needs: check-and-update-configs
     if: needs.check-and-update-configs.result == 'success' && needs.check-and-update-configs.outputs.should_build == 'true' && needs.check-and-update-configs.outputs.run_morphe == 'true'
     uses: ./.github/workflows/build.yml
@@ -384,13 +404,14 @@ jobs:
       patches_version: ${{ needs.check-and-update-configs.outputs.morphe_tag || 'stable' }}
       targets: "youtube,youtube-music,reddit"
       youtube_abis: arm64-v8a
+      include_experimental_targets: ${{ needs.check-and-update-configs.outputs.include_experimental_targets == 'true' }}
       build_apks: ${{ needs.check-and-update-configs.outputs.build_apks == 'true' }}
       build_root_modules: ${{ needs.check-and-update-configs.outputs.build_root_modules == 'true' }}
       create_release: true
       upload_artifact: true
 
   build-devanced:
-    name: De-Vanced Google Photos APK
+    name: De-Vanced Google Photos APK & Root Module
     needs: [check-and-update-configs, build-morphe]
     if: |
       always() && !cancelled() &&
@@ -406,6 +427,7 @@ jobs:
       targets: "google-photos"
       apk_version_source: ${{ needs.check-and-update-configs.outputs.devanced_apk_source || 'recommended' }}
       apk_fallback_to_latest: true
+      include_experimental_targets: ${{ needs.check-and-update-configs.outputs.include_experimental_targets == 'true' }}
       build_apks: ${{ needs.check-and-update-configs.outputs.build_apks == 'true' }}
       build_root_modules: ${{ needs.check-and-update-configs.outputs.build_root_modules == 'true' }}
       create_release: true
@@ -519,7 +541,7 @@ jobs:
 
           release_date="$(date -u +'%Y-%m-%d')"
           if [ "$RELEASE_TAG" = "auto-release" ]; then
-            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_name="MorfMotion Patched APKs & Root Modules (${release_date} #${GITHUB_RUN_NUMBER})"
           else
             release_name="MicroG-RE ${RESOLVED_MICROG_TAG} (${release_date} #${GITHUB_RUN_NUMBER})"
           fi

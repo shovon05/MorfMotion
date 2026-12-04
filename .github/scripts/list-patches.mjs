@@ -107,6 +107,8 @@ for (const patch of allPatches) {
     }));
   }
 
+  const upstreamDefault = typeof patch.default === 'boolean' ? patch.default : patch.use !== false;
+
   if (pkgList.length === 0) {
     const pkgName = 'universal';
     if (!appMap.has(pkgName)) {
@@ -114,7 +116,7 @@ for (const patch of allPatches) {
     }
     appMap.get(pkgName).patches.push({
       name: patch.name,
-      enabled: patch.use !== false,
+      enabled: upstreamDefault,
     });
   } else {
     for (const pkg of pkgList) {
@@ -123,7 +125,7 @@ for (const patch of allPatches) {
       const pkgOverrides = overridesByPackage.get(pkgName) || {};
       const enabled = Object.hasOwn(pkgOverrides, patch.name)
         ? pkgOverrides[patch.name]
-        : patch.use !== false;
+        : upstreamDefault;
 
       if (!appMap.has(pkgName)) {
         appMap.set(pkgName, { appName: pkg.name || pkgName, patches: [] });

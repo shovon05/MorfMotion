@@ -512,7 +512,8 @@ async function buildApp(app, tools) {
     console.log(`${app.label}: ignoring ${relative(app.options)} for root build so Morphe default patches stay enabled.`);
   }
 
-  args.push(...patchArgs, app.input);
+  const duplicateDisableArgs = duplicateUniversalDisableArgs(app, tools, patchArgs);
+  args.push(...duplicateDisableArgs, ...patchArgs, app.input);
 
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
@@ -1326,6 +1327,95 @@ async function applyCachedInputMetadata(app) {
   console.log(`${app.label}: cached APK metadata requires --force for patching.`);
 }
 
+const cliPatchIndexCache = new Map();
+
+export function parseCliPatchesOutput(out) {
+  const entries = [];
+  let current = null;
+  for (const rawLine of String(out || "").split(/\r?\n/)) {
+    const line = rawLine.trimEnd();
+    const idxMatch = line.match(/^(?:INFO:\s*)?Index:\s*(\d+)\s*$/i);
+    if (idxMatch) {
+      if (current?.name) entries.push(current);
+      current = { index: Number(idxMatch[1]), name: "", enabled: false, packages: [] };
+      continue;
+    }
+    if (!current) continue;
+    const nameMatch = line.match(/^Name:\s*(.+)$/i);
+    if (nameMatch) {
+      current.name = nameMatch[1].trim();
+      continue;
+    }
+    const enabledMatch = line.match(/^Enabled:\s*(true|false)\s*$/i);
+    if (enabledMatch) {
+      current.enabled = enabledMatch[1].toLowerCase() === "true";
+      continue;
+    }
+    const pkgMatch = line.match(/^\s*Package name:\s*(\S+)/i);
+    if (pkgMatch) {
+      current.packages.push(pkgMatch[1].trim());
+    }
+  }
+  if (current?.name) entries.push(current);
+  return entries;
+}
+
+function cliPatchIndexList(tools) {
+  if (!tools?.cli || !tools?.patches) return [];
+  const key = `${tools.cli}::${tools.patches}`;
+  if (cliPatchIndexCache.has(key)) return cliPatchIndexCache.get(key);
+
+  let entries = [];
+  try {
+    const out = runCapture(javaCommand(), ["-jar", tools.cli, "list-patches", "-p", "--patches", tools.patches]);
+    entries = parseCliPatchesOutput(out);
+  } catch (err) {
+    console.warn(`warning: could not inspect CLI patch indices: ${err.message}`);
+    entries = [];
+  }
+
+  cliPatchIndexCache.set(key, entries);
+  return entries;
+}
+
+function duplicateUniversalDisableArgs(app, tools, patchArgs = []) {
+  const entries = cliPatchIndexList(tools);
+  if (!entries.length) return [];
+
+  const appPatchNames = new Set(
+    entries
+      .filter((entry) => entry.packages.includes(app.packageName))
+      .map((entry) => entry.name.toLowerCase()),
+  );
+
+  const explicitEnableNames = new Set();
+  const explicitEnableIndices = new Set();
+  for (let i = 0; i < patchArgs.length; i += 1) {
+    const arg = String(patchArgs[i] || "");
+    if ((arg === "-e" || arg === "--enable") && patchArgs[i + 1]) {
+      explicitEnableNames.add(String(patchArgs[++i]).toLowerCase());
+    } else if (arg.startsWith("--enable=")) {
+      explicitEnableNames.add(arg.slice("--enable=".length).toLowerCase());
+    } else if (arg === "--ei" && patchArgs[i + 1]) {
+      explicitEnableIndices.add(Number(patchArgs[++i]));
+    } else if (arg.startsWith("--ei=")) {
+      explicitEnableIndices.add(Number(arg.slice("--ei=".length)));
+    }
+  }
+
+  const args = [];
+  for (const entry of entries) {
+    if (entry.packages.length > 0 || entry.enabled) continue;
+    const lowerName = entry.name.toLowerCase();
+    if (!appPatchNames.has(lowerName)) continue;
+    if (explicitEnableNames.has(lowerName) || explicitEnableIndices.has(entry.index)) continue;
+
+    args.push(`--di=${entry.index}`);
+    console.log(`${app.label}: disabling duplicate universal patch "${entry.name}" (--di=${entry.index}) so only ${app.packageName}'s patch applies.`);
+  }
+  return args;
+}
+
 function patchArgsFor(app) {
   const args = [...passthroughArgs];
   if (app.forcePatch && !args.includes("--force")) {
@@ -1396,7 +1486,7 @@ async function ensurePackageNameOptions(app, tools = null) {
 
     const existingEntry = findPatchEntry(existingBundle, patch.name);
     patchEntries[patch.name] = {
-      enabled: existingEntry?.enabled ?? Boolean(patch.use),
+      enabled: existingEntry?.enabled ?? Boolean(patch.default ?? patch.use),
       options: mergePatchOptions(patch, existingEntry),
     };
   }

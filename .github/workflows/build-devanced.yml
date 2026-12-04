@@ -29,6 +29,11 @@ on:
         required: true
         type: boolean
         default: true
+      include_experimental_targets:
+        description: "Include experimental patch-compatible APK versions"
+        required: true
+        type: boolean
+        default: true
       force_patch:
         description: "Pass --force to skip APK version compatibility checks"
         required: true
@@ -52,7 +57,7 @@ on:
         description: "Build root Magisk/KernelSU module (Google Photos)"
         required: true
         type: boolean
-        default: false
+        default: true
       create_release:
         description: "Create/update a GitHub Release and attach built APK"
         required: true
@@ -86,6 +91,9 @@ on:
       apk_fallback_to_latest:
         type: boolean
         default: true
+      include_experimental_targets:
+        type: boolean
+        default: true
       force_patch:
         type: boolean
         default: true
@@ -100,7 +108,7 @@ on:
         default: true
       build_root_modules:
         type: boolean
-        default: false
+        default: true
       create_release:
         type: boolean
         default: true
@@ -198,6 +206,7 @@ jobs:
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
           DEVANCED_PATCHES_REPO: RookieEnough/De-Vanced
           MORPHE_PATCHES_REPO: RookieEnough/De-Vanced
+          MORPHE_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets && '1' || '' }}
           APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
@@ -219,6 +228,7 @@ jobs:
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
           DEVANCED_PATCHES_REPO: RookieEnough/De-Vanced
           MORPHE_PATCHES_REPO: RookieEnough/De-Vanced
+          MORPHE_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets && '1' || '' }}
           APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
@@ -237,6 +247,7 @@ jobs:
         env:
           ROOT_BUILD: "1"
           BUILD_TARGETS: google-photos
+          MORPHE_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets && '1' || '' }}
           GOOGLE_PHOTOS_OUT: output/root/google-photos-root.apk
         run: node scripts/devanced-builder.mjs root-modules
 
@@ -293,7 +304,7 @@ jobs:
           esac
 
           if [ "$tag" = "auto-release" ]; then
-            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_name="MorfMotion Patched APKs & Root Modules (${release_date} #${GITHUB_RUN_NUMBER})"
             release_prerelease_flag=""
           else
             release_name="${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"

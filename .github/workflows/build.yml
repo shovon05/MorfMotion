@@ -29,12 +29,18 @@ on:
         default: "recommended"
         options:
           - "recommended"
+          - "latest-compatible"
           - "latest"
       apk_fallback_to_latest:
         description: "Fall back to latest available APK if the recommended APK version disappears"
         required: true
         type: boolean
         default: false
+      include_experimental_targets:
+        description: "Include latest experimental patch-compatible APK versions (e.g. YouTube 21.47.483, YT Music 9.47.52, Reddit 2026.49.0)"
+        required: true
+        type: boolean
+        default: true
       force_patch:
         description: "Pass --force to skip Morphe APK version compatibility checks"
         required: true
@@ -58,7 +64,7 @@ on:
         description: "Build root Magisk/KernelSU modules"
         required: true
         type: boolean
-        default: false
+        default: true
       create_release:
         description: "Create/update a GitHub Release and attach assets"
         required: true
@@ -95,6 +101,9 @@ on:
       apk_fallback_to_latest:
         type: boolean
         default: false
+      include_experimental_targets:
+        type: boolean
+        default: true
       force_patch:
         type: boolean
         default: true
@@ -109,7 +118,7 @@ on:
         default: true
       build_root_modules:
         type: boolean
-        default: false
+        default: true
       create_release:
         type: boolean
         default: true
@@ -202,6 +211,7 @@ jobs:
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
           MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
+          MORPHE_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets && '1' || '' }}
           APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
@@ -223,6 +233,7 @@ jobs:
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
           MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
+          MORPHE_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets && '1' || '' }}
           APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
@@ -251,6 +262,7 @@ jobs:
           BUILD_TARGETS: ${{ inputs.targets }}
           ROOT_BUILD: "1"
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
+          MORPHE_INCLUDE_EXPERIMENTAL_TARGETS: ${{ inputs.include_experimental_targets && '1' || '' }}
           YOUTUBE_OUT: output/root/youtube-root.apk
           YOUTUBE_MUSIC_OUT: output/root/youtube-music-root.apk
           REDDIT_OUT: output/root/reddit-root.apk
@@ -310,7 +322,7 @@ jobs:
           esac
 
           if [ "$tag" = "auto-release" ]; then
-            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_name="MorfMotion Patched APKs & Root Modules (${release_date} #${GITHUB_RUN_NUMBER})"
             release_prerelease_flag=""
           else
             release_name="${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"

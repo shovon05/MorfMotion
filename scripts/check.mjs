@@ -242,7 +242,7 @@ for (const file of guardFiles) {
 }
 pass('hygiene:stale-references');
 
-// 7. Release publisher unit tests
+// 7. Release publisher & CLI parser unit tests
 try {
   const pub = await import(pathToFileURL(join(root, '.github/scripts/publish-release.mjs')).href);
 
@@ -282,9 +282,25 @@ try {
   });
   assert.deepEqual(staleForMicrog, ['microg-7.3.0-icon-arm64-v8a.apk']);
 
-  pass('unit:publish-release.mjs');
+  const morpheMod = await import(pathToFileURL(join(root, 'scripts/morphe.mjs')).href);
+  const parsed = morpheMod.parseCliPatchesOutput([
+    'INFO: Index: 3',
+    'Name: Spoof signature',
+    'Enabled: false',
+    '',
+    'Index: 144',
+    'Name: Spoof signature',
+    'Enabled: true',
+    'Compatible packages:',
+    '\tPackage name: com.reddit.frontpage',
+  ].join('\n'));
+  assert.equal(parsed.length, 2);
+  assert.deepEqual(parsed[0], { index: 3, name: 'Spoof signature', enabled: false, packages: [] });
+  assert.deepEqual(parsed[1], { index: 144, name: 'Spoof signature', enabled: true, packages: ['com.reddit.frontpage'] });
+
+  pass('unit:release-and-patch-helpers');
 } catch (err) {
-  fail('unit:publish-release.mjs', err.message);
+  fail('unit:release-and-patch-helpers', err.message);
 }
 
 // Output summary
