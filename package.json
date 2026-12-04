@@ -6,11 +6,14 @@
   "description": "Automated patching builder for YouTube, YouTube Music, Reddit (Morphe), Google Photos (De-Vanced), and MicroG-RE sync.",
   "scripts": {
     "build": "node scripts/morphe.mjs build",
+    "check": "node scripts/check.mjs",
     "devanced": "node scripts/devanced-builder.mjs build",
-    "photos": "node scripts/devanced-builder.mjs build",
     "download": "node scripts/morphe.mjs download",
     "options": "node scripts/morphe.mjs options",
+    "photos": "node scripts/devanced-builder.mjs build",
     "root-modules": "node scripts/morphe.mjs root-modules",
+    "status": "node scripts/status.mjs",
+    "test": "node scripts/check.mjs",
     "tools": "node scripts/morphe.mjs tools",
     "versions": "node scripts/morphe.mjs versions"
   },

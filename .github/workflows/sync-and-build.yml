@@ -51,6 +51,10 @@ on:
         type: boolean
         default: false
 
+concurrency:
+  group: morfmotion-sync-and-build
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write
@@ -419,6 +423,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Check out release helper scripts
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
       - name: Download & Publish Stable MicroG-RE APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -481,18 +495,27 @@ jobs:
           export APK_PATH
           node -e '
             const fs = require("node:fs");
-            const sizeMb = (fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1);
+            const sizeMb = `${(fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1)} MB`;
             const md = [
               "## MicroG-RE Companion APK",
               "",
-              `- **Source**: [MorpheApp/MicroG-RE ${process.env.RESOLVED_MICROG_TAG}](${process.env.RESOLVED_MICROG_URL})`,
+              `- **Source**: [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})`,
               "- **Variant**: `arm64-v8a` (with launcher icon)",
-              `- **Artifact**: \`${process.env.MICROG_ASSET_NAME}\` (${sizeMb} MB)`,
-              `- **SHA-256**: \`${process.env.APK_SHA256}\``,
+              "",
+              "| App | Version | Variant | Artifact | Size | Status |",
+              "| :--- | :--- | :--- | :--- | ---: | :--- |",
+              `| **MicroG-RE** | \`${process.env.RESOLVED_MICROG_TAG}\` | Companion APK | \`${process.env.MICROG_ASSET_NAME}\` | ${sizeMb} | ✅ Ready |`,
+              "",
+              "<details><summary>🔐 SHA-256 Checksum</summary>",
+              "",
+              `\`${process.env.APK_SHA256}\` — \`${process.env.MICROG_ASSET_NAME}\``,
+              "",
+              "</details>",
               ""
             ].join("\n");
             fs.writeFileSync("microg-notes.md", md);
           '
+          cat microg-notes.md >> "$GITHUB_STEP_SUMMARY"
 
           release_date="$(date -u +'%Y-%m-%d')"
           if [ "$RELEASE_TAG" = "auto-release" ]; then
@@ -501,52 +524,11 @@ jobs:
             release_name="MicroG-RE ${RESOLVED_MICROG_TAG} (${release_date} #${GITHUB_RUN_NUMBER})"
           fi
 
-          if gh release view "$RELEASE_TAG" --repo "$TARGET_REPO" >/dev/null 2>&1; then
-            export EXISTING_NOTES="$(gh release view "$RELEASE_TAG" --repo "$TARGET_REPO" --json body --jq .body 2>/dev/null || true)"
-            export EXISTING_ASSETS="$(gh release view "$RELEASE_TAG" --repo "$TARGET_REPO" --json assets --jq '.assets[].name' 2>/dev/null || true)"
-            node -e '
-              const fs = require("node:fs");
-              const existing = process.env.EXISTING_NOTES || "";
-              const incoming = fs.readFileSync("microg-notes.md", "utf8").trim();
-              const releaseTag = process.env.RELEASE_TAG || "";
-              const isDedicated = releaseTag.endsWith("-release") && releaseTag !== "auto-release";
-              let combined = "";
-              if (isDedicated) {
-                combined = incoming;
-              } else {
-                const heading = "MicroG-RE Companion APK";
-                const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                const regex = new RegExp(`(^|\\n)##[ \\t]+${escaped}[\\s\\S]*?(?=\\n---|\\n##[ \\t]+|$)`, "i");
-                if (regex.test(existing)) {
-                  combined = existing.replace(regex, `\n\n${incoming}`).trim();
-                } else if (existing.trim()) {
-                  combined = `${existing.trim()}\n\n---\n\n${incoming}`;
-                } else {
-                  combined = incoming;
-                }
-              }
-              fs.writeFileSync("combined-microg-notes.md", combined);
-
-              const toDelete = (process.env.EXISTING_ASSETS || "")
-                .split(/\r?\n/)
-                .map((s) => s.trim())
-                .filter((name) => name && (isDedicated || /^microg-.*\.apk$/i.test(name)));
-              fs.writeFileSync("microg-assets-to-delete.txt", toDelete.length ? toDelete.join("\n") + "\n" : "");
-            '
-            gh release edit "$RELEASE_TAG" --repo "$TARGET_REPO" --title "$release_name" --notes-file combined-microg-notes.md
-            if [ -s microg-assets-to-delete.txt ]; then
-              while IFS= read -r asset || [ -n "$asset" ]; do
-                asset="${asset//$'\r'/}"
-                if [ -n "$asset" ]; then
-                  echo "Deleting old MicroG-RE asset: $asset"
-                  gh release delete-asset "$RELEASE_TAG" --repo "$TARGET_REPO" "$asset" --yes || true
-                fi
-              done < microg-assets-to-delete.txt
-            fi
-            gh release upload "$RELEASE_TAG" --repo "$TARGET_REPO" "$APK_PATH" --clobber
-          else
-            gh release create "$RELEASE_TAG" --repo "$TARGET_REPO" \
-              "$APK_PATH" \
-              --title "$release_name" \
-              --notes-file microg-notes.md
-          fi
+          node .github/scripts/publish-release.mjs \
+            --tag "$RELEASE_TAG" \
+            --title "$release_name" \
+            --section "MicroG-RE Companion APK" \
+            --notes-file microg-notes.md \
+            --repo "$TARGET_REPO" \
+            --asset-pattern '^microg-.*\.apk$' \
+            --files "$APK_PATH"

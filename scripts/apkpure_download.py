@@ -14,7 +14,10 @@ from apkpure.apkpure import ApkPure
 from bs4 import BeautifulSoup
 import requests
 import cloudscraper
-from tqdm import tqdm
+try:
+    from tqdm import tqdm
+except ImportError:
+    tqdm = None
 
 
 def robust_downloader(api, url, out_dir):
@@ -79,12 +82,18 @@ def robust_downloader(api, url, out_dir):
             if response.status_code not in (200, 206):
                 raise IOError(f"Bad status code from server: {response.status_code}")
                 
+            pbar_ctx = (
+                tqdm(total=total_size, initial=downloaded_size, unit="B", unit_scale=True, desc=fname, file=sys.stderr)
+                if tqdm is not None
+                else contextlib.nullcontext(None)
+            )
             with open(dest_path, mode) as f:
-                with tqdm(total=total_size, initial=downloaded_size, unit="B", unit_scale=True, desc=fname, file=sys.stderr) as pbar:
+                with pbar_ctx as pbar:
                     for chunk in response.iter_content(chunk_size=1024 * 1024):
                         if chunk:
                             f.write(chunk)
-                            pbar.update(len(chunk))
+                            if pbar is not None:
+                                pbar.update(len(chunk))
                             downloaded_size += len(chunk)
             
             actual_size = os.path.getsize(dest_path)
@@ -118,7 +127,7 @@ def main() -> int:
     api = ApkPure()
     versions = []
     if args.version_code:
-        # Exact code requested (e.g. a HushMessenger-supported variant). APKPure's
+        # Exact code requested (e.g. a patch-pinned variant). APKPure's
         # d.apkpure.com endpoint serves the file directly; skip page scraping that
         # can fail or steer us to a different variant.
         selected = {

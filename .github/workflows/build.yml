@@ -120,6 +120,10 @@ on:
         type: string
         default: "auto-release"
 
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'morfmotion-build-morphe' || format('morfmotion-build-morphe-{0}', github.run_id) }}
+  cancel-in-progress: false
+
 jobs:
   build:
     name: Morphe APK Builder
@@ -147,6 +151,8 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
 
       - name: Install Python dependencies
         run: python -m pip install -r requirements.txt
@@ -260,10 +266,6 @@ jobs:
       - name: Prepare release metadata
         if: ${{ inputs.create_release || inputs.upload_artifact }}
         env:
-          BUILD_TARGETS: ${{ inputs.targets }}
-          YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
-          APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
-          APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
           GH_TOKEN: ${{ github.token }}
           PATCHES_VERSION: ${{ inputs.patches_version }}
           MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
@@ -273,13 +275,13 @@ jobs:
 
           if [ "${{ inputs.build_apks }}" = "true" ] && [ "${{ inputs.build_root_modules }}" = "true" ]; then
             tag="build-${release_stamp}-${GITHUB_RUN_NUMBER}"
-            name_prefix="Morph patched APKs & root modules"
+            name_prefix="MorfMotion Patched APKs & Root Modules"
           elif [ "${{ inputs.build_root_modules }}" = "true" ]; then
             tag="root-build-${release_stamp}-${GITHUB_RUN_NUMBER}"
-            name_prefix="Morph root modules"
+            name_prefix="MorfMotion Root Modules"
           else
             tag="build-${release_stamp}-${GITHUB_RUN_NUMBER}"
-            name_prefix="Morph patched APKs"
+            name_prefix="MorfMotion Patched APKs"
           fi
 
           if [ -n "${{ inputs.release_tag }}" ]; then
@@ -318,127 +320,26 @@ jobs:
           echo "RELEASE_NAME=${release_name}" >> "$GITHUB_ENV"
           echo "RELEASE_PRERELEASE_FLAG=${release_prerelease_flag}" >> "$GITHUB_ENV"
 
-          node -e '
-            const fs = require("fs");
-            const path = require("path");
+          node .github/scripts/release-notes.mjs \
+            --heading "Morphe Build Summary" \
+            --repo "MorpheApp/morphe-patches" \
+            > release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
 
-            let patchesTag = process.env.PATCHES_VERSION || "latest";
-            let patchesUrl = "https://github.com/MorpheApp/morphe-patches/releases";
-            try {
-              const patchesMeta = JSON.parse(fs.readFileSync(".cache/tools/patches.json", "utf8"));
-              patchesTag = patchesMeta.tag || patchesTag;
-              patchesUrl = patchesMeta.url || `https://github.com/MorpheApp/morphe-patches/releases/tag/${encodeURIComponent(patchesTag)}`;
-            } catch {}
-
-            let cliVersion = process.env.MORPHE_CLI_VERSION || "dev";
-            try {
-              const cliMeta = JSON.parse(fs.readFileSync(".cache/tools/morphe-cli.json", "utf8"));
-              cliVersion = cliMeta.tag || cliVersion;
-            } catch {}
-
-            const lines = [];
-            lines.push("## Morphe Build Summary");
-            lines.push("");
-            lines.push(`- **Patches**: [MorpheApp/morphe-patches ${patchesTag}](${patchesUrl})`);
-            lines.push(`- **Morphe CLI**: ${cliVersion}`);
-            lines.push(`- **Date**: ${new Date().toUTCString()}`);
-            lines.push("");
-            lines.push("### Compiled Artifacts");
-            lines.push("");
-            lines.push("| App | Version | Variant | Artifact | Status | Patches |");
-            lines.push("| --- | --- | --- | --- | --- | --- |");
-
-            let totalSucceeded = 0;
-            let totalFailed = 0;
-
-            if (fs.existsSync("output")) {
-              fs.readdirSync("output").forEach(file => {
-                if (file.endsWith("-result.json")) {
-                  try {
-                    const res = JSON.parse(fs.readFileSync(path.join("output", file), "utf8"));
-                    const status = res.success !== false ? "✅ Successful" : `❌ Failed: ${res.error || "Unknown error"}`;
-                    const succeeded = res.appliedPatches?.length || 0;
-                    const failed = res.failedPatches?.length || 0;
-                    totalSucceeded += succeeded;
-                    totalFailed += failed;
-                    lines.push(`| ${res.label || res.app} | ${res.packageVersion || "unknown"} | Standard APK | \`${res.artifactName || path.basename(res.output || "") || "N/A"}\` | ${status} | ✅ ${succeeded} / ❌ ${failed} |`);
-                  } catch {}
-                }
-              });
-            }
-
-            const rootResults = {};
-            if (fs.existsSync("output/root")) {
-              fs.readdirSync("output/root").forEach(file => {
-                if (file.endsWith("-result.json")) {
-                  try {
-                    const res = JSON.parse(fs.readFileSync(path.join("output/root", file), "utf8"));
-                    const id = res.app || file.replace(/-result\.json$/, "");
-                    rootResults[id] = res;
-                  } catch {}
-                }
-              });
-            }
-
-            if (fs.existsSync("output/root-modules/root-modules.json")) {
-              try {
-                const rootMeta = JSON.parse(fs.readFileSync("output/root-modules/root-modules.json", "utf8"));
-                (rootMeta.targets || []).forEach(target => {
-                  const res = rootResults[target.id] || null;
-                  const succeeded = res?.appliedPatches?.length || 0;
-                  const failed = res?.failedPatches?.length || 0;
-                  totalSucceeded += succeeded;
-                  totalFailed += failed;
-                  const patchCell = res ? `✅ ${succeeded} / ❌ ${failed}` : "N/A";
-                  lines.push(`| ${target.label || target.id} | ${target.version} | Magisk Module | \`${path.basename(target.module)}\` | ✅ Successful | ${patchCell} |`);
-                });
-              } catch {}
-            }
-
-            const reportedIds = new Set(
-              (() => {
-                try {
-                  if (!fs.existsSync("output/root-modules/root-modules.json")) return [];
-                  const m = JSON.parse(fs.readFileSync("output/root-modules/root-modules.json", "utf8"));
-                  return (m.targets || []).map(t => t.id);
-                } catch { return []; }
-              })()
-            );
-            Object.values(rootResults).forEach(res => {
-              if (res.success === false && !reportedIds.has(res.app)) {
-                lines.push(`| ${res.label || res.app} | ${res.packageVersion || "unknown"} | Magisk Module | \`N/A\` | ❌ Failed: ${res.error || "Unknown error"} | N/A |`);
-              }
-            });
-
-            lines.push("");
-            lines.push(`**Total Patches**: ✅ ${totalSucceeded} Succeeded / ❌ ${totalFailed} Failed`);
-
-            fs.writeFileSync("release-notes.md", lines.join("\n"));
-          '
-
-      - name: Create GitHub Release
+      - name: Create or update GitHub Release
         if: ${{ inputs.create_release }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          release_args=()
-          if [ -n "$RELEASE_PRERELEASE_FLAG" ]; then
-            release_args+=("$RELEASE_PRERELEASE_FLAG")
-          fi
-
           files_to_upload=()
           if [ "${{ inputs.build_apks }}" = "true" ]; then
             for f in output/*.apk; do
-              if [ -f "$f" ]; then
-                files_to_upload+=("$f")
-              fi
+              [ -f "$f" ] && files_to_upload+=("$f")
             done
           fi
           if [ "${{ inputs.build_root_modules }}" = "true" ]; then
             for f in output/root-modules/*-root-module.zip; do
-              if [ -f "$f" ]; then
-                files_to_upload+=("$f")
-              fi
+              [ -f "$f" ] && files_to_upload+=("$f")
             done
           fi
 
@@ -447,93 +348,20 @@ jobs:
             exit 1
           fi
 
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "Release $RELEASE_TAG exists. Updating release..."
-            export EXISTING_NOTES="$(gh release view "$RELEASE_TAG" --json body --jq .body 2>/dev/null || true)"
-            export EXISTING_ASSETS="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)"
-            export BUILD_TARGETS="${{ inputs.targets }}"
-            export FILES_TO_UPLOAD="$(printf '%s\n' "${files_to_upload[@]}")"
-            node -e '
-              const fs = require("node:fs");
-              const existing = process.env.EXISTING_NOTES || "";
-              const incoming = fs.readFileSync("release-notes.md", "utf8");
-              const releaseTag = process.env.RELEASE_TAG || "";
-              const isDedicated = releaseTag.endsWith("-release") && releaseTag !== "auto-release";
-              const isCombinedTag = releaseTag === "auto-release";
-              const isStandalone = isDedicated || (!isCombinedTag && !existing.includes("De-Vanced Patched Release"));
-              let combined = "";
-              if (isStandalone) {
-                combined = incoming.trim();
-              } else {
-                const heading = "Morphe Build Summary";
-                const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-                const regex = new RegExp(`(^|\\n)##[ \\t]+${escaped}[\\s\\S]*?(?=\\n---|\\n##[ \\t]+|$)`, "i");
-                if (regex.test(existing)) {
-                  combined = existing.replace(regex, `\n\n${incoming.trim()}`).trim();
-                } else if (existing.trim()) {
-                  combined = `${existing.trim()}\n\n---\n\n${incoming.trim()}`;
-                } else {
-                  combined = incoming.trim();
-                }
-              }
-              fs.writeFileSync("combined-release-notes.md", combined);
-
-              const existingAssets = (process.env.EXISTING_ASSETS || "")
-                .split(/\r?\n/)
-                .map((s) => s.trim())
-                .filter(Boolean);
-
-              let toDelete = [];
-              if (isStandalone) {
-                toDelete = existingAssets;
-              } else {
-                const targets = (process.env.BUILD_TARGETS || "")
-                  .split(/[,;\s]+/)
-                  .map((t) => t.trim().toLowerCase())
-                  .filter(Boolean);
-
-                const uploadBasenames = (process.env.FILES_TO_UPLOAD || "")
-                  .split(/\r?\n/)
-                  .map((f) => f.trim().split(/[/\\]/).pop().toLowerCase())
-                  .filter(Boolean);
-
-                toDelete = existingAssets.filter((asset) => {
-                  const a = asset.toLowerCase();
-                  const matchesTarget = targets.some(
-                    (t) => a === t || a.startsWith(t + "-") || a.startsWith(t + "_") || a.startsWith(t + ".")
-                  );
-                  const matchesUploadPrefix = uploadBasenames.some((f) => {
-                    const prefix = f.split(/[-_.]\d/)[0];
-                    return prefix && (a.startsWith(prefix + "-") || a.startsWith(prefix + "_") || a.startsWith(prefix + "."));
-                  });
-                  return matchesTarget || matchesUploadPrefix;
-                });
-              }
-
-              fs.writeFileSync("assets-to-delete.txt", toDelete.length ? toDelete.join("\n") + "\n" : "");
-            '
-            gh release edit "$RELEASE_TAG" --title "$RELEASE_NAME" --notes-file combined-release-notes.md
-            if [ -s assets-to-delete.txt ]; then
-              echo "Wiping old release artifacts from $RELEASE_TAG..."
-              while IFS= read -r asset || [ -n "$asset" ]; do
-                asset="${asset//$'\r'/}"
-                if [ -n "$asset" ]; then
-                  echo "Deleting old asset: $asset"
-                  gh release delete-asset "$RELEASE_TAG" "$asset" --yes || true
-                fi
-              done < assets-to-delete.txt
-            else
-              echo "No old release artifacts to wipe."
-            fi
-            gh release upload "$RELEASE_TAG" "${files_to_upload[@]}" --clobber
-          else
-            echo "Creating new release $RELEASE_TAG..."
-            gh release create "$RELEASE_TAG" \
-              "${files_to_upload[@]}" \
-              "${release_args[@]}" \
-              --title "$RELEASE_NAME" \
-              --notes-file release-notes.md
+          extra_flags=()
+          if [ -n "$RELEASE_PRERELEASE_FLAG" ]; then
+            extra_flags+=("$RELEASE_PRERELEASE_FLAG")
           fi
+
+          node .github/scripts/publish-release.mjs \
+            --tag "$RELEASE_TAG" \
+            --title "$RELEASE_NAME" \
+            --section "Morphe Build Summary" \
+            --notes-file release-notes.md \
+            --repo "${{ github.repository }}" \
+            --targets "${{ inputs.targets }}" \
+            "${extra_flags[@]}" \
+            --files "${files_to_upload[@]}"
 
       - name: Upload patched APKs
         if: ${{ inputs.upload_artifact && inputs.build_apks }}

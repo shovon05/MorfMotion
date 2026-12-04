@@ -59,8 +59,8 @@ export const morpheAppConfigs = {
     divxlandSlug: "youtube",
     apkmirrorOrg: "google-inc",
     apkmirrorRepo: "youtube",
-    rootModuleId: "mistu_youtube_root",
-    rootModuleName: "Mistu YouTube Root",
+    rootModuleId: "morfmotion_youtube_root",
+    rootModuleName: "MorfMotion YouTube Root",
     rootApkPath: "system/product/app/YouTube/YouTube.apk",
   }),
   ...youtubeAbiAppConfigs({
@@ -74,8 +74,8 @@ export const morpheAppConfigs = {
     divxlandSlug: "youtube-music",
     apkmirrorOrg: "google-inc",
     apkmirrorRepo: "youtube-music",
-    rootModuleId: "mistu_youtube_music_root",
-    rootModuleName: "Mistu YouTube Music Root",
+    rootModuleId: "morfmotion_youtube_music_root",
+    rootModuleName: "MorfMotion YouTube Music Root",
     rootApkPath: "system/product/app/YouTubeMusic/YouTubeMusic.apk",
   }),
   reddit: {
@@ -100,8 +100,8 @@ export const morpheAppConfigs = {
     output: envPath("REDDIT_OUT", rootBuild ? "output/root/reddit-root.apk" : "output/reddit-patched.apk"),
     options: envPath("REDDIT_OPTIONS", rootBuild ? `config/${env("MORPHE_BUILDER") || "morphe"}/root/reddit-options.json` : `config/${env("MORPHE_BUILDER") || "morphe"}/reddit-options.json`),
     result: envPath("REDDIT_RESULT", rootBuild ? "output/root/reddit-result.json" : "output/reddit-result.json"),
-    rootModuleId: "mistu_reddit_root",
-    rootModuleName: "Mistu Reddit Root",
+    rootModuleId: "morfmotion_reddit_root",
+    rootModuleName: "MorfMotion Reddit Root",
     rootApkPath: "system/app/Reddit/Reddit.apk",
   },
 };
@@ -472,7 +472,7 @@ function stripLibsForApp(app) {
   }
   if (app?.artifactAbi) return app.artifactAbi;
   const arches = splitList(app?.apkmirrorArch || "");
-  if (arches.includes("arm64-v8a")) return "arm64-v8a";
+  if (arches.length === 1 && arches[0] === "arm64-v8a") return "arm64-v8a";
   return "";
 }
 
@@ -674,7 +674,7 @@ async function packageRootModules() {
       name: app.rootModuleName,
       version: moduleVersion,
       versionCode,
-      description: `${app.label} root module by mistu. Installs the patched APK with the original package name and detaches Play Store updates.`,
+      description: `${app.label} root module by MorfMotion. Installs the patched APK with the original package name and detaches Play Store updates.`,
       apps: [app],
       templatePath,
       zygiskAssets,
@@ -693,7 +693,7 @@ async function packageRootModules() {
     installStrategy: {
       registerOriginalPackage: true,
       bindMountPatchedBaseApk: true,
-      persistentPatchedApkDir: "/data/adb/mistu-root",
+      persistentPatchedApkDir: "/data/adb/morfmotion-root",
     },
     playStoreDetach: {
       unregisterPlayStoreInstaller: true,
@@ -764,7 +764,7 @@ async function downloadZygiskAssets(repo) {
   const releaseUrl = `https://api.github.com/repos/${repo}/releases/latest`;
   const headers = {
     Accept: "application/vnd.github.v3+json",
-    "User-Agent": "morph-builder",
+    "User-Agent": "MorfMotion",
   };
   if (env("GITHUB_TOKEN") && !env("GITHUB_TOKEN").includes("dummy")) {
     headers.Authorization = `Bearer ${env("GITHUB_TOKEN")}`;
@@ -1326,101 +1326,6 @@ async function applyCachedInputMetadata(app) {
   console.log(`${app.label}: cached APK metadata requires --force for patching.`);
 }
 
-function isUniversalAdoboPatch(patch) {
-  const isAdobo = (env("MORPHE_PATCHES_REPO") || "").includes("adobo") || (env("MORPHE_PATCHES_REPO") || "").toLowerCase().includes("gboard-patches");
-  if (!isAdobo) return false;
-
-  const isUniversal = !patch.compatiblePackages || patch.compatiblePackages.length === 0;
-  if (!isUniversal) return false;
-
-  const patchKey = patch.name.toLowerCase();
-  if (patchKey === "remove internet permission") return false;
-
-  return true;
-}
-
-async function ensureAdoboPatchOptions(app, tools = null) {
-  const isAdobo = (env("MORPHE_PATCHES_REPO") || "").includes("adobo") || (env("MORPHE_PATCHES_REPO") || "").toLowerCase().includes("gboard-patches");
-  if (!isAdobo) return;
-
-  const activeTools = tools || await ensureTools(flag("refresh-tools"));
-  if (!existsSync(app.options)) {
-    createDefaultOptionsFile(app, activeTools);
-  }
-
-  const patchesList = await fetchPatchesList();
-  const existingBundles = await readJson(app.options);
-  const existingBundle = Array.isArray(existingBundles) ? existingBundles[0] : null;
-  const patchEntries = existingBundle?.patches || {};
-
-  const emptyHostsPath = join(paths.tools, "empty-hosts.txt");
-  if (!existsSync(emptyHostsPath)) {
-    writeFileSync(emptyHostsPath, "");
-  }
-
-  let modified = false;
-
-  for (const patch of patchesList?.patches || []) {
-    if (!patch?.name) continue;
-
-    const isUniversal = isUniversalAdoboPatch(patch);
-    const isGboardApp = app.id === "gboard";
-    const isCompatibleGboardPatch = isGboardApp && patchCompatibleWithApp(patch, app);
-
-    if (isUniversal || isCompatibleGboardPatch) {
-      const existingEntry = patchEntries[patch.name] || {};
-      const patchKey = patch.name.toLowerCase();
-      const isTargetUniversalPatch = patchKey === "block ads, trackers, and analytics" || patchKey === "disable mobile ads";
-      let isEnabled = isUniversal ? isTargetUniversalPatch : true;
-      if (isGboardApp && patchKey === "toggle feature flags") {
-        isEnabled = false;
-      }
-      if (existingEntry.hasOwnProperty("enabled")) {
-        isEnabled = existingEntry.enabled;
-      }
-
-      const newEntry = {
-        enabled: isEnabled,
-        options: {
-          ...(existingEntry.options || {}),
-        },
-      };
-      if (patchKey === "block ads, trackers, and analytics") {
-        newEntry.options.hosts = emptyHostsPath;
-        newEntry.options.redirectionIp = "0.0.0.0";
-      } else if (patchKey === "change package name") {
-        newEntry.options.packageName = app.patchedPackageName || ("com.mistu.android." + app.id);
-        newEntry.options.updatePermissions = true;
-        newEntry.options.updateProviders = true;
-      } else if (patchKey === "spoof firebase certificate hash") {
-        newEntry.options.certificateHash = "0000000000000000000000000000000000000000000000000000000000000000";
-      } else if (patchKey === "spoof signature verification") {
-        newEntry.options.packageName = app.packageName;
-        newEntry.options.signature = "0000000000000000000000000000000000000000000000000000000000000000";
-      } else if (patchKey === "toggle feature flags") {
-        newEntry.options.featureFlags = existingEntry.options?.featureFlags || [];
-        newEntry.options.enableFlags = existingEntry.options?.enableFlags ?? true;
-      }
-
-      patchEntries[patch.name] = newEntry;
-      modified = true;
-    }
-  }
-
-  if (modified) {
-    const now = new Date().toISOString();
-    await writeJson(app.options, [{
-      meta: {
-        created_at: existingBundle?.meta?.created_at || now,
-        updated_at: now,
-        source: `${releaseAssets.patches.repo} ${patchesList?.version || env("MORPHE_PATCHES_VERSION") || "latest"}`,
-      },
-      patches: patchEntries,
-    }]);
-    console.log(`${app.label}: configured Adobo patch options.`);
-  }
-}
-
 function patchArgsFor(app) {
   const args = [...passthroughArgs];
   if (app.forcePatch && !args.includes("--force")) {
@@ -1433,7 +1338,6 @@ function patchArgsFor(app) {
 
 async function ensurePatchOptions(app, tools = null) {
   const activeTools = tools || await ensureTools(flag("refresh-tools"));
-  await ensureAdoboPatchOptions(app, activeTools);
 
   if (rootBuild) {
     await ensureRootPatchArgs(app);
@@ -1455,22 +1359,12 @@ async function ensureRootPatchArgs(app) {
     if (!patch?.name || !patchCompatibleWithApp(patch, app)) continue;
 
     const patchKey = patch.name.toLowerCase();
-    const isAdobo = (env("MORPHE_PATCHES_REPO") || "").includes("adobo") || (env("MORPHE_PATCHES_REPO") || "").toLowerCase().includes("gboard-patches");
-    const isGboardApp = app.id === "gboard";
-    if (rootDisabledPatches.has(patchKey) || (isAdobo && isGboardApp && patchKey === "toggle feature flags")) {
+    if (rootDisabledPatches.has(patchKey)) {
       args.push("--disable", patch.name);
       disabled.push(patch.name);
     } else if (rootEnabledPatches.has(patchKey)) {
       args.push("--enable", patch.name);
       enabled.push(patch.name);
-    } else if (isUniversalAdoboPatch(patch)) {
-      if (patchKey === "block ads, trackers, and analytics" || patchKey === "disable mobile ads") {
-        args.push("--enable", patch.name);
-        enabled.push(patch.name);
-      } else {
-        args.push("--disable", patch.name);
-        disabled.push(patch.name);
-      }
     }
   }
 
@@ -1649,7 +1543,7 @@ function versionCodeKeyForAbi(abi) {
 
 // Some apps (e.g. Facebook) ship several distinct builds per version: each
 // ABI/minSdk variant is a separate Redex pass, so the dex contents differ.
-// Hush patch lists publish `targets[].versionCodes` naming exactly which
+// Variant-pinned patch lists publish `targets[].versionCodes` naming exactly which
 // variant the fingerprints were written against, so downloads must match it.
 function expectedVersionCodeFor(app, patchesList, version) {
   if (!patchesList || !Array.isArray(patchesList.patches) || !version) return "";
@@ -1811,7 +1705,7 @@ function createRootModule(moduleDir, { id, name, version, versionCode, descripti
       `name=${name}`,
       `version=${version}`,
       `versionCode=${versionCode}`,
-      "author=Mistu",
+      "author=MorfMotion",
       `description=${description}`,
       "",
     ].join("\n"));
@@ -1975,7 +1869,7 @@ function rootCustomizeScript(apps) {
     "ui_print \"\"",
     "ui_print \"*******************************\"",
     "ui_print \"  $MODNAME\"",
-    "ui_print \"  by mistu\"",
+    "ui_print \"  by MorfMotion\"",
     "ui_print \"*******************************\"",
     "ui_print \"\"",
     "ui_print \"- Root managers: Magisk, KernelSU, KernelSU Next, APatch\"",
@@ -1990,7 +1884,7 @@ function rootCustomizeScript(apps) {
     "EOF_APP_LIST",
     ")",
     "",
-    "DATA_DIR=/data/adb/mistu-root/${MODPATH##*/}",
+    "DATA_DIR=/data/adb/morfmotion-root/${MODPATH##*/}",
     "mkdir -p \"$DATA_DIR\"",
     "",
     "if [ -f \"$MODPATH/common.tar.xz\" ]; then",
@@ -2190,7 +2084,7 @@ function rootLifecycleScript(apps, stage) {
     "",
     "MODDIR=${0%/*}",
     "LOG=\"$MODDIR/root-module.log\"",
-    "DATA_DIR=/data/adb/mistu-root/${MODDIR##*/}",
+    "DATA_DIR=/data/adb/morfmotion-root/${MODDIR##*/}",
     "ORIG_PROP=\"$MODDIR/module.prop.orig\"",
     "PLAY_STORE=com.android.vending",
     "APP_LIST=$(cat <<'EOF_APP_LIST'",
@@ -2209,7 +2103,7 @@ function rootLifecycleScript(apps, stage) {
     "  [ -f \"$ORIG_PROP\" ] && cp \"$ORIG_PROP\" \"$MODDIR/module.prop\" >/dev/null 2>&1 || true",
     "  base_description=\"$(sed -n 's/^description=//p' \"$ORIG_PROP\" 2>/dev/null | head -n 1)\"",
     "  base_description=\"${base_description%% | Status: *}\"",
-    "  [ -n \"$base_description\" ] || base_description=\"Mistu root module\"",
+    "  [ -n \"$base_description\" ] || base_description=\"MorfMotion root module\"",
     "  if [ -f \"$MODDIR/module.prop\" ]; then",
     "    description_tmp=\"$MODDIR/module.prop.tmp\"",
     "    awk -v description=\"$base_description | Status: $status\" '",
@@ -2310,7 +2204,7 @@ function rootUninstallScript(packageNames) {
   return [
     "#!/system/bin/sh",
     "MODDIR=${0%/*}",
-    "DATA_DIR=/data/adb/mistu-root/${MODDIR##*/}",
+    "DATA_DIR=/data/adb/morfmotion-root/${MODDIR##*/}",
     `PACKAGES="${packageNames.join(" ")}"`,
     "for pkg in $PACKAGES; do",
     "  cmd package set-installer \"$pkg\" com.android.vending >/dev/null 2>&1 || true",
@@ -3399,15 +3293,25 @@ function runPythonJson(args) {
   }
 }
 
+let cachedPythonBin = "";
 function pythonCommand() {
-  return env("PYTHON_BIN") || "python";
+  if (env("PYTHON_BIN")) return env("PYTHON_BIN");
+  if (cachedPythonBin) return cachedPythonBin;
+  for (const candidate of ["python3", "python"]) {
+    const check = spawnSync(candidate, ["--version"], { stdio: "ignore" });
+    if (!check.error && check.status === 0) {
+      cachedPythonBin = candidate;
+      return candidate;
+    }
+  }
+  return "python";
 }
 
 async function githubJson(url) {
   const response = await fetchWithRetry(url, {
     headers: {
       Accept: "application/vnd.github+json",
-      "User-Agent": "morph-youtube-builder",
+      "User-Agent": "MorfMotion",
       ...(env("GITHUB_TOKEN") && !env("GITHUB_TOKEN").includes("dummy") ? { Authorization: `Bearer ${env("GITHUB_TOKEN")}` } : {}),
     },
   });
@@ -3423,7 +3327,7 @@ async function gitlabJson(url) {
   const response = await fetchWithRetry(url, {
     headers: {
       Accept: "application/json",
-      "User-Agent": "morph-youtube-builder",
+      "User-Agent": "MorfMotion",
       ...(env("GITLAB_TOKEN") ? { "PRIVATE-TOKEN": env("GITLAB_TOKEN") } : {}),
     },
   });
@@ -3438,7 +3342,7 @@ async function gitlabJson(url) {
 async function downloadFile(url, destination, headers = {}) {
   const response = await fetchWithRetry(url, {
     headers: {
-      "User-Agent": "morph-youtube-builder",
+      "User-Agent": "MorfMotion",
       ...headers,
       ...(env("GITHUB_TOKEN") && !env("GITHUB_TOKEN").includes("dummy") && url.includes("github.com")
         ? { Authorization: `Bearer ${env("GITHUB_TOKEN")}` }
@@ -3795,7 +3699,7 @@ function extensionFromDownload(url, fallback = "apk") {
 function uptodownHeaders(extra = {}) {
   return {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-    "User-Agent": "Mozilla/5.0 morph-youtube-builder",
+    "User-Agent": "Mozilla/5.0 MorfMotion",
     ...extra,
   };
 }
@@ -3803,7 +3707,7 @@ function uptodownHeaders(extra = {}) {
 function divxlandHeaders(referer = "", extra = {}) {
   return {
     "Accept": "text/html,application/xhtml+xml,application/json,application/xml;q=0.9,*/*;q=0.8",
-    "User-Agent": "Mozilla/5.0 morph-youtube-builder",
+    "User-Agent": "Mozilla/5.0 MorfMotion",
     ...(referer ? { Referer: referer } : {}),
     ...extra,
   };
@@ -4111,7 +4015,7 @@ function apkpureHeaders() {
   return {
     "Accept": "application/vnd.android.package-archive,*/*",
     "Referer": "https://apkpure.net/",
-    "User-Agent": "Mozilla/5.0 morph-youtube-builder",
+    "User-Agent": "Mozilla/5.0 MorfMotion",
   };
 }
 

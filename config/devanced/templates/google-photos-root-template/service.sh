@@ -2,7 +2,7 @@
 
 MODDIR=${0%/*}
 LOG="$MODDIR/root-module.log"
-DATA_DIR=/data/adb/mistu-root/${MODDIR##*/}
+DATA_DIR=/data/adb/morfmotion-root/${MODDIR##*/}
 ORIG_PROP="$MODDIR/module.prop.orig"
 PLAY_STORE=com.android.vending
 APP_LIST=$(cat <<'EOF_APP_LIST'
@@ -32,7 +32,7 @@ set_description_status() {
   [ -f "$ORIG_PROP" ] && cp "$ORIG_PROP" "$MODDIR/module.prop" >/dev/null 2>&1 || true
   base_description="$(sed -n 's/^description=//p' "$ORIG_PROP" 2>/dev/null | head -n 1)"
   base_description="${base_description%% | Status: *}"
-  [ -n "$base_description" ] || base_description="Mistu root module"
+  [ -n "$base_description" ] || base_description="MorfMotion root module"
   if [ -f "$MODDIR/module.prop" ]; then
     description_tmp="$MODDIR/module.prop.tmp"
     awk -v description="$base_description | Status: $status" '

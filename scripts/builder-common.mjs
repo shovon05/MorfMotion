@@ -3,6 +3,7 @@
 // owns the spawn/validate/release-notes plumbing that every wrapper duplicates.
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -90,6 +91,13 @@ export function runMorphe({ root, command, args, childEnv, builderName }) {
   process.exit(result.status ?? 1);
 }
 
+function metaMatchesRepo(meta, repo) {
+  if (!meta || !repo) return false;
+  if (meta.repo && String(meta.repo).toLowerCase() === String(repo).toLowerCase()) return true;
+  if (meta.url && String(meta.url).toLowerCase().includes(`/${String(repo).toLowerCase()}/`)) return true;
+  return false;
+}
+
 export function generateReleaseNotes({ root, heading, patchesRepo, patchesSources }) {
   const apps = {};
 
@@ -106,10 +114,20 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     return apps[id];
   }
 
-  // 1. Read standard APK results
+  function fileStats(filePath) {
+    if (!filePath || !fs.existsSync(filePath)) return null;
+    try {
+      const sizeMb = `${(fs.statSync(filePath).size / 1048576).toFixed(1)} MB`;
+      const sha256 = createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+      return { sizeMb, sha256 };
+    } catch {
+      return null;
+    }
+  }
+
   const outputDir = join(root, "output");
   if (fs.existsSync(outputDir)) {
-    fs.readdirSync(outputDir).forEach((file) => {
+    fs.readdirSync(outputDir).sort().forEach((file) => {
       if (file.endsWith("-result.json")) {
         try {
           const res = JSON.parse(fs.readFileSync(join(outputDir, file), "utf8"));
@@ -121,10 +139,9 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     });
   }
 
-  // 2. Read root APK results (patch stats + failures)
   const rootOutputDir = join(root, "output/root");
   if (fs.existsSync(rootOutputDir)) {
-    fs.readdirSync(rootOutputDir).forEach((file) => {
+    fs.readdirSync(rootOutputDir).sort().forEach((file) => {
       if (file.endsWith("-result.json")) {
         try {
           const res = JSON.parse(fs.readFileSync(join(rootOutputDir, file), "utf8"));
@@ -136,7 +153,6 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     });
   }
 
-  // 3. Read root module success metadata
   const rootMetaPath = join(root, "output/root-modules/root-modules.json");
   if (fs.existsSync(rootMetaPath)) {
     try {
@@ -147,6 +163,7 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
         appObj.root = {
           ...(appObj.root || {}),
           success: true,
+          output: target.module,
           artifactName: basename(target.module),
         };
       });
@@ -170,87 +187,112 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       let url = source.url || `https://github.com/${source.repo}/releases`;
       try {
         const patchesMeta = JSON.parse(fs.readFileSync(metaPath, "utf8"));
-        tag = patchesMeta.tag || tag;
-        url = patchesMeta.url || `https://github.com/${source.repo}/releases/tag/${encodeURIComponent(tag)}`;
+        if (!source.repo || metaMatchesRepo(patchesMeta, source.repo)) {
+          tag = patchesMeta.tag || tag;
+          url = patchesMeta.url || `https://github.com/${source.repo}/releases/tag/${encodeURIComponent(tag)}`;
+        }
       } catch {
         if (tag && tag !== "latest") {
           url = `https://github.com/${source.repo}/releases/tag/${encodeURIComponent(tag)}`;
         }
       }
-      patchLines.push(`- **${source.label || "Patches"}**: [${source.repo} ${tag}](${url})`);
+      patchLines.push(`- **${source.label || "Patches"}**: [${source.repo} \`${tag}\`](${url})`);
     }
   } else if (patchesRepo) {
-    let patchesTag = process.env.PATCHES_VERSION || "latest";
-    let patchesUrl = `https://github.com/${patchesRepo}/releases`;
+    const repoKey = patchesRepo.toLowerCase().includes("de-vanced")
+      ? patchVersionsConfig.devanced
+      : patchVersionsConfig.morphe;
+    let patchesTag = process.env.PATCHES_VERSION || repoKey || "latest";
+    let patchesUrl = patchesTag && !["latest", "stable"].includes(patchesTag.toLowerCase())
+      ? `https://github.com/${patchesRepo}/releases/tag/${encodeURIComponent(patchesTag)}`
+      : `https://github.com/${patchesRepo}/releases`;
     try {
       const patchesMeta = JSON.parse(fs.readFileSync(join(root, ".cache/tools/patches.json"), "utf8"));
-      patchesTag = patchesMeta.tag || patchesTag;
-      patchesUrl = patchesMeta.url || `https://github.com/${patchesRepo}/releases/tag/${encodeURIComponent(patchesTag)}`;
-    } catch {
-      if (patchesTag && patchesTag !== "latest") {
-        patchesUrl = `https://github.com/${patchesRepo}/releases/tag/${encodeURIComponent(patchesTag)}`;
+      if (metaMatchesRepo(patchesMeta, patchesRepo)) {
+        patchesTag = patchesMeta.tag || patchesTag;
+        patchesUrl = patchesMeta.url || `https://github.com/${patchesRepo}/releases/tag/${encodeURIComponent(patchesTag)}`;
       }
-    }
-    patchLines.push(`- **Patches**: [${patchesRepo} ${patchesTag}](${patchesUrl})`);
+    } catch {}
+    patchLines.push(`- **Patches**: [${patchesRepo} \`${patchesTag}\`](${patchesUrl})`);
   }
 
-  let cliVersion = process.env.MORPHE_CLI_VERSION || "dev";
+  let cliVersion = process.env.MORPHE_CLI_VERSION || "latest";
   try {
     const cliMeta = JSON.parse(fs.readFileSync(join(root, ".cache/tools/morphe-cli.json"), "utf8"));
     cliVersion = cliMeta.tag || cliVersion;
   } catch {}
 
-  const date = new Date().toUTCString();
-
   const lines = [
     `## ${heading}`,
     "",
     ...patchLines,
-    `- **Morphe CLI**: ${cliVersion}`,
-    `- **Date**: ${date}`,
-    "",
-    "### Compiled Artifacts",
+    `- **Morphe CLI**: \`${cliVersion}\``,
+    `- **Architecture**: \`arm64-v8a\``,
+    `- **Built**: ${new Date().toUTCString()}`,
     "",
   ];
 
   const appKeys = Object.keys(apps).sort();
   if (appKeys.length === 0) {
     lines.push("_No artifacts were built._");
-  } else {
-    for (const key of appKeys) {
-      const app = apps[key];
-      const statusParts = [];
+    lines.push("");
+    console.log(lines.join("\n"));
+    return;
+  }
 
-      if (app.standard) {
-        const applied = patchesFrom(app.standard.appliedPatches).length;
-        const failed = failedPatchesFrom(app.standard.failedPatches).length;
-        const fileExists = app.standard.output ? fs.existsSync(app.standard.output) : true;
-        if (app.standard.success !== false && applied > 0 && fileExists) {
-          statusParts.push(`Standard APK (✅ \`${app.standard.artifactName || basename(app.standard.output) || "N/A"}\` | patches: ${applied} succeeded, ${failed} failed)`);
-        } else {
-          const reason = app.standard.error || (applied === 0 ? "0 patches applied" : "artifact missing");
-          statusParts.push(`Standard APK (❌ Failed: ${reason}${failed > 0 ? ` [${failed} failed]` : ""})`);
-        }
-      }
+  lines.push("| App | Version | Variant | Artifact | Size | Patches | Status |");
+  lines.push("| :--- | :--- | :--- | :--- | ---: | :---: | :--- |");
 
-      if (app.root) {
-        const applied = patchesFrom(app.root.appliedPatches).length;
-        const failed = failedPatchesFrom(app.root.failedPatches).length;
-        const fileExists = app.root.output ? fs.existsSync(app.root.output) : true;
-        if (app.root.success !== false && applied > 0 && fileExists) {
-          statusParts.push(`Magisk Module (✅ \`${app.root.artifactName || "N/A"}\` | patches: ${applied} succeeded, ${failed} failed)`);
-        } else {
-          const reason = app.root.error || (applied === 0 ? "0 patches applied" : "module missing");
-          statusParts.push(`Magisk Module (❌ Failed: ${reason}${failed > 0 ? ` [${failed} failed]` : ""})`);
-        }
-      }
+  let totalApplied = 0;
+  let totalFailed = 0;
+  const checksums = [];
 
-      if (statusParts.length === 0) {
-        lines.push(`- **${app.label}** (\`${app.version}\`): ➖ Not built`);
-      } else {
-        lines.push(`- **${app.label}** (\`${app.version}\`): ${statusParts.join(" | ")}`);
-      }
+  for (const key of appKeys) {
+    const app = apps[key];
+
+    const recordVariant = (entry, variantLabel) => {
+      const applied = patchesFrom(entry.appliedPatches).length;
+      const failed = failedPatchesFrom(entry.failedPatches).length;
+      totalApplied += applied;
+      totalFailed += failed;
+
+      const resolvedOutput = entry.output ? (entry.output.startsWith("/") ? entry.output : join(root, entry.output)) : "";
+      const fileExists = resolvedOutput ? fs.existsSync(resolvedOutput) : false;
+      const ok = entry.success !== false && (applied > 0 || variantLabel === "Root Module") && (!resolvedOutput || fileExists);
+      const artifact = entry.artifactName || (resolvedOutput ? basename(resolvedOutput) : "N/A");
+      const stats = ok ? fileStats(resolvedOutput) : null;
+      if (stats) checksums.push({ artifact, sizeMb: stats.sizeMb, sha256: stats.sha256 });
+
+      const status = ok
+        ? "✅ Ready"
+        : `❌ ${entry.error || (applied === 0 ? "0 patches applied" : "Artifact missing")}`;
+      const patchCell = variantLabel === "Root Module" && applied === 0 && failed === 0
+        ? "—"
+        : `✅ ${applied} / ❌ ${failed}`;
+
+      lines.push(
+        `| **${app.label}** | \`${app.version}\` | ${variantLabel} | \`${artifact}\` | ${stats?.sizeMb || "—"} | ${patchCell} | ${status} |`,
+      );
+    };
+
+    if (app.standard) recordVariant(app.standard, "Standard APK");
+    if (app.root) recordVariant(app.root, "Root Module");
+  }
+
+  lines.push("");
+  lines.push(`**Patch Totals**: ✅ ${totalApplied} Succeeded · ❌ ${totalFailed} Failed`);
+
+  if (checksums.length) {
+    lines.push("");
+    lines.push("<details><summary>🔐 SHA-256 Checksums</summary>");
+    lines.push("");
+    lines.push("| Artifact | Size | SHA-256 |");
+    lines.push("| :--- | ---: | :--- |");
+    for (const c of checksums) {
+      lines.push(`| \`${c.artifact}\` | ${c.sizeMb} | \`${c.sha256}\` |`);
     }
+    lines.push("");
+    lines.push("</details>");
   }
 
   lines.push("");

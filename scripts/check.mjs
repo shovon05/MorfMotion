@@ -1,0 +1,302 @@
+#!/usr/bin/env node
+// Offline validation suite for MorfMotion scripts, configs, root templates, and workflows.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+const results = [];
+let failures = 0;
+
+function pass(name, detail = '') {
+  results.push({ ok: true, name, detail });
+}
+
+function fail(name, detail) {
+  failures += 1;
+  results.push({ ok: false, name, detail });
+}
+
+function walkFiles(dir, predicate) {
+  if (!existsSync(dir)) return [];
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.git' || entry.name === '.cache') continue;
+    const fullPath = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      found.push(...walkFiles(fullPath, predicate));
+    } else if (entry.isFile() && predicate(fullPath)) {
+      found.push(fullPath);
+    }
+  }
+  return found.sort();
+}
+
+function detectPython() {
+  const candidates = [process.env.PYTHON_BIN, 'python3', 'python'].filter(Boolean);
+  for (const bin of candidates) {
+    const res = spawnSync(bin, ['--version'], { encoding: 'utf8' });
+    if (res.status === 0) return bin;
+  }
+  return null;
+}
+
+// 1. JavaScript syntax checks (.mjs)
+const mjsFiles = [
+  ...walkFiles(join(root, 'scripts'), (p) => p.endsWith('.mjs')),
+  ...walkFiles(join(root, '.github/scripts'), (p) => p.endsWith('.mjs')),
+];
+
+for (const file of mjsFiles) {
+  const res = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  const label = relative(root, file);
+  if (res.status === 0) {
+    pass(`js:${label}`);
+  } else {
+    fail(`js:${label}`, (res.stderr || res.stdout || 'Syntax check failed').trim());
+  }
+}
+
+// 2. Python syntax checks (.py) without writing __pycache__ into the repo
+const pyFiles = walkFiles(join(root, 'scripts'), (p) => p.endsWith('.py'));
+const pythonBin = detectPython();
+if (!pythonBin) {
+  fail('python:runtime', 'No python3/python interpreter found on PATH');
+} else {
+  for (const file of pyFiles) {
+    const label = relative(root, file);
+    const res = spawnSync(
+      pythonBin,
+      [
+        '-B',
+        '-c',
+        'import os, py_compile, sys, tempfile\n' +
+          'fd, tmp = tempfile.mkstemp(suffix=".pyc")\n' +
+          'os.close(fd)\n' +
+          'try:\n' +
+          '    py_compile.compile(sys.argv[1], cfile=tmp, doraise=True)\n' +
+          'finally:\n' +
+          '    if os.path.exists(tmp): os.remove(tmp)\n',
+        file,
+      ],
+      { encoding: 'utf8' },
+    );
+    if (res.status === 0) {
+      pass(`py:${label}`);
+    } else {
+      fail(`py:${label}`, (res.stderr || res.stdout || 'Compile check failed').trim());
+    }
+  }
+}
+
+// 3. JSON configs & patch options validation
+try {
+  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  assert.ok(pkg.scripts?.build && pkg.scripts?.check && pkg.scripts?.status, 'Missing expected npm scripts');
+  pass('json:package.json');
+} catch (err) {
+  fail('json:package.json', err.message);
+}
+
+try {
+  const versions = JSON.parse(readFileSync(join(root, 'config/patch-versions.json'), 'utf8'));
+  for (const key of ['morphe', 'devanced', 'microg_re']) {
+    assert.equal(typeof versions[key], 'string', `Missing string key "${key}"`);
+    assert.ok(versions[key].length > 0, `Empty value for "${key}"`);
+  }
+  pass('json:config/patch-versions.json');
+} catch (err) {
+  fail('json:config/patch-versions.json', err.message);
+}
+
+const optionsFiles = walkFiles(join(root, 'config'), (p) => p.endsWith('-options.json'));
+for (const file of optionsFiles) {
+  const label = relative(root, file);
+  try {
+    const parsed = JSON.parse(readFileSync(file, 'utf8'));
+    const bundles = Array.isArray(parsed) ? parsed : [parsed];
+    assert.ok(bundles.length > 0, 'Options file has no bundle entries');
+    let patchCount = 0;
+    for (const bundle of bundles) {
+      assert.ok(bundle && typeof bundle === 'object', 'Bundle entry is not an object');
+      assert.ok(bundle.patches && typeof bundle.patches === 'object', 'Bundle missing "patches" object');
+      for (const [patchName, entry] of Object.entries(bundle.patches)) {
+        assert.equal(typeof entry?.enabled, 'boolean', `Patch "${patchName}" missing boolean "enabled"`);
+        patchCount += 1;
+      }
+    }
+    assert.ok(patchCount > 0, 'Contains 0 patch entries');
+    pass(`json:${label}`, `${patchCount} patches`);
+  } catch (err) {
+    fail(`json:${label}`, err.message);
+  }
+}
+
+// 4. Root module templates validation
+const templateDirs = [];
+for (const family of readdirSync(join(root, 'config'), { withFileTypes: true })) {
+  if (!family.isDirectory()) continue;
+  const templatesRoot = join(root, 'config', family.name, 'templates');
+  if (!existsSync(templatesRoot)) continue;
+  for (const tpl of readdirSync(templatesRoot, { withFileTypes: true })) {
+    if (tpl.isDirectory()) templateDirs.push(join(templatesRoot, tpl.name));
+  }
+}
+
+const requiredTemplateFiles = ['module.prop', 'customize.sh', 'post-mount.sh', 'service.sh', 'uninstall.sh'];
+for (const dir of templateDirs) {
+  const label = relative(root, dir);
+  try {
+    for (const file of requiredTemplateFiles) {
+      assert.ok(existsSync(join(dir, file)), `Missing template file: ${file}`);
+    }
+    const moduleProp = readFileSync(join(dir, 'module.prop'), 'utf8');
+    for (const token of ['{{MODULE_ID}}', '{{MODULE_NAME}}', '{{VERSION}}', '{{VERSION_CODE}}', '{{DESCRIPTION}}']) {
+      assert.ok(moduleProp.includes(token), `module.prop missing placeholder ${token}`);
+    }
+    const customize = readFileSync(join(dir, 'customize.sh'), 'utf8');
+    assert.ok(customize.includes('{{APP_LIST}}'), 'customize.sh missing {{APP_LIST}}');
+
+    const postMount = readFileSync(join(dir, 'post-mount.sh'), 'utf8');
+    assert.ok(postMount.includes('{{APP_LIST}}'), 'post-mount.sh missing {{APP_LIST}}');
+
+    const service = readFileSync(join(dir, 'service.sh'), 'utf8');
+    assert.ok(service.includes('{{APP_LIST}}'), 'service.sh missing {{APP_LIST}}');
+
+    const uninstall = readFileSync(join(dir, 'uninstall.sh'), 'utf8');
+    assert.ok(
+      uninstall.includes('{{PACKAGE_NAMES}}') || /PACKAGES=["'][^"']+["']/.test(uninstall),
+      'uninstall.sh missing {{PACKAGE_NAMES}} or PACKAGES definition',
+    );
+
+    pass(`template:${label}`);
+  } catch (err) {
+    fail(`template:${label}`, err.message);
+  }
+}
+
+// 5. Workflow script reference & hygiene checks
+const workflowFiles = walkFiles(join(root, '.github/workflows'), (p) => p.endsWith('.yml') || p.endsWith('.yaml'));
+for (const file of workflowFiles) {
+  const label = relative(root, file);
+  try {
+    const content = readFileSync(file, 'utf8');
+    assert.ok(!content.includes('\t'), 'Contains hard tab characters in YAML');
+
+    // Verify all local scripts/ or .github/scripts/ invocations exist on disk
+    const refs = content.match(/(?:\.github\/scripts|scripts)\/[A-Za-z0-9._-]+\.(?:mjs|py|sh)/g) || [];
+    for (const ref of [...new Set(refs)]) {
+      assert.ok(existsSync(join(root, ref)), `Referenced script does not exist: ${ref}`);
+    }
+
+    // Optional PyYAML parse if installed
+    if (pythonBin) {
+      const yamlCheck = spawnSync(
+        pythonBin,
+        ['-B', '-c', 'import importlib.util, sys; sys.exit(0 if importlib.util.find_spec("yaml") else 42)'],
+        { encoding: 'utf8' },
+      );
+      if (yamlCheck.status === 0) {
+        const parsed = spawnSync(
+          pythonBin,
+          ['-B', '-c', 'import sys, yaml; yaml.safe_load(open(sys.argv[1], encoding="utf-8"))', file],
+          { encoding: 'utf8' },
+        );
+        assert.equal(parsed.status, 0, (parsed.stderr || 'YAML parse error').trim());
+      }
+    }
+
+    pass(`workflow:${label}`, `${[...new Set(refs)].length} script refs`);
+  } catch (err) {
+    fail(`workflow:${label}`, err.message);
+  }
+}
+
+// 6. Stale branding / leftover guard
+const guardFiles = [
+  ...mjsFiles,
+  ...pyFiles,
+  ...workflowFiles,
+  ...walkFiles(join(root, 'config'), (p) => !p.endsWith('.json')),
+  join(root, 'package.json'),
+];
+const forbiddenPatterns = [
+  { name: 'mistu branding', regex: /\bmistu(?:_|-|01)?\b/i },
+  { name: 'legacy Morph APK name', regex: /Morph patched APKs/i },
+  { name: 'renamed workflow filename', regex: /daily-sync-and-build\.yml/i },
+];
+
+for (const file of guardFiles) {
+  const label = relative(root, file);
+  if (label === 'scripts/check.mjs') continue;
+  const content = readFileSync(file, 'utf8');
+  for (const rule of forbiddenPatterns) {
+    if (rule.regex.test(content)) {
+      fail(`hygiene:${label}`, `Matched ${rule.name}`);
+    }
+  }
+}
+pass('hygiene:stale-references');
+
+// 7. Release publisher unit tests
+try {
+  const pub = await import(pathToFileURL(join(root, '.github/scripts/publish-release.mjs')).href);
+
+  const merged = pub.mergeSection(
+    '## Morphe Build Summary\nold morphe\n\n---\n\n## De-Vanced Patched Release\nkeep me',
+    'Morphe Build Summary',
+    '## Morphe Build Summary\nnew morphe',
+  );
+  assert.ok(merged.includes('new morphe'), 'Should replace matching section');
+  assert.ok(!merged.includes('old morphe'), 'Should remove old matching section');
+  assert.ok(merged.includes('keep me'), 'Should preserve sibling sections');
+
+  const appended = pub.mergeSection('## Morphe Build Summary\nmorphe', 'MicroG-RE Companion APK', '## MicroG-RE Companion APK\nmicrog');
+  assert.ok(appended.includes('morphe') && appended.includes('microg'), 'Should append new section cleanly');
+
+  const staleForYoutubeOnly = pub.selectAssetsToDelete({
+    existingAssets: [
+      'youtube-20.14.43-patched.apk',
+      'youtube-music-9.01.50-patched.apk',
+      'reddit-2026.10.0-patched.apk',
+      'google-photos-7.92.0-patched.apk',
+      'microg-7.4.0-icon-arm64-v8a.apk',
+    ],
+    isStandalone: false,
+    targetsRaw: 'youtube',
+    files: ['output/youtube-20.15.10-patched.apk'],
+    assetPattern: '',
+  });
+  assert.deepEqual(staleForYoutubeOnly, ['youtube-20.14.43-patched.apk']);
+
+  const staleForMicrog = pub.selectAssetsToDelete({
+    existingAssets: ['youtube-20.14.43-patched.apk', 'microg-7.3.0-icon-arm64-v8a.apk'],
+    isStandalone: false,
+    targetsRaw: '',
+    files: ['microg-dist/microg-7.4.0-icon-arm64-v8a.apk'],
+    assetPattern: '^microg-.*\\.apk$',
+  });
+  assert.deepEqual(staleForMicrog, ['microg-7.3.0-icon-arm64-v8a.apk']);
+
+  pass('unit:publish-release.mjs');
+} catch (err) {
+  fail('unit:publish-release.mjs', err.message);
+}
+
+// Output summary
+for (const r of results) {
+  const icon = r.ok ? 'PASS' : 'FAIL';
+  const suffix = r.detail ? ` (${r.detail})` : '';
+  console.log(`[${icon}] ${r.name}${suffix}`);
+}
+
+console.log('');
+if (failures > 0) {
+  console.error(`${failures} check(s) failed out of ${results.length}.`);
+  process.exit(1);
+}
+console.log(`All ${results.length} checks passed.`);

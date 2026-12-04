@@ -518,6 +518,8 @@ def main() -> int:
 
         if variant is None:
             print(f"Querying APKPure catalog API for {args.package_name}...", file=sys.stderr)
+            variants: list[dict] = []
+            catalog_ok = False
             try:
                 body = fetch_catalog(args.package_name, args.abis)
             except Exception as error:  # noqa: BLE001
@@ -527,10 +529,11 @@ def main() -> int:
                     file=sys.stderr,
                 )
             else:
+                catalog_ok = True
                 variants = catalog_variants(body)
                 print(f"Catalog lists {len(variants)} downloadable variants.", file=sys.stderr)
                 variant = pick_variant(variants, args.version_code)
-            if variant is None:
+            if variant is None and catalog_ok:
                 requested = int(args.version_code)
                 nearby = [v for v in variants if 0 < abs(int(v["code"]) - requested) <= 10_000]
                 if args.allow_nearby_codes and args.expect_abi and nearby:

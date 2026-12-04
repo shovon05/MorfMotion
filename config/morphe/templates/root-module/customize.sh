@@ -6,7 +6,7 @@ command -v abort >/dev/null 2>&1 || abort() { ui_print "! $*"; exit 1; }
 ui_print ""
 ui_print "*******************************"
 ui_print "  $MODNAME"
-ui_print "  by mistu"
+ui_print "  by MorfMotion"
 ui_print "*******************************"
 ui_print ""
 ui_print "- Root managers: Magisk, KernelSU, KernelSU Next, APatch"
@@ -21,7 +21,7 @@ APP_LIST=$(cat <<'EOF_APP_LIST'
 EOF_APP_LIST
 )
 
-DATA_DIR=/data/adb/mistu-root/${MODPATH##*/}
+DATA_DIR=/data/adb/morfmotion-root/${MODPATH##*/}
 mkdir -p "$DATA_DIR"
 
 if [ -f "$MODPATH/common.tar.xz" ]; then
