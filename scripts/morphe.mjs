@@ -365,7 +365,6 @@ async function checkReleaseOutputs() {
 }
 
 async function inspectReleaseOutput(app) {
-  await resolveRootPatchedOutput(app);
   const result = await readJson(app.result);
   const output = result?.output ? resolveMaybeRoot(result.output) : app.output;
 

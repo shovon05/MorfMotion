@@ -270,6 +270,30 @@ try {
   assert.deepEqual(parsed[0], { index: 3, name: 'Spoof signature', enabled: false, packages: [] });
   assert.deepEqual(parsed[1], { index: 144, name: 'Spoof signature', enabled: true, packages: ['com.reddit.frontpage'] });
 
+  const morpheReleaseCheck = spawnSync(process.execPath, [join(root, 'scripts/morphe.mjs'), 'release-check'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      BUILD_TARGETS: 'reddit',
+      REDDIT_RESULT: 'output/__nonexistent-reddit-result.json',
+      REDDIT_OUT: 'output/__nonexistent-reddit.apk',
+    },
+  });
+  assert.match(morpheReleaseCheck.stderr, /missing result JSON/i, `morphe release-check failed unexpectedly: ${morpheReleaseCheck.stderr}`);
+
+  const devancedReleaseCheck = spawnSync(process.execPath, [join(root, 'scripts/devanced-builder.mjs'), 'release-check'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      BUILD_TARGETS: 'google-photos',
+      GOOGLE_PHOTOS_RESULT: 'output/__nonexistent-photos-result.json',
+      GOOGLE_PHOTOS_OUT: 'output/__nonexistent-photos.apk',
+    },
+  });
+  assert.match(devancedReleaseCheck.stderr, /missing result JSON/i, `devanced release-check failed unexpectedly: ${devancedReleaseCheck.stderr}`);
+
   pass('unit:release-and-patch-helpers');
 } catch (err) {
   fail('unit:release-and-patch-helpers', err.message);
