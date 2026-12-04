@@ -8,9 +8,9 @@ on:
         required: true
         default: "google-photos"
       cli_version:
-        description: "Morphe CLI tag, or latest/dev"
+        description: "Morphe CLI tag, or latest (stable)"
         required: true
-        default: "dev"
+        default: "latest"
       patches_version:
         description: "De-Vanced patches tag, or stable/dev/latest"
         required: true
@@ -76,7 +76,7 @@ on:
         default: "google-photos"
       cli_version:
         type: string
-        default: "dev"
+        default: "latest"
       patches_version:
         type: string
         default: "stable"

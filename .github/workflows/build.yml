@@ -8,13 +8,12 @@ on:
         required: true
         default: "youtube,youtube-music,reddit"
       youtube_abis:
-        description: "YouTube/YouTube Music ABI artifacts to build"
+        description: "YouTube/YouTube Music ABI artifact (arm64-v8a only)"
         required: true
         type: choice
         default: "arm64-v8a"
         options:
           - "arm64-v8a"
-          - "arm64-v8a,arm-v7a"
       cli_version:
         description: "Morphe CLI tag, or latest"
         required: true
@@ -22,7 +21,7 @@ on:
       patches_version:
         description: "Morphe patches: stable, dev, latest, or an explicit tag"
         required: true
-        default: "dev"
+        default: "stable"
       apk_version_source:
         description: "Global APK version source"
         required: true
@@ -89,7 +88,7 @@ on:
         default: "latest"
       patches_version:
         type: string
-        default: "dev"
+        default: "stable"
       apk_version_source:
         type: string
         default: "recommended"

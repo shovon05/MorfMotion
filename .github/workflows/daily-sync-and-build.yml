@@ -1,12 +1,12 @@
-name: Daily Patch Sync & Builder
+name: 15-Day Stable Sync & Builder
 
 on:
   schedule:
-    - cron: '0 0 * * *' # Runs daily at 00:00 UTC
+    - cron: '0 0 1,16 * *' # Runs every ~15 days (1st and 16th of each month at 00:00 UTC)
   workflow_dispatch:
     inputs:
       force_run:
-        description: "Force run build even if no new patch or APK version is detected"
+        description: "Force run build even if no new stable patch release is detected"
         type: boolean
         default: false
       release_mode:
@@ -21,11 +21,10 @@ on:
         type: string
         default: "auto-release"
       youtube_abis:
-        description: "YouTube/YouTube Music ABI artifacts to build"
+        description: "YouTube/YouTube Music ABI artifact (arm64-v8a only)"
         type: choice
         options:
           - "arm64-v8a"
-          - "arm64-v8a,arm-v7a"
         default: "arm64-v8a"
       build_apks:
         description: "Build non-root patched APKs"
@@ -44,9 +43,9 @@ on:
         type: boolean
         default: true
       check_apk_releases:
-        description: "Check for new Google Photos APK releases in addition to patch versions"
+        description: "Also check APKPure for newer Google Photos APKs even when De-Vanced stable has not updated"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: write
@@ -54,7 +53,7 @@ permissions:
 
 jobs:
   check-and-update-configs:
-    name: Check Patches & Update Configs
+    name: Check Stable Patches & Update Configs
     runs-on: ubuntu-latest
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
@@ -90,7 +89,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Check Upstream Releases
+      - name: Check Upstream Stable Releases
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,11 +104,12 @@ jobs:
           INPUT_BUILD_ROOT_MODULES: ${{ inputs.build_root_modules }}
           INPUT_YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
         run: |
-          morphe_latest="$(gh api repos/MorpheApp/morphe-patches/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          devanced_latest="$(gh api repos/RookieEnough/De-Vanced/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
+          # Query latest STABLE releases only (non-draft, non-prerelease)
+          morphe_latest="$(gh api repos/MorpheApp/morphe-patches/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
+          devanced_latest="$(gh api repos/RookieEnough/De-Vanced/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
 
-          echo "Upstream latest Morphe: $morphe_latest"
-          echo "Upstream latest De-Vanced: $devanced_latest"
+          echo "Upstream latest stable Morphe: $morphe_latest"
+          echo "Upstream latest stable De-Vanced: $devanced_latest"
 
           export MORPHE_LATEST="$morphe_latest"
           export DEVANCED_LATEST="$devanced_latest"
@@ -205,7 +205,8 @@ jobs:
               const morphe = (process.env.MORPHE_LATEST || state.morphe || "").trim();
               const devanced = (process.env.DEVANCED_LATEST || state.devanced || "").trim();
               const force = process.env.FORCE_RUN === "true";
-              const checkApkReleases = process.env.EVENT_NAME === "schedule" ? true : (process.env.INPUT_CHECK_APK_RELEASES !== "false");
+              const isSchedule = process.env.EVENT_NAME === "schedule";
+              const checkApkReleases = isSchedule ? false : (process.env.INPUT_CHECK_APK_RELEASES === "true");
 
               let latestGooglePhotosApk = "";
               if (checkApkReleases) {
@@ -248,7 +249,6 @@ jobs:
                 !availableGooglePhotosApk
               );
 
-              const isSchedule = process.env.EVENT_NAME === "schedule";
               const inputRunMorphe = isSchedule ? true : (process.env.INPUT_RUN_MORPHE !== "false");
               const inputRunDevanced = isSchedule ? true : (process.env.INPUT_RUN_DEVANCED !== "false");
 
@@ -260,12 +260,15 @@ jobs:
 
               const buildApks = isSchedule ? true : (process.env.INPUT_BUILD_APKS !== "false");
               const buildRootModules = isSchedule ? false : (process.env.INPUT_BUILD_ROOT_MODULES === "true");
-              const youtubeAbis = process.env.INPUT_YOUTUBE_ABIS || "arm64-v8a";
+              const youtubeAbis = "arm64-v8a";
 
               console.log(`Current state: Morphe=${state.morphe}, De-Vanced=${state.devanced}, GooglePhotosAPK=${recordedGooglePhotosApk || "none"}`);
-              console.log(`Target state:  Morphe=${morphe}, De-Vanced=${devanced}, GooglePhotosAPK=${latestGooglePhotosApk || "none"}`);
+              console.log(`Target stable: Morphe=${morphe}, De-Vanced=${devanced}, GooglePhotosAPK=${latestGooglePhotosApk || "skipped (stable patch check only)"}`);
               console.log(`Changes: Morphe=${morpheChanged} (missing=${morpheMissing}), De-Vanced=${devancedChanged} (missing=${devancedMissing}), GooglePhotosAPK=${devancedApkChanged} (missing=${devancedApkMissing})`);
               console.log(`Decision: shouldBuild=${shouldBuild} (force=${force}), runMorphe=${runMorphe} (${morpheReleaseTag}), runDevanced=${runDevanced} (${devancedReleaseTag})`);
+              if (!shouldBuild) {
+                console.log("No new stable patch release found and release assets exist — skipping build.");
+              }
               console.log(`Artifacts: youtubeAbis=${youtubeAbis}, buildApks=${buildApks}, buildRootModules=${buildRootModules}, devancedApkSource=${devancedApkSource}`);
 
               if (shouldBuild) {
@@ -273,7 +276,7 @@ jobs:
                 const newState = {
                   morphe: (runMorphe || morpheChanged) ? morphe : (state.morphe || morphe),
                   devanced: (runDevanced || devancedChanged) ? devanced : (state.devanced || devanced),
-                  devanced_google_photos_apk: latestGooglePhotosApk || recordedGooglePhotosApk || state.devanced_google_photos_apk || "",
+                  devanced_google_photos_apk: latestGooglePhotosApk || availableGooglePhotosApk || state.devanced_google_photos_apk || "",
                   updated_at: anyChanged ? new Date().toISOString() : (state.updated_at || new Date().toISOString())
                 };
                 fs.writeFileSync("config/patch-versions.json", JSON.stringify(newState, null, 2) + "\n");
@@ -309,11 +312,11 @@ jobs:
         run: |
           if [ "${{ steps.check.outputs.run_morphe }}" = "true" ] || [ "${{ steps.check.outputs.morphe_changed }}" = "true" ]; then
             echo "Updating Morphe options..."
-            node scripts/morphe.mjs options --refresh-tools || true
+            MORPHE_PATCHES_VERSION="${{ steps.check.outputs.morphe_tag || 'stable' }}" node scripts/morphe.mjs options --refresh-tools || true
           fi
           if [ "${{ steps.check.outputs.run_devanced }}" = "true" ] || [ "${{ steps.check.outputs.devanced_changed }}" = "true" ]; then
             echo "Updating De-Vanced options..."
-            node scripts/devanced-builder.mjs options --refresh-tools || true
+            DEVANCED_PATCHES_VERSION="${{ steps.check.outputs.devanced_tag || 'stable' }}" node scripts/devanced-builder.mjs options --refresh-tools || true
           fi
 
       - name: Commit and Push Updated Config Files
@@ -338,9 +341,9 @@ jobs:
     with:
       release_tag: ${{ needs.check-and-update-configs.outputs.morphe_release_tag }}
       cli_version: latest
-      patches_version: ${{ needs.check-and-update-configs.outputs.morphe_tag || 'dev' }}
+      patches_version: ${{ needs.check-and-update-configs.outputs.morphe_tag || 'stable' }}
       targets: "youtube,youtube-music,reddit"
-      youtube_abis: ${{ needs.check-and-update-configs.outputs.youtube_abis }}
+      youtube_abis: arm64-v8a
       build_apks: ${{ needs.check-and-update-configs.outputs.build_apks == 'true' }}
       build_root_modules: ${{ needs.check-and-update-configs.outputs.build_root_modules == 'true' }}
       create_release: true
@@ -358,6 +361,7 @@ jobs:
     secrets: inherit
     with:
       release_tag: ${{ needs.check-and-update-configs.outputs.devanced_release_tag }}
+      cli_version: latest
       patches_version: ${{ needs.check-and-update-configs.outputs.devanced_tag || 'stable' }}
       targets: "google-photos"
       apk_version_source: ${{ needs.check-and-update-configs.outputs.devanced_apk_source || 'recommended' }}

@@ -44,7 +44,6 @@ export const packageNameOptionsDisabled = truthy(env("MORPHE_DISABLE_PACKAGE_REN
 const defaultTargets = ["youtube", "youtube-music", "reddit"];
 const allYoutubeAbiVariants = [
   { artifactAbi: "arm64-v8a", apkmirrorArch: "arm64-v8a" },
-  { artifactAbi: "arm-v7a", apkmirrorArch: "armeabi-v7a" },
 ];
 const youtubeAbiVariants = selectedYoutubeAbiVariants();
 
@@ -234,7 +233,7 @@ function youtubeAbiTargetId(baseId, variant) {
 }
 
 function selectedYoutubeAbiVariants() {
-  const raw = env("YOUTUBE_ABIS") || env("MORPHE_YOUTUBE_ABIS") || "arm64-v8a,arm-v7a";
+  const raw = env("YOUTUBE_ABIS") || env("MORPHE_YOUTUBE_ABIS") || "arm64-v8a";
   const requested = raw
     .split(/[,\s]+/)
     .map(normalizeYoutubeAbi)
@@ -245,7 +244,7 @@ function selectedYoutubeAbiVariants() {
   const known = new Set(allYoutubeAbiVariants.map((variant) => variant.artifactAbi));
   const unknown = selected.filter((abi) => !known.has(abi));
   if (unknown.length) {
-    throw new Error(`Unknown YouTube ABI selection: ${unknown.join(", ")}. Valid values: arm64-v8a, arm-v7a.`);
+    throw new Error(`Unknown YouTube ABI selection: ${unknown.join(", ")}. Valid value: arm64-v8a.`);
   }
 
   return allYoutubeAbiVariants.filter((variant) => selected.includes(variant.artifactAbi));
