@@ -75,17 +75,17 @@ jobs:
       youtube_abis: ${{ steps.check.outputs.youtube_abis }}
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "20"
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -239,8 +239,8 @@ jobs:
               const devancedApkChanged = Boolean(
                 checkApkReleases &&
                 latestGooglePhotosApk &&
-                availableGooglePhotosApk &&
-                latestGooglePhotosApk !== availableGooglePhotosApk
+                recordedGooglePhotosApk &&
+                latestGooglePhotosApk !== recordedGooglePhotosApk
               );
               const devancedApkMissing = Boolean(
                 checkApkReleases &&
