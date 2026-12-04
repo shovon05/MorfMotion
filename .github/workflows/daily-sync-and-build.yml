@@ -6,18 +6,18 @@ on:
   workflow_dispatch:
     inputs:
       force_run:
-        description: "Force run build even if no new patch version is detected"
+        description: "Force run build even if no new patch or APK version is detected"
         type: boolean
         default: false
       release_mode:
-        description: "Release mode: 'separate' (dedicated release for each builder) or 'combined' (single shared release)"
+        description: "Release mode: 'combined' (single shared release) or 'separate' (dedicated release per builder)"
         type: choice
         options:
-          - separate
           - combined
-        default: separate
+          - separate
+        default: combined
       release_tag:
-        description: "Custom release tag (only used if release_mode is 'combined'; defaults to 'auto-release')"
+        description: "Custom release tag (used when release_mode is 'combined'; defaults to 'auto-release')"
         type: string
         default: "auto-release"
       youtube_abis:
@@ -34,39 +34,19 @@ on:
       build_root_modules:
         description: "Build root Magisk/KernelSU modules"
         type: boolean
-        default: true
+        default: false
       run_morphe:
-        description: "Build Morphe APK & Root Module"
-        type: boolean
-        default: true
-      run_piko:
-        description: "Build Piko patched APKs (New Builder)"
-        type: boolean
-        default: true
-      run_anddea:
-        description: "Build Anddea APKs & Root Modules"
+        description: "Build Morphe APKs (YouTube, YouTube Music, Reddit)"
         type: boolean
         default: true
       run_devanced:
-        description: "Build De-Vanced Google Photos APK & Root Module"
-        type: boolean
-        default: true
-      run_hushfacebook:
-        description: "Build patched Facebook, Messenger, Threads, and Instagram APKs from Hush patch sources"
+        description: "Build De-Vanced Google Photos APK"
         type: boolean
         default: true
       check_apk_releases:
-        description: "Check for new APK releases (e.g. Google Photos, Facebook, Threads, Instagram) in addition to patch versions"
+        description: "Check for new Google Photos APK releases in addition to patch versions"
         type: boolean
         default: true
-      facebook_apk_url:
-        description: "Direct URL to stock arm64 Facebook APK with accepted version code (optional)"
-        type: string
-        default: ""
-      messenger_apk_url:
-        description: "Direct URL to stock arm64 Messenger APK with accepted version code (optional)"
-        type: string
-        default: ""
 
 permissions:
   contents: write
@@ -80,40 +60,16 @@ jobs:
       should_build: ${{ steps.check.outputs.should_build }}
       release_tag: ${{ steps.check.outputs.release_tag }}
       morphe_release_tag: ${{ steps.check.outputs.morphe_release_tag }}
-      piko_release_tag: ${{ steps.check.outputs.piko_release_tag }}
-      anddea_release_tag: ${{ steps.check.outputs.anddea_release_tag }}
       devanced_release_tag: ${{ steps.check.outputs.devanced_release_tag }}
-      hushfacebook_release_tag: ${{ steps.check.outputs.hushfacebook_release_tag }}
       morphe_tag: ${{ steps.check.outputs.morphe_tag }}
-      piko_tag: ${{ steps.check.outputs.piko_tag }}
-      anddea_tag: ${{ steps.check.outputs.anddea_tag }}
       devanced_tag: ${{ steps.check.outputs.devanced_tag }}
-      hushfacebook_tag: ${{ steps.check.outputs.hushfacebook_tag }}
-      hushmessenger_tag: ${{ steps.check.outputs.hushmessenger_tag }}
-      hushthreads_tag: ${{ steps.check.outputs.hushthreads_tag }}
-      hushgram_tag: ${{ steps.check.outputs.hushgram_tag }}
       devanced_google_photos_apk: ${{ steps.check.outputs.devanced_google_photos_apk }}
-      hushfacebook_facebook_apk: ${{ steps.check.outputs.hushfacebook_facebook_apk }}
-      hushfacebook_threads_apk: ${{ steps.check.outputs.hushfacebook_threads_apk }}
-      hushfacebook_instagram_apk: ${{ steps.check.outputs.hushfacebook_instagram_apk }}
-      hushfacebook_apk_changed: ${{ steps.check.outputs.hushfacebook_apk_changed }}
-      hushthreads_apk_changed: ${{ steps.check.outputs.hushthreads_apk_changed }}
-      hushgram_apk_changed: ${{ steps.check.outputs.hushgram_apk_changed }}
       morphe_changed: ${{ steps.check.outputs.morphe_changed }}
-      piko_changed: ${{ steps.check.outputs.piko_changed }}
-      anddea_changed: ${{ steps.check.outputs.anddea_changed }}
       devanced_changed: ${{ steps.check.outputs.devanced_changed }}
-      hushfacebook_changed: ${{ steps.check.outputs.hushfacebook_changed }}
-      hushmessenger_changed: ${{ steps.check.outputs.hushmessenger_changed }}
-      hushthreads_changed: ${{ steps.check.outputs.hushthreads_changed }}
-      hushgram_changed: ${{ steps.check.outputs.hushgram_changed }}
       devanced_apk_changed: ${{ steps.check.outputs.devanced_apk_changed }}
       devanced_apk_source: ${{ steps.check.outputs.devanced_apk_source }}
       run_morphe: ${{ steps.check.outputs.run_morphe }}
-      run_piko: ${{ steps.check.outputs.run_piko }}
-      run_anddea: ${{ steps.check.outputs.run_anddea }}
       run_devanced: ${{ steps.check.outputs.run_devanced }}
-      run_hushfacebook: ${{ steps.check.outputs.run_hushfacebook }}
       build_apks: ${{ steps.check.outputs.build_apks }}
       build_root_modules: ${{ steps.check.outputs.build_root_modules }}
       youtube_abis: ${{ steps.check.outputs.youtube_abis }}
@@ -139,117 +95,63 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE_RUN: ${{ inputs.force_run }}
-          RELEASE_MODE: ${{ inputs.release_mode || 'separate' }}
+          RELEASE_MODE: ${{ inputs.release_mode || 'combined' }}
           TARGET_RELEASE_TAG: ${{ inputs.release_tag || 'auto-release' }}
           EVENT_NAME: ${{ github.event_name }}
           INPUT_RUN_MORPHE: ${{ inputs.run_morphe }}
-          INPUT_RUN_PIKO: ${{ inputs.run_piko }}
-          INPUT_RUN_ANDDEA: ${{ inputs.run_anddea }}
           INPUT_RUN_DEVANCED: ${{ inputs.run_devanced }}
-          INPUT_RUN_HUSHFACEBOOK: ${{ inputs.run_hushfacebook }}
           INPUT_CHECK_APK_RELEASES: ${{ inputs.check_apk_releases }}
           INPUT_BUILD_APKS: ${{ inputs.build_apks }}
           INPUT_BUILD_ROOT_MODULES: ${{ inputs.build_root_modules }}
           INPUT_YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
         run: |
-          # Query latest releases including betas / pre-releases
           morphe_latest="$(gh api repos/MorpheApp/morphe-patches/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          piko_latest="$(gh api repos/crimera/piko/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          # Anddea v5+ migrated from Morphe .mpp bundles to Reseam. Keep the
-          # daily Morphe-based builder on the newest release it can consume.
-          anddea_latest="$(gh api repos/anddea/revanced-patches/releases --jq '[.[] | select(.draft == false) | select(any(.assets[]?; (.name | endswith(".mpp"))))][0].tag_name' 2>/dev/null || echo '')"
           devanced_latest="$(gh api repos/RookieEnough/De-Vanced/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          hushfacebook_latest="$(gh api repos/SysAdminDoc/HushFacebook/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          hushmessenger_latest="$(gh api repos/SysAdminDoc/HushMessenger/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          hushthreads_latest="$(gh api repos/SysAdminDoc/HushThreads/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
-          hushgram_latest="$(gh api repos/SysAdminDoc/HushGram/releases --jq '[.[] | select(.draft == false)][0].tag_name' 2>/dev/null || echo '')"
 
           echo "Upstream latest Morphe: $morphe_latest"
-          echo "Upstream latest Piko: $piko_latest"
-          echo "Upstream latest Anddea: $anddea_latest"
           echo "Upstream latest De-Vanced: $devanced_latest"
-          echo "Upstream latest HushFacebook: $hushfacebook_latest"
-          echo "Upstream latest HushMessenger: $hushmessenger_latest"
-          echo "Upstream latest HushThreads: $hushthreads_latest"
-          echo "Upstream latest HushGram: $hushgram_latest"
 
           export MORPHE_LATEST="$morphe_latest"
-          export PIKO_LATEST="$piko_latest"
-          export ANDDEA_LATEST="$anddea_latest"
           export DEVANCED_LATEST="$devanced_latest"
-          export HUSHFACEBOOK_LATEST="$hushfacebook_latest"
-          export HUSHMESSENGER_LATEST="$hushmessenger_latest"
-          export HUSHTHREADS_LATEST="$hushthreads_latest"
-          export HUSHGRAM_LATEST="$hushgram_latest"
-
-          morphe_exists="false"
-          piko_exists="false"
-          anddea_exists="false"
-          devanced_exists="false"
-          hushfacebook_exists="false"
-          if gh release view "morphe-release" >/dev/null 2>&1; then morphe_exists="true"; fi
-          if gh release view "piko-release" >/dev/null 2>&1; then piko_exists="true"; fi
-          if gh release view "anddea-release" >/dev/null 2>&1; then anddea_exists="true"; fi
-          if gh release view "devanced-release" >/dev/null 2>&1; then devanced_exists="true"; fi
-          if gh release view "hushfacebook-release" >/dev/null 2>&1; then hushfacebook_exists="true"; fi
 
           target_release_tag="${TARGET_RELEASE_TAG:-auto-release}"
+          morphe_exists="false"
+          devanced_exists="false"
           combined_exists="false"
+
+          if gh release view "morphe-release" >/dev/null 2>&1; then morphe_exists="true"; fi
+          if gh release view "devanced-release" >/dev/null 2>&1; then devanced_exists="true"; fi
           if gh release view "$target_release_tag" >/dev/null 2>&1; then combined_exists="true"; fi
 
-          export MORPHE_RELEASE_EXISTS="$morphe_exists"
-          export PIKO_RELEASE_EXISTS="$piko_exists"
-          export ANDDEA_RELEASE_EXISTS="$anddea_exists"
-          export DEVANCED_RELEASE_EXISTS="$devanced_exists"
-          export HUSHFACEBOOK_RELEASE_EXISTS="$hushfacebook_exists"
-          export COMBINED_RELEASE_EXISTS="$combined_exists"
+          combined_assets=""
+          if [ "$combined_exists" = "true" ]; then
+            combined_assets="$(gh release view "$target_release_tag" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+          fi
+
+          combined_has_morphe="false"
+          combined_has_devanced="false"
+          if echo "$combined_assets" | grep -qiE '^(youtube|youtube-music|reddit)-.*\.apk$'; then
+            combined_has_morphe="true"
+          fi
+          if echo "$combined_assets" | grep -qiE '^google-photos-.*\.apk$'; then
+            combined_has_devanced="true"
+          fi
 
           devanced_asset_apk=""
-          if [ "$devanced_exists" = "true" ]; then
+          if [ "$RELEASE_MODE" = "combined" ] && [ "$combined_exists" = "true" ]; then
+            devanced_asset_apk="$(echo "$combined_assets" | grep -oE 'google-photos-[0-9.]+(-patched\.apk|-root-module\.zip)' | head -n1 | sed -E 's/google-photos-([0-9.]+)-(patched\.apk|root-module\.zip)/\1/' || true)"
+          elif [ "$devanced_exists" = "true" ]; then
             devanced_asset_apk="$(gh release view "devanced-release" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'google-photos-[0-9.]+(-patched\.apk|-root-module\.zip)' | head -n1 | sed -E 's/google-photos-([0-9.]+)-(patched\.apk|root-module\.zip)/\1/' || true)"
           fi
-          if [ -z "$devanced_asset_apk" ]; then
-            devanced_asset_apk="$(gh release list --limit 10 --json tagName --jq '.[].tagName' 2>/dev/null | grep -E '^devanced' | head -n1 | xargs -I{} gh release view "{}" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'google-photos-[0-9.]+(-patched\.apk|-root-module\.zip)' | head -n1 | sed -E 's/google-photos-([0-9.]+)-(patched\.apk|root-module\.zip)/\1/' || true)"
-          fi
+
+          export MORPHE_RELEASE_EXISTS="$morphe_exists"
+          export DEVANCED_RELEASE_EXISTS="$devanced_exists"
+          export COMBINED_RELEASE_EXISTS="$combined_exists"
+          export COMBINED_HAS_MORPHE="$combined_has_morphe"
+          export COMBINED_HAS_DEVANCED="$combined_has_devanced"
           export DEVANCED_ASSET_APK="$devanced_asset_apk"
 
-          piko_twitter_asset_apk=""
-          piko_instagram_asset_apk=""
-          if [ "$piko_exists" = "true" ]; then
-            piko_twitter_asset_apk="$(gh release view "piko-release" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'twitter-[0-9A-Za-z._-]+-arm64-v8a-patched\.apk' | head -n1 | sed -E 's/^twitter-(.*)-arm64-v8a-patched\.apk/\1/' || true)"
-            piko_instagram_asset_apk="$(gh release view "piko-release" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'instagram-[0-9A-Za-z._-]+-arm64-v8a-patched\.apk' | head -n1 | sed -E 's/^instagram-(.*)-arm64-v8a-patched\.apk/\1/' || true)"
-          fi
-          export PIKO_TWITTER_ASSET_APK="$piko_twitter_asset_apk"
-          export PIKO_INSTAGRAM_ASSET_APK="$piko_instagram_asset_apk"
-
-          hushfacebook_asset_apk=""
-          if [ "$hushfacebook_exists" = "true" ]; then
-            hushfacebook_asset_apk="$(gh release view "hushfacebook-release" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'facebook-[0-9.]+-patched\.apk' | head -n1 | sed -E 's/facebook-([0-9.]+)-patched\.apk/\1/' || true)"
-          fi
-          if [ -z "$hushfacebook_asset_apk" ]; then
-            hushfacebook_asset_apk="$(gh release list --limit 10 --json tagName --jq '.[].tagName' 2>/dev/null | grep -E '^hushfacebook' | head -n1 | xargs -I{} gh release view "{}" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'facebook-[0-9.]+-patched\.apk' | head -n1 | sed -E 's/facebook-([0-9.]+)-patched\.apk/\1/' || true)"
-          fi
-          export HUSHFACEBOOK_ASSET_APK="$hushfacebook_asset_apk"
-
-          hushthreads_asset_apk=""
-          if [ "$hushfacebook_exists" = "true" ]; then
-            hushthreads_asset_apk="$(gh release view "hushfacebook-release" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'threads-[0-9.]+-patched\.apk' | head -n1 | sed -E 's/threads-([0-9.]+)-patched\.apk/\1/' || true)"
-          fi
-          if [ -z "$hushthreads_asset_apk" ]; then
-            hushthreads_asset_apk="$(gh release list --limit 10 --json tagName --jq '.[].tagName' 2>/dev/null | grep -E '^hushfacebook' | head -n1 | xargs -I{} gh release view "{}" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'threads-[0-9.]+-patched\.apk' | head -n1 | sed -E 's/threads-([0-9.]+)-patched\.apk/\1/' || true)"
-          fi
-          export HUSHTHREADS_ASSET_APK="$hushthreads_asset_apk"
-
-          hushgram_asset_apk=""
-          if [ "$hushfacebook_exists" = "true" ]; then
-            hushgram_asset_apk="$(gh release view "hushfacebook-release" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'instagram-[0-9.]+-patched\.apk' | head -n1 | sed -E 's/instagram-([0-9.]+)-patched\.apk/\1/' || true)"
-          fi
-          if [ -z "$hushgram_asset_apk" ]; then
-            hushgram_asset_apk="$(gh release list --limit 10 --json tagName --jq '.[].tagName' 2>/dev/null | grep -E '^hushfacebook' | head -n1 | xargs -I{} gh release view "{}" --json assets --jq '.assets[].name' 2>/dev/null | grep -oE 'instagram-[0-9.]+-patched\.apk' | head -n1 | sed -E 's/instagram-([0-9.]+)-patched\.apk/\1/' || true)"
-          fi
-          export HUSHGRAM_ASSET_APK="$hushgram_asset_apk"
-
-          echo "Existing releases: morphe=$morphe_exists, piko=$piko_exists (asset_twitter=${piko_twitter_asset_apk:-none}, asset_instagram=${piko_instagram_asset_apk:-none}), anddea=$anddea_exists, devanced=$devanced_exists (asset_apk=${devanced_asset_apk:-none}), hushfacebook=$hushfacebook_exists (asset_fb=${hushfacebook_asset_apk:-none}, asset_threads=${hushthreads_asset_apk:-none}, asset_ig=${hushgram_asset_apk:-none}), combined($target_release_tag)=$combined_exists"
+          echo "Existing releases: morphe=$morphe_exists, devanced=$devanced_exists, combined($target_release_tag)=$combined_exists (has_morphe=$combined_has_morphe, has_devanced=$combined_has_devanced, photos_apk=${devanced_asset_apk:-none})"
 
           node -e '
             (async () => {
@@ -291,86 +193,20 @@ jobs:
                 return "";
               }
 
-              async function getRecommendedPatchVersion(repo, tag, defaultTag, pkgName) {
-                try {
-                  const t = tag || defaultTag;
-                  const res = await fetch(`https://raw.githubusercontent.com/${repo}/${t}/patches-list.json`);
-                  if (res.ok) {
-                    const data = await res.json();
-                    const patches = Array.isArray(data) ? data : (data.patches || []);
-                    const versions = new Set();
-                    for (const p of patches) {
-                      const compat = p.compatiblePackages || {};
-                      let vList = [];
-                      if (Array.isArray(compat)) {
-                        const match = compat.find(c => c.packageName === pkgName || c.name === pkgName);
-                        vList = match?.versions || [];
-                      } else if (compat && typeof compat === "object") {
-                        vList = compat[pkgName] || [];
-                      }
-                      for (const v of vList) versions.add(String(v));
-                    }
-                    const sorted = [...versions].sort((a, b) => {
-                      const pa = a.split(".").map(Number);
-                      const pb = b.split(".").map(Number);
-                      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-                        const diff = (pa[i] || 0) - (pb[i] || 0);
-                        if (diff !== 0) return diff;
-                      }
-                      return 0;
-                    }).reverse();
-                    return sorted[0] || "";
-                  }
-                } catch (e) {
-                  console.warn(`${repo} recommended version check failed:`, e.message);
-                }
-                return "";
-              }
-
               let state = {
                 morphe: "",
-                piko: "",
-                anddea: "",
                 devanced: "",
-                hushfacebook: "",
-                hushmessenger: "",
-                hushthreads: "",
-                hushgram: "",
-                devanced_google_photos_apk: "",
-                hushfacebook_facebook_apk: "",
-                hushfacebook_threads_apk: "",
-                hushfacebook_instagram_apk: "",
-                piko_twitter_apk: "",
-                piko_instagram_apk: ""
+                devanced_google_photos_apk: ""
               };
               try {
                 state = JSON.parse(fs.readFileSync("config/patch-versions.json", "utf8"));
               } catch {}
 
               const morphe = (process.env.MORPHE_LATEST || state.morphe || "").trim();
-              const piko = (process.env.PIKO_LATEST || state.piko || "").trim();
-              const anddea = (process.env.ANDDEA_LATEST || state.anddea || "").trim();
               const devanced = (process.env.DEVANCED_LATEST || state.devanced || "").trim();
-              const hushfacebook = (process.env.HUSHFACEBOOK_LATEST || state.hushfacebook || "").trim();
-              const hushmessenger = (process.env.HUSHMESSENGER_LATEST || state.hushmessenger || "").trim();
-              const hushthreads = (process.env.HUSHTHREADS_LATEST || state.hushthreads || "").trim();
-              const hushgram = (process.env.HUSHGRAM_LATEST || state.hushgram || "").trim();
               const force = process.env.FORCE_RUN === "true";
               const checkApkReleases = process.env.EVENT_NAME === "schedule" ? true : (process.env.INPUT_CHECK_APK_RELEASES !== "false");
-              const availablePikoTwitterApk = (process.env.PIKO_TWITTER_ASSET_APK || "").trim();
-              const availablePikoInstagramApk = (process.env.PIKO_INSTAGRAM_ASSET_APK || "").trim();
-              const recordedPikoTwitterApk = (state.piko_twitter_apk || availablePikoTwitterApk).trim();
-              const recordedPikoInstagramApk = (state.piko_instagram_apk || availablePikoInstagramApk).trim();
-              let latestPikoTwitterApk = "";
-              let latestPikoInstagramApk = "";
-              if (checkApkReleases) {
-                latestPikoTwitterApk = (await getRecommendedPatchVersion("crimera/piko", piko || state.piko, "v3.0.0", "com.twitter.android")) || "";
-                latestPikoInstagramApk = (await getRecommendedPatchVersion("crimera/piko", piko || state.piko, "v3.0.0", "com.instagram.android")) || "";
-              }
-              const pikoTwitterApkChanged = Boolean(checkApkReleases && latestPikoTwitterApk && availablePikoTwitterApk && latestPikoTwitterApk !== availablePikoTwitterApk);
-              const pikoTwitterApkMissing = Boolean(checkApkReleases && latestPikoTwitterApk && !availablePikoTwitterApk);
-              const pikoInstagramApkChanged = Boolean(checkApkReleases && latestPikoInstagramApk && availablePikoInstagramApk && latestPikoInstagramApk !== availablePikoInstagramApk);
-              const pikoInstagramApkMissing = Boolean(checkApkReleases && latestPikoInstagramApk && !availablePikoInstagramApk);
+
               let latestGooglePhotosApk = "";
               if (checkApkReleases) {
                 latestGooglePhotosApk = (await getLatestGooglePhotosVersion()) || "";
@@ -378,90 +214,27 @@ jobs:
               const availableGooglePhotosApk = (process.env.DEVANCED_ASSET_APK || "").trim();
               const recordedGooglePhotosApk = (state.devanced_google_photos_apk || availableGooglePhotosApk).trim();
 
-              let latestFacebookApk = "";
-              if (checkApkReleases) {
-                latestFacebookApk = (await getRecommendedPatchVersion("SysAdminDoc/HushFacebook", hushfacebook || state.hushfacebook, "v0.6.0", "com.facebook.katana")) || "";
-              }
-              const availableFacebookApk = (process.env.HUSHFACEBOOK_ASSET_APK || "").trim();
-              const recordedFacebookApk = (state.hushfacebook_facebook_apk || availableFacebookApk).trim();
-              const hushfacebookApkChanged = Boolean(
-                checkApkReleases &&
-                latestFacebookApk &&
-                availableFacebookApk &&
-                latestFacebookApk !== availableFacebookApk
-              );
-              const hushfacebookApkMissing = Boolean(
-                checkApkReleases &&
-                latestFacebookApk &&
-                !availableFacebookApk
-              );
-
-              let latestThreadsApk = "";
-              if (checkApkReleases) {
-                latestThreadsApk = (await getRecommendedPatchVersion("SysAdminDoc/HushThreads", hushthreads || state.hushthreads, "v0.0.3", "com.instagram.barcelona")) || "";
-              }
-              const availableThreadsApk = (process.env.HUSHTHREADS_ASSET_APK || "").trim();
-              const recordedThreadsApk = (state.hushfacebook_threads_apk || availableThreadsApk).trim();
-              const hushthreadsApkChanged = Boolean(
-                checkApkReleases &&
-                latestThreadsApk &&
-                availableThreadsApk &&
-                latestThreadsApk !== availableThreadsApk
-              );
-              const hushthreadsApkMissing = Boolean(
-                checkApkReleases &&
-                latestThreadsApk &&
-                !availableThreadsApk
-              );
-
-              let latestInstagramApk = "";
-              if (checkApkReleases) {
-                latestInstagramApk = (await getRecommendedPatchVersion("SysAdminDoc/HushGram", hushgram || state.hushgram, "v0.0.3", "com.instagram.android")) || "";
-              }
-              const availableInstagramApk = (process.env.HUSHGRAM_ASSET_APK || "").trim();
-              const recordedInstagramApk = (state.hushfacebook_instagram_apk || availableInstagramApk).trim();
-              const hushgramApkChanged = Boolean(
-                checkApkReleases &&
-                latestInstagramApk &&
-                availableInstagramApk &&
-                latestInstagramApk !== availableInstagramApk
-              );
-              const hushgramApkMissing = Boolean(
-                checkApkReleases &&
-                latestInstagramApk &&
-                !availableInstagramApk
-              );
-
-              const releaseMode = process.env.RELEASE_MODE || "separate";
+              const releaseMode = process.env.RELEASE_MODE || "combined";
               const baseTag = process.env.TARGET_RELEASE_TAG || "auto-release";
 
               const morpheReleaseTag = releaseMode === "separate" ? "morphe-release" : baseTag;
-              const pikoReleaseTag = releaseMode === "separate" ? "piko-release" : baseTag;
-              const anddeaReleaseTag = releaseMode === "separate" ? "anddea-release" : baseTag;
               const devancedReleaseTag = releaseMode === "separate" ? "devanced-release" : baseTag;
-              const hushfacebookReleaseTag = releaseMode === "separate" ? "hushfacebook-release" : baseTag;
 
               const morpheReleaseExists = process.env.MORPHE_RELEASE_EXISTS === "true";
-              const pikoReleaseExists = process.env.PIKO_RELEASE_EXISTS === "true";
-              const anddeaReleaseExists = process.env.ANDDEA_RELEASE_EXISTS === "true";
               const devancedReleaseExists = process.env.DEVANCED_RELEASE_EXISTS === "true";
-              const hushfacebookReleaseExists = process.env.HUSHFACEBOOK_RELEASE_EXISTS === "true";
               const combinedReleaseExists = process.env.COMBINED_RELEASE_EXISTS === "true";
+              const combinedHasMorphe = process.env.COMBINED_HAS_MORPHE === "true";
+              const combinedHasDevanced = process.env.COMBINED_HAS_DEVANCED === "true";
 
-              const morpheMissing = releaseMode === "separate" ? !morpheReleaseExists : !combinedReleaseExists;
-              const pikoMissing = releaseMode === "separate" ? !pikoReleaseExists : !combinedReleaseExists;
-              const anddeaMissing = releaseMode === "separate" ? !anddeaReleaseExists : !combinedReleaseExists;
-              const devancedMissing = releaseMode === "separate" ? !devancedReleaseExists : !combinedReleaseExists;
-              const hushfacebookMissing = releaseMode === "separate" ? !hushfacebookReleaseExists : !combinedReleaseExists;
+              const morpheMissing = releaseMode === "separate"
+                ? !morpheReleaseExists
+                : (!combinedReleaseExists || !combinedHasMorphe);
+              const devancedMissing = releaseMode === "separate"
+                ? !devancedReleaseExists
+                : (!combinedReleaseExists || !combinedHasDevanced);
 
               const morpheChanged = Boolean(morphe && (!state.morphe || morphe !== state.morphe));
-              const pikoChanged = Boolean(piko && (!state.piko || piko !== state.piko));
-              const anddeaChanged = Boolean(anddea && (!state.anddea || anddea !== state.anddea));
               const devancedChanged = Boolean(devanced && (!state.devanced || devanced !== state.devanced));
-              const hushfacebookChanged = Boolean(hushfacebook && (!state.hushfacebook || hushfacebook !== state.hushfacebook));
-              const hushmessengerChanged = Boolean(hushmessenger && (!state.hushmessenger || hushmessenger !== state.hushmessenger));
-              const hushthreadsChanged = Boolean(hushthreads && (!state.hushthreads || hushthreads !== state.hushthreads));
-              const hushgramChanged = Boolean(hushgram && (!state.hushgram || hushgram !== state.hushgram));
 
               const devancedApkChanged = Boolean(
                 checkApkReleases &&
@@ -477,66 +250,30 @@ jobs:
 
               const isSchedule = process.env.EVENT_NAME === "schedule";
               const inputRunMorphe = isSchedule ? true : (process.env.INPUT_RUN_MORPHE !== "false");
-              const inputRunPiko = isSchedule ? true : (process.env.INPUT_RUN_PIKO !== "false");
-              const inputRunAnddea = isSchedule ? true : (process.env.INPUT_RUN_ANDDEA !== "false");
               const inputRunDevanced = isSchedule ? true : (process.env.INPUT_RUN_DEVANCED !== "false");
-              const inputRunHushfacebook = isSchedule ? true : (process.env.INPUT_RUN_HUSHFACEBOOK !== "false");
 
               const runMorphe = inputRunMorphe && (force || morpheChanged || morpheMissing);
-              const runPiko = inputRunPiko && (force || pikoChanged || pikoMissing || pikoTwitterApkChanged || pikoTwitterApkMissing || pikoInstagramApkChanged || pikoInstagramApkMissing);
-              const runAnddea = inputRunAnddea && (force || anddeaChanged || anddeaMissing);
               const runDevanced = inputRunDevanced && (force || devancedChanged || devancedMissing || devancedApkChanged || devancedApkMissing);
-              const runHushfacebook = inputRunHushfacebook && (
-                force ||
-                hushfacebookChanged ||
-                hushmessengerChanged ||
-                hushthreadsChanged ||
-                hushgramChanged ||
-                hushfacebookMissing ||
-                hushfacebookApkChanged ||
-                hushfacebookApkMissing ||
-                hushthreadsApkChanged ||
-                hushthreadsApkMissing ||
-                hushgramApkChanged ||
-                hushgramApkMissing
-              );
 
               const devancedApkSource = devancedApkChanged ? (latestGooglePhotosApk || "latest") : "recommended";
-
-              const shouldBuild = runMorphe || runPiko || runAnddea || runDevanced || runHushfacebook;
+              const shouldBuild = runMorphe || runDevanced;
 
               const buildApks = isSchedule ? true : (process.env.INPUT_BUILD_APKS !== "false");
-              const buildRootModules = isSchedule ? true : (process.env.INPUT_BUILD_ROOT_MODULES !== "false");
+              const buildRootModules = isSchedule ? false : (process.env.INPUT_BUILD_ROOT_MODULES === "true");
               const youtubeAbis = process.env.INPUT_YOUTUBE_ABIS || "arm64-v8a";
 
-              console.log(`Current state: Morphe=${state.morphe}, Piko=${state.piko}, Anddea=${state.anddea}, De-Vanced=${state.devanced}, HushFacebook=${state.hushfacebook}, HushMessenger=${state.hushmessenger}, HushThreads=${state.hushthreads}, HushGram=${state.hushgram}, PikoTwitterAPK=${recordedPikoTwitterApk || "none"}, PikoInstagramAPK=${recordedPikoInstagramApk || "none"}, GooglePhotosAPK=${recordedGooglePhotosApk || "none"}, FacebookAPK=${recordedFacebookApk || "none"}, ThreadsAPK=${recordedThreadsApk || "none"}, InstagramAPK=${recordedInstagramApk || "none"}`);
-              console.log(`Target state:  Morphe=${morphe}, Piko=${piko}, Anddea=${anddea}, De-Vanced=${devanced}, HushFacebook=${hushfacebook}, HushMessenger=${hushmessenger}, HushThreads=${hushthreads}, HushGram=${hushgram}, PikoTwitterAPK=${latestPikoTwitterApk || "none"}, PikoInstagramAPK=${latestPikoInstagramApk || "none"}, GooglePhotosAPK=${latestGooglePhotosApk || "none"}, FacebookAPK=${latestFacebookApk || "none"}, ThreadsAPK=${latestThreadsApk || "none"}, InstagramAPK=${latestInstagramApk || "none"}`);
-              console.log(`Version changes: Morphe=${morpheChanged}, Piko=${pikoChanged}, Anddea=${anddeaChanged}, De-Vanced=${devancedChanged}, HushFacebook=${hushfacebookChanged}, HushMessenger=${hushmessengerChanged}, HushThreads=${hushthreadsChanged}, HushGram=${hushgramChanged}, PikoTwitterAPK=${pikoTwitterApkChanged} (missing=${pikoTwitterApkMissing}), PikoInstagramAPK=${pikoInstagramApkChanged} (missing=${pikoInstagramApkMissing}), GooglePhotosAPK=${devancedApkChanged} (missing=${devancedApkMissing}), FacebookAPK=${hushfacebookApkChanged} (missing=${hushfacebookApkMissing}), ThreadsAPK=${hushthreadsApkChanged} (missing=${hushthreadsApkMissing}), InstagramAPK=${hushgramApkChanged} (missing=${hushgramApkMissing})`);
-              console.log(`Releases missing: Morphe=${morpheMissing}, Piko=${pikoMissing}, Anddea=${anddeaMissing}, De-Vanced=${devancedMissing}, HushFacebook=${hushfacebookMissing}`);
-              console.log(`Build trigger decision: shouldBuild=${shouldBuild} (force=${force})`);
-              console.log(`Run builders: morphe=${runMorphe} (${morpheReleaseTag}), piko=${runPiko} (${pikoReleaseTag}), anddea=${runAnddea} (${anddeaReleaseTag}), devanced=${runDevanced} (${devancedReleaseTag}), hushfacebook=${runHushfacebook} (${hushfacebookReleaseTag})`);
-              console.log(`Artifact options: youtubeAbis=${youtubeAbis}, buildApks=${buildApks}, buildRootModules=${buildRootModules}, devancedApkSource=${devancedApkSource}`);
+              console.log(`Current state: Morphe=${state.morphe}, De-Vanced=${state.devanced}, GooglePhotosAPK=${recordedGooglePhotosApk || "none"}`);
+              console.log(`Target state:  Morphe=${morphe}, De-Vanced=${devanced}, GooglePhotosAPK=${latestGooglePhotosApk || "none"}`);
+              console.log(`Changes: Morphe=${morpheChanged} (missing=${morpheMissing}), De-Vanced=${devancedChanged} (missing=${devancedMissing}), GooglePhotosAPK=${devancedApkChanged} (missing=${devancedApkMissing})`);
+              console.log(`Decision: shouldBuild=${shouldBuild} (force=${force}), runMorphe=${runMorphe} (${morpheReleaseTag}), runDevanced=${runDevanced} (${devancedReleaseTag})`);
+              console.log(`Artifacts: youtubeAbis=${youtubeAbis}, buildApks=${buildApks}, buildRootModules=${buildRootModules}, devancedApkSource=${devancedApkSource}`);
 
               if (shouldBuild) {
-                const anyChanged = morpheChanged || pikoChanged || anddeaChanged || devancedChanged ||
-                  hushfacebookChanged || hushmessengerChanged || hushthreadsChanged || hushgramChanged ||
-                  pikoTwitterApkChanged || pikoTwitterApkMissing || pikoInstagramApkChanged || pikoInstagramApkMissing ||
-                  devancedApkChanged || hushfacebookApkChanged || hushthreadsApkChanged || hushgramApkChanged;
+                const anyChanged = morpheChanged || devancedChanged || devancedApkChanged;
                 const newState = {
                   morphe: (runMorphe || morpheChanged) ? morphe : (state.morphe || morphe),
-                  piko: (runPiko || pikoChanged) ? piko : (state.piko || piko),
-                  anddea: (runAnddea || anddeaChanged) ? anddea : (state.anddea || anddea),
                   devanced: (runDevanced || devancedChanged) ? devanced : (state.devanced || devanced),
-                  hushfacebook: (runHushfacebook || hushfacebookChanged) ? hushfacebook : (state.hushfacebook || hushfacebook),
-                  hushmessenger: (runHushfacebook || hushmessengerChanged) ? hushmessenger : (state.hushmessenger || hushmessenger),
-                  hushthreads: (runHushfacebook || hushthreadsChanged) ? hushthreads : (state.hushthreads || hushthreads),
-                  hushgram: (runHushfacebook || hushgramChanged) ? hushgram : (state.hushgram || hushgram),
                   devanced_google_photos_apk: latestGooglePhotosApk || recordedGooglePhotosApk || state.devanced_google_photos_apk || "",
-                  hushfacebook_facebook_apk: latestFacebookApk || recordedFacebookApk || state.hushfacebook_facebook_apk || "",
-                  hushfacebook_threads_apk: latestThreadsApk || recordedThreadsApk || state.hushfacebook_threads_apk || "",
-                  hushfacebook_instagram_apk: latestInstagramApk || recordedInstagramApk || state.hushfacebook_instagram_apk || "",
-                  piko_twitter_apk: latestPikoTwitterApk || recordedPikoTwitterApk || state.piko_twitter_apk || "",
-                  piko_instagram_apk: latestPikoInstagramApk || recordedPikoInstagramApk || state.piko_instagram_apk || "",
                   updated_at: anyChanged ? new Date().toISOString() : (state.updated_at || new Date().toISOString())
                 };
                 fs.writeFileSync("config/patch-versions.json", JSON.stringify(newState, null, 2) + "\n");
@@ -547,44 +284,16 @@ jobs:
                 fs.appendFileSync(outputFile, `should_build=${shouldBuild ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `release_tag=${baseTag}\n`);
                 fs.appendFileSync(outputFile, `morphe_release_tag=${morpheReleaseTag}\n`);
-                fs.appendFileSync(outputFile, `piko_release_tag=${pikoReleaseTag}\n`);
-                fs.appendFileSync(outputFile, `anddea_release_tag=${anddeaReleaseTag}\n`);
                 fs.appendFileSync(outputFile, `devanced_release_tag=${devancedReleaseTag}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_release_tag=${hushfacebookReleaseTag}\n`);
                 fs.appendFileSync(outputFile, `morphe_tag=${morphe}\n`);
-                fs.appendFileSync(outputFile, `piko_tag=${piko}\n`);
-                fs.appendFileSync(outputFile, `anddea_tag=${anddea}\n`);
                 fs.appendFileSync(outputFile, `devanced_tag=${devanced}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_tag=${hushfacebook}\n`);
-                fs.appendFileSync(outputFile, `hushmessenger_tag=${hushmessenger}\n`);
-                fs.appendFileSync(outputFile, `hushthreads_tag=${hushthreads}\n`);
-                fs.appendFileSync(outputFile, `hushgram_tag=${hushgram}\n`);
-                fs.appendFileSync(outputFile, `hushmessenger_changed=${hushmessengerChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `hushthreads_changed=${hushthreadsChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `hushgram_changed=${hushgramChanged ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `devanced_google_photos_apk=${latestGooglePhotosApk || recordedGooglePhotosApk}\n`);
                 fs.appendFileSync(outputFile, `devanced_apk_changed=${devancedApkChanged ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `devanced_apk_source=${devancedApkSource}\n`);
                 fs.appendFileSync(outputFile, `morphe_changed=${morpheChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `piko_changed=${pikoChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `piko_twitter_apk=${latestPikoTwitterApk || recordedPikoTwitterApk}\n`);
-                fs.appendFileSync(outputFile, `piko_instagram_apk=${latestPikoInstagramApk || recordedPikoInstagramApk}\n`);
-                fs.appendFileSync(outputFile, `piko_twitter_apk_changed=${pikoTwitterApkChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `piko_instagram_apk_changed=${pikoInstagramApkChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `anddea_changed=${anddeaChanged ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `devanced_changed=${devancedChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_changed=${hushfacebookChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_facebook_apk=${latestFacebookApk || recordedFacebookApk}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_threads_apk=${latestThreadsApk || recordedThreadsApk}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_instagram_apk=${latestInstagramApk || recordedInstagramApk}\n`);
-                fs.appendFileSync(outputFile, `hushfacebook_apk_changed=${hushfacebookApkChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `hushthreads_apk_changed=${hushthreadsApkChanged ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `hushgram_apk_changed=${hushgramApkChanged ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `run_morphe=${runMorphe ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `run_piko=${runPiko ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `run_anddea=${runAnddea ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `run_devanced=${runDevanced ? "true" : "false"}\n`);
-                fs.appendFileSync(outputFile, `run_hushfacebook=${runHushfacebook ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `build_apks=${buildApks ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `build_root_modules=${buildRootModules ? "true" : "false"}\n`);
                 fs.appendFileSync(outputFile, `youtube_abis=${youtubeAbis}\n`);
@@ -597,43 +306,14 @@ jobs:
 
       - name: Update Patch Options in Config Folder
         if: steps.check.outputs.should_build == 'true'
-        env:
-          HUSHFACEBOOK_PATCHES_VERSION: ${{ steps.check.outputs.hushfacebook_tag }}
-          HUSHMESSENGER_PATCHES_VERSION: ${{ steps.check.outputs.hushmessenger_tag }}
-          HUSHTHREADS_PATCHES_VERSION: ${{ steps.check.outputs.hushthreads_tag }}
-          HUSHGRAM_PATCHES_VERSION: ${{ steps.check.outputs.hushgram_tag }}
         run: |
           if [ "${{ steps.check.outputs.run_morphe }}" = "true" ] || [ "${{ steps.check.outputs.morphe_changed }}" = "true" ]; then
             echo "Updating Morphe options..."
             node scripts/morphe.mjs options --refresh-tools || true
           fi
-          if [ "${{ steps.check.outputs.run_piko }}" = "true" ] || [ "${{ steps.check.outputs.piko_changed }}" = "true" ]; then
-            echo "Updating Piko options..."
-            node scripts/piko-builder.mjs options || true
-          fi
-          if [ "${{ steps.check.outputs.run_anddea }}" = "true" ] || [ "${{ steps.check.outputs.anddea_changed }}" = "true" ]; then
-            echo "Updating Anddea options..."
-            node scripts/anddea-builder.mjs options --refresh-tools || true
-          fi
           if [ "${{ steps.check.outputs.run_devanced }}" = "true" ] || [ "${{ steps.check.outputs.devanced_changed }}" = "true" ]; then
             echo "Updating De-Vanced options..."
             node scripts/devanced-builder.mjs options --refresh-tools || true
-          fi
-          if [ "${{ steps.check.outputs.run_hushfacebook }}" = "true" ] || [ "${{ steps.check.outputs.hushfacebook_changed }}" = "true" ] || [ "${{ steps.check.outputs.hushfacebook_apk_changed }}" = "true" ]; then
-            echo "Updating HushFacebook options..."
-            FACEBOOK_APK_VERSION="${{ steps.check.outputs.hushfacebook_facebook_apk }}" BUILD_TARGETS=facebook node scripts/hushfacebook-builder.mjs options --refresh-tools || true
-          fi
-          if [ "${{ steps.check.outputs.run_hushfacebook }}" = "true" ] || [ "${{ steps.check.outputs.hushmessenger_changed }}" = "true" ]; then
-            echo "Updating HushMessenger options..."
-            BUILD_TARGETS=messenger node scripts/hushfacebook-builder.mjs options --refresh-tools || true
-          fi
-          if [ "${{ steps.check.outputs.run_hushfacebook }}" = "true" ] || [ "${{ steps.check.outputs.hushthreads_changed }}" = "true" ] || [ "${{ steps.check.outputs.hushthreads_apk_changed }}" = "true" ]; then
-            echo "Updating HushThreads options..."
-            THREADS_APK_VERSION="${{ steps.check.outputs.hushfacebook_threads_apk }}" BUILD_TARGETS=threads node scripts/hushfacebook-builder.mjs options --refresh-tools || true
-          fi
-          if [ "${{ steps.check.outputs.run_hushfacebook }}" = "true" ] || [ "${{ steps.check.outputs.hushgram_changed }}" = "true" ] || [ "${{ steps.check.outputs.hushgram_apk_changed }}" = "true" ]; then
-            echo "Updating HushGram options..."
-            INSTAGRAM_APK_VERSION="${{ steps.check.outputs.hushfacebook_instagram_apk }}" BUILD_TARGETS=instagram node scripts/hushfacebook-builder.mjs options --refresh-tools || true
           fi
 
       - name: Commit and Push Updated Config Files
@@ -650,7 +330,7 @@ jobs:
           fi
 
   build-morphe:
-    name: Morphe APK & Root Module Builder
+    name: Morphe APKs (YouTube, YouTube Music, Reddit)
     needs: check-and-update-configs
     if: needs.check-and-update-configs.result == 'success' && needs.check-and-update-configs.outputs.should_build == 'true' && needs.check-and-update-configs.outputs.run_morphe == 'true'
     uses: ./.github/workflows/build.yml
@@ -666,47 +346,9 @@ jobs:
       create_release: true
       upload_artifact: true
 
-  build-piko:
-    name: Build Piko patched APKs (New Builder)
-    needs: [check-and-update-configs, build-morphe]
-    if: |
-      always() && !cancelled() &&
-      needs.check-and-update-configs.result == 'success' &&
-      needs.check-and-update-configs.outputs.should_build == 'true' &&
-      needs.check-and-update-configs.outputs.run_piko == 'true'
-    uses: ./.github/workflows/build-piko-new.yml
-    secrets: inherit
-    with:
-      release_tag: ${{ needs.check-and-update-configs.outputs.piko_release_tag }}
-      patches_version: ${{ needs.check-and-update-configs.outputs.piko_tag || 'dev' }}
-      targets: "twitter,instagram"
-      create_release: true
-      upload_artifact: true
-
-  build-anddea:
-    name: Build Anddea APKs & Root Modules
-    needs: [check-and-update-configs, build-piko]
-    if: |
-      always() && !cancelled() &&
-      needs.check-and-update-configs.result == 'success' &&
-      needs.check-and-update-configs.outputs.should_build == 'true' &&
-      needs.check-and-update-configs.outputs.run_anddea == 'true'
-    uses: ./.github/workflows/build-anddea.yml
-    secrets: inherit
-    with:
-      release_tag: ${{ needs.check-and-update-configs.outputs.anddea_release_tag }}
-      cli_version: latest
-      patches_version: ${{ needs.check-and-update-configs.outputs.anddea_tag || 'dev' }}
-      targets: "youtube,youtube-music"
-      youtube_abis: ${{ needs.check-and-update-configs.outputs.youtube_abis }}
-      build_apks: ${{ needs.check-and-update-configs.outputs.build_apks == 'true' }}
-      build_root_modules: ${{ needs.check-and-update-configs.outputs.build_root_modules == 'true' }}
-      create_release: true
-      upload_artifact: true
-
   build-devanced:
-    name: Build De-Vanced Google Photos APK & Root Module
-    needs: [check-and-update-configs, build-anddea]
+    name: De-Vanced Google Photos APK
+    needs: [check-and-update-configs, build-morphe]
     if: |
       always() && !cancelled() &&
       needs.check-and-update-configs.result == 'success' &&
@@ -722,33 +364,5 @@ jobs:
       apk_fallback_to_latest: true
       build_apks: ${{ needs.check-and-update-configs.outputs.build_apks == 'true' }}
       build_root_modules: ${{ needs.check-and-update-configs.outputs.build_root_modules == 'true' }}
-      create_release: true
-      upload_artifact: true
-
-  build-hushfacebook:
-    name: Build patched Facebook, Messenger, Threads, and Instagram APKs
-    needs: [check-and-update-configs, build-devanced]
-    if: |
-      always() && !cancelled() &&
-      needs.check-and-update-configs.result == 'success' &&
-      needs.check-and-update-configs.outputs.should_build == 'true' &&
-      needs.check-and-update-configs.outputs.run_hushfacebook == 'true'
-    uses: ./.github/workflows/build-hushfacebook.yml
-    secrets: inherit
-    with:
-      release_tag: ${{ needs.check-and-update-configs.outputs.hushfacebook_release_tag }}
-      targets: "facebook,messenger,threads,instagram"
-      patches_version: ${{ needs.check-and-update-configs.outputs.hushfacebook_tag || 'stable' }}
-      messenger_patches_version: ${{ needs.check-and-update-configs.outputs.hushmessenger_tag || 'stable' }}
-      threads_patches_version: ${{ needs.check-and-update-configs.outputs.hushthreads_tag || 'stable' }}
-      hushgram_patches_version: ${{ needs.check-and-update-configs.outputs.hushgram_tag || 'stable' }}
-      facebook_version: ${{ needs.check-and-update-configs.outputs.hushfacebook_facebook_apk || '' }}
-      facebook_apk_url: ${{ inputs.facebook_apk_url || '' }}
-      messenger_apk_url: ${{ inputs.messenger_apk_url || '' }}
-      threads_version: ${{ needs.check-and-update-configs.outputs.hushfacebook_threads_apk || '' }}
-      instagram_version: ${{ needs.check-and-update-configs.outputs.hushfacebook_instagram_apk || '' }}
-      include_patches: "Use the phone's emoji, Use the system font, Download any video, Material You theme, Tag suggestions only after @, Block background-return feed refresh, Default comment order, Turn off double tap to like, View stories anonymously"
-      include_messenger_patches: "Hide joined community chats, Material You theme"
-      include_instagram_patches: "Copy comment, Don't send reel watch history, Download any video, Save comment photo, View stories anonymously, Keep a seek bar on Reels, View DM photos and videos anonymously"
       create_release: true
       upload_artifact: true

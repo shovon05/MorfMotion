@@ -1,61 +1,12 @@
-name: Build De-Vanced APKs & Root Modules
-
-# ─────────────────────────────────────────────────────────────────────────────
-# De-Vanced patches — https://github.com/RookieEnough/De-Vanced
-#
-# Supported apps (select via the "targets" input):
-#
-# DEFAULT (checked by default):
-#     facebook           → com.facebook.katana             — Hide Ads, Hide story ads
-#     messenger          → com.facebook.orca          — Disable typing indicator, Hide inbox ads, …
-#     google-photos      → com.google.android.apps.photos — Spoof features, Backup control, …
-#     threads            → com.instagram.barcelona    — Hide Ads
-#     tiktok             → com.zhiliaoapp.musically   — Downloads, Playback speed, Feed filter, …
-#
-#   ADDITIONAL (opt-in):
-#     adobe-photoshopmix → com.adobe.photoshopmix         — Bypass login
-#     amazon             → com.amazon.mShop.android.shopping — Always allow deep-linking
-#     angulus            → com.drinkplusplus.angulus       — Hide Ads
-#     bandcamp           → com.bandcamp.android            — Remove play limits
-#     cricbuzz           → com.cricbuzz.android            — Disable ads
-#     disney-plus        → com.disney.disneyplus           — Skip ads
-#     gmx-mail           → de.gmx.mobile.android.mail      — Hide Ads, Force FreePhone
-#     google-news        → com.google.android.apps.magazines — Custom tabs, GMS support
-#     google-recorder    → com.google.android.apps.recorder  — Remove device restrictions
-#     hexedit            → com.myprog.hexedit              — Hide Ads
-#     icon-pack-studio   → ginlemon.iconpackstudio          — Unlock Pro
-#     inshorts           → com.nis.app                     — Hide ads
-#     ir-plus            → net.binarymode.android.irplus   — Hide Ads
-#     letterboxd         → com.letterboxd.letterboxd        — Hide ads, Unlock app icons
-#     ms-office-lens     → com.microsoft.office.officelens  — Hide OneDrive migration
-#     nothing-smartcenter → com.nothing.smartcenter         — Hide Ads
-#     nu-nl              → nl.sanomamedia.android.nu        — Hide Ads
-#     peacock            → com.peacocktv.peacockandroid     — Hide Ads
-#     photomath          → com.microblink.photomath         — Unlock Plus, Spoof device ID
-#     pixiv              → jp.pxv.android                  — Hide ads
-#     proton-mail        → ch.protonmail.android            — Remove sent-from signature
-#     rar                → com.rarlab.rar                  — Hide purchase reminder
-#     soundcloud         → com.soundcloud.android          — Offline sync, Hide ads
-#     strava             → com.strava                      — Unlock subscription, Block tracking
-#     tumblr             → com.tumblr                      — Disable ads, Override feature flags
-#     twitch             → tv.twitch.android.app           — Block audio/video/embedded ads
-#     viber              → com.viber.voip                  — Hide Ads, Hide navigation buttons
-# ─────────────────────────────────────────────────────────────────────────────
+name: Build De-Vanced Google Photos APK
 
 on:
   workflow_dispatch:
     inputs:
       targets:
-        description: >
-          Comma-separated De-Vanced app targets to build.
-          Supported: messenger, google-photos, threads, tiktok,
-          adobe-photoshopmix, amazon, angulus, bandcamp, cricbuzz,
-          disney-plus, facebook, gmx-mail, google-news, google-recorder,
-          hexedit, icon-pack-studio, inshorts, ir-plus, letterboxd,
-          ms-office-lens, nothing-smartcenter, nu-nl, peacock, photomath,
-          pixiv, proton-mail, rar, soundcloud, strava, tumblr, twitch, viber
+        description: "De-Vanced target (google-photos)"
         required: true
-        default: "messenger,google-photos,threads,tiktok,facebook"
+        default: "google-photos"
       cli_version:
         description: "Morphe CLI tag, or latest/dev"
         required: true
@@ -77,7 +28,7 @@ on:
         description: "Fall back to latest available APK if recommended version disappears"
         required: true
         type: boolean
-        default: false
+        default: true
       force_patch:
         description: "Pass --force to skip APK version compatibility checks"
         required: true
@@ -93,30 +44,30 @@ on:
         required: false
         default: ""
       build_apks:
-        description: "Build non-root patched APKs"
+        description: "Build non-root patched APK"
         required: true
         type: boolean
         default: true
       build_root_modules:
-        description: "Build root Magisk/KernelSU modules (Google Photos)"
+        description: "Build root Magisk/KernelSU module (Google Photos)"
         required: true
         type: boolean
         default: false
       create_release:
-        description: "Create a GitHub Release and attach built APKs"
+        description: "Create/update a GitHub Release and attach built APK"
         required: true
         type: boolean
         default: true
       upload_artifact:
-        description: "Upload APKs as a short-lived workflow artifact (1 day)"
+        description: "Upload APK as a short-lived workflow artifact (1 day)"
         required: true
         type: boolean
         default: true
       release_tag:
-        description: "Custom GitHub Release tag (optional; if empty, generates timestamp tag)"
+        description: "GitHub Release tag (use 'auto-release' for combined release, or leave empty for timestamp tag)"
         required: false
         type: string
-        default: ""
+        default: "auto-release"
 
   workflow_call:
     inputs:
@@ -134,7 +85,7 @@ on:
         default: "recommended"
       apk_fallback_to_latest:
         type: boolean
-        default: false
+        default: true
       force_patch:
         type: boolean
         default: true
@@ -158,11 +109,11 @@ on:
         default: true
       release_tag:
         type: string
-        default: ""
+        default: "auto-release"
 
 jobs:
   build:
-    name: Build De-Vanced APKs & Root Modules
+    name: Build De-Vanced Google Photos APK
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -203,9 +154,13 @@ jobs:
 
       - name: Restore optional signing keystore
         env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD }}
           APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
-          APK_KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS || 'mistu' }}
+          APK_KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS }}
           APK_KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
         run: bash .github/scripts/restore-morphe-keystore.sh
 
@@ -228,7 +183,7 @@ jobs:
           console.log(`MORPHE_EXTRA_ARGS_JSON=${JSON.stringify(args)}`);
           NODE
 
-      - name: Build De-Vanced patched APKs
+      - name: Build De-Vanced patched Google Photos APK
         if: ${{ inputs.build_apks }}
         env:
           BUILD_TARGETS: ${{ inputs.targets }}
@@ -237,29 +192,18 @@ jobs:
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
           DEVANCED_PATCHES_REPO: RookieEnough/De-Vanced
           MORPHE_PATCHES_REPO: RookieEnough/De-Vanced
-          APK_SOURCE: apkmirror,apkpure
+          APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
-          # Facebook apps: skip APKMirror (Cloudflare blocks bot downloads), use APKPure directly
-          MESSENGER_APK_SOURCE: apkpure
-          FACEBOOK_APK_SOURCE: apkpure
-          # Per-app APK URL overrides (optional secrets)
-          MESSENGER_APK_URL: ${{ secrets.MESSENGER_APK_URL }}
           GOOGLE_PHOTOS_APK_URL: ${{ secrets.GOOGLE_PHOTOS_APK_URL }}
-          THREADS_APK_URL: ${{ secrets.THREADS_APK_URL }}
-          TIKTOK_APK_URL: ${{ secrets.TIKTOK_APK_URL }}
-          FACEBOOK_APK_URL: ${{ secrets.FACEBOOK_APK_URL }}
-          TWITCH_APK_URL: ${{ secrets.TWITCH_APK_URL }}
-          SOUNDCLOUD_APK_URL: ${{ secrets.SOUNDCLOUD_APK_URL }}
-          STRAVA_APK_URL: ${{ secrets.STRAVA_APK_URL }}
-          KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS || 'mistu' }}
-          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
-          SIGNER_NAME: Mistu
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorTomation' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/devanced-builder.mjs build
 
-      - name: Build root APK variants (Google Photos)
+      - name: Build root APK variant (Google Photos)
         if: ${{ inputs.build_root_modules }}
         env:
           ROOT_BUILD: "1"
@@ -269,16 +213,16 @@ jobs:
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
           DEVANCED_PATCHES_REPO: RookieEnough/De-Vanced
           MORPHE_PATCHES_REPO: RookieEnough/De-Vanced
-          APK_SOURCE: apkmirror,apkpure
+          APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
           GOOGLE_PHOTOS_APK_URL: ${{ secrets.GOOGLE_PHOTOS_APK_URL }}
           GOOGLE_PHOTOS_OUT: output/root/google-photos-root.apk
           GOOGLE_PHOTOS_RESULT: output/root/google-photos-result.json
-          KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS || 'mistu' }}
-          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
-          SIGNER_NAME: Mistu
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorTomation' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/devanced-builder.mjs build
 
@@ -289,6 +233,12 @@ jobs:
           BUILD_TARGETS: google-photos
           GOOGLE_PHOTOS_OUT: output/root/google-photos-root.apk
         run: node scripts/devanced-builder.mjs root-modules
+
+      - name: Validate release outputs
+        if: ${{ inputs.create_release && inputs.build_apks }}
+        env:
+          BUILD_TARGETS: ${{ inputs.targets }}
+        run: node scripts/devanced-builder.mjs release-check
 
       - name: Prepare release metadata
         if: ${{ inputs.create_release || inputs.upload_artifact }}
@@ -339,8 +289,15 @@ jobs:
               ;;
           esac
 
+          if [ "$tag" = "auto-release" ]; then
+            release_name="MorTomation Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_prerelease_flag=""
+          else
+            release_name="${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"
+          fi
+
           echo "RELEASE_TAG=${tag}" >> "$GITHUB_ENV"
-          echo "RELEASE_NAME=${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=${release_name}" >> "$GITHUB_ENV"
           echo "RELEASE_PRERELEASE_FLAG=${release_prerelease_flag}" >> "$GITHUB_ENV"
 
           node scripts/devanced-builder.mjs release-notes > release-notes.md
@@ -388,7 +345,8 @@ jobs:
               const incoming = fs.readFileSync("release-notes.md", "utf8");
               const releaseTag = process.env.RELEASE_TAG || "";
               const isDedicated = releaseTag.endsWith("-release") && releaseTag !== "auto-release";
-              const isStandalone = isDedicated || (!existing.includes("Morphe Build Summary") && !existing.includes("Piko Build Summary") && !existing.includes("Anddea Patched Release"));
+              const isCombinedTag = releaseTag === "auto-release";
+              const isStandalone = isDedicated || (!isCombinedTag && !existing.includes("Morphe Build Summary"));
               let combined = "";
               if (isStandalone) {
                 combined = incoming.trim();

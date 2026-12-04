@@ -2,275 +2,6 @@
     {
         "meta": {
             "created_at": "2026-06-27T13:53:19.597922Z",
-            "updated_at": "2026-08-16T22:32:51.287Z",
-            "source": "MorpheApp/morphe-patches 1.39.1"
-        },
-        "patches": {
-            "Add to queue": {
-                "enabled": false
-            },
-            "Alternative thumbnails": {
-                "enabled": true
-            },
-            "Ambient mode": {
-                "enabled": true
-            },
-            "Bypass image region restrictions": {
-                "enabled": true
-            },
-            "Bypass link redirects": {
-                "enabled": true
-            },
-            "Captions": {
-                "enabled": true
-            },
-            "Change form factor": {
-                "enabled": true
-            },
-            "Change header": {
-                "enabled": true,
-                "options": {
-                    "custom": null
-                }
-            },
-            "Change installer source": {
-                "enabled": false,
-                "options": {
-                    "packageInstallerName": "com.android.vending"
-                }
-            },
-            "Change start page": {
-                "enabled": true
-            },
-            "Check watch history domain name resolution": {
-                "enabled": true
-            },
-            "Clone app": {
-                "enabled": false,
-                "options": {
-                    "packageName": "Default",
-                    "updatePermissions": false,
-                    "updateProviders": false
-                }
-            },
-            "Copy video link": {
-                "enabled": true
-            },
-            "Custom branding": {
-                "enabled": true,
-                "options": {
-                    "customName": null,
-                    "customIcon": null
-                }
-            },
-            "Custom player overlay opacity": {
-                "enabled": true
-            },
-            "Disable DRC audio": {
-                "enabled": true
-            },
-            "Disable Play Store updates": {
-                "enabled": false
-            },
-            "Disable QUIC protocol": {
-                "enabled": true
-            },
-            "Disable Shorts resuming on startup": {
-                "enabled": true
-            },
-            "Disable double tap actions": {
-                "enabled": true
-            },
-            "Disable fullscreen gestures": {
-                "enabled": true
-            },
-            "Disable haptic feedback": {
-                "enabled": true
-            },
-            "Disable layout updates": {
-                "enabled": true
-            },
-            "Disable player popup panels": {
-                "enabled": true
-            },
-            "Disable rolling number animations": {
-                "enabled": true
-            },
-            "Disable sign in to TV popup": {
-                "enabled": true
-            },
-            "Disable video codecs": {
-                "enabled": true
-            },
-            "Double tap to seek": {
-                "enabled": true
-            },
-            "Downloads": {
-                "enabled": true
-            },
-            "Enable debugging": {
-                "enabled": true
-            },
-            "Exit fullscreen mode": {
-                "enabled": true
-            },
-            "Force original audio": {
-                "enabled": true
-            },
-            "GmsCore support": {
-                "enabled": true
-            },
-            "Hide Shorts components": {
-                "enabled": true,
-                "options": {
-                    "hideShortsAppShortcut": false,
-                    "hideShortsWidget": false
-                }
-            },
-            "Hide ads": {
-                "enabled": true
-            },
-            "Hide autoplay preview": {
-                "enabled": true
-            },
-            "Hide end screen cards": {
-                "enabled": true
-            },
-            "Hide end screen suggested video": {
-                "enabled": true
-            },
-            "Hide info cards": {
-                "enabled": true
-            },
-            "Hide layout components": {
-                "enabled": true
-            },
-            "Hide player flyout menu components": {
-                "enabled": true
-            },
-            "Hide player overlay buttons": {
-                "enabled": true
-            },
-            "Hide related video overlay": {
-                "enabled": true
-            },
-            "Hide related videos": {
-                "enabled": true
-            },
-            "Hide timestamp": {
-                "enabled": true
-            },
-            "Hide video action buttons": {
-                "enabled": true
-            },
-            "Loop video": {
-                "enabled": true
-            },
-            "Media notification controls": {
-                "enabled": true
-            },
-            "Miniplayer": {
-                "enabled": true
-            },
-            "Navigation bar": {
-                "enabled": true
-            },
-            "Network proxy": {
-                "enabled": false
-            },
-            "Open Shorts in regular player": {
-                "enabled": true
-            },
-            "Open channel of live avatar": {
-                "enabled": true
-            },
-            "Open links externally": {
-                "enabled": true
-            },
-            "Open system share sheet": {
-                "enabled": true
-            },
-            "Open videos fullscreen": {
-                "enabled": true
-            },
-            "Override YouTube Music buttons": {
-                "enabled": true
-            },
-            "Override certificate pinning": {
-                "enabled": false
-            },
-            "Play all": {
-                "enabled": true
-            },
-            "Playback in feeds": {
-                "enabled": true
-            },
-            "Playback speed": {
-                "enabled": true
-            },
-            "Reload video": {
-                "enabled": true
-            },
-            "Remove background playback restrictions": {
-                "enabled": true
-            },
-            "Remove viewer discretion dialog": {
-                "enabled": true
-            },
-            "Return YouTube Dislike": {
-                "enabled": true
-            },
-            "Sanitize sharing links": {
-                "enabled": true
-            },
-            "Save to watch later": {
-                "enabled": true
-            },
-            "Seekbar": {
-                "enabled": true
-            },
-            "Settings menu filter": {
-                "enabled": true
-            },
-            "Shorts autoplay": {
-                "enabled": true
-            },
-            "SponsorBlock": {
-                "enabled": true
-            },
-            "Spoof app version": {
-                "enabled": true
-            },
-            "Spoof device dimensions": {
-                "enabled": true
-            },
-            "Spoof video streams": {
-                "enabled": true
-            },
-            "Swipe controls": {
-                "enabled": true
-            },
-            "Theme": {
-                "enabled": true,
-                "options": {
-                    "darkThemeBackgroundColor": "@android:color/black",
-                    "lightThemeBackgroundColor": "@android:color/white"
-                }
-            },
-            "Video quality": {
-                "enabled": true
-            },
-            "Voice over translation": {
-                "enabled": false
-            },
-            "Wide search bar": {
-                "enabled": true
-            }
-        }
-    },
-    {
-        "meta": {
-            "created_at": "2026-06-27T13:53:19.597922Z",
             "updated_at": "2026-12-04T09:43:50.142717414Z",
             "source": "patches.mpp",
             "sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412"
@@ -303,19 +34,19 @@
                 "enabled": true
             },
             "Ask flyout menu": {
-                "enabled": true
+                "enabled": false
             },
             "Autoplay control": {
-                "enabled": true
+                "enabled": false
             },
             "Casting": {
-                "enabled": true
+                "enabled": false
             },
             "Channel search": {
                 "enabled": true
             },
             "Comment search": {
-                "enabled": true
+                "enabled": false
             },
             "Disable continue watching prompt": {
                 "enabled": true
@@ -339,28 +70,28 @@
                 "enabled": true
             },
             "Feed video actions": {
-                "enabled": true
+                "enabled": false
             },
             "Disable haptic feedback": {
                 "enabled": true
             },
             "Hold gesture": {
-                "enabled": true
+                "enabled": false
             },
             "Loop count": {
-                "enabled": true
+                "enabled": false
             },
             "Loop video": {
                 "enabled": true
             },
             "Mark as watched": {
-                "enabled": true
+                "enabled": false
             },
             "On-the-go player": {
-                "enabled": true
+                "enabled": false
             },
             "Change picture-in-picture actions": {
-                "enabled": true
+                "enabled": false
             },
             "Picture-in-picture button": {
                 "enabled": true
@@ -369,22 +100,22 @@
                 "enabled": true
             },
             "Playlist improvements": {
-                "enabled": true
+                "enabled": false
             },
             "Playlist button": {
-                "enabled": true
+                "enabled": false
             },
             "Playlist search": {
-                "enabled": true
+                "enabled": false
             },
             "Open post images in fullscreen": {
-                "enabled": true
+                "enabled": false
             },
             "Download post images": {
-                "enabled": true
+                "enabled": false
             },
             "Translate posts": {
-                "enabled": true
+                "enabled": false
             },
             "Reload video": {
                 "enabled": true
@@ -399,7 +130,7 @@
                 "enabled": true
             },
             "Force animations": {
-                "enabled": true
+                "enabled": false
             },
             "Custom branding": {
                 "enabled": true,
@@ -438,25 +169,25 @@
                 "enabled": true
             },
             "Feed card layout": {
-                "enabled": true
+                "enabled": false
             },
             "Disable auto feed refresh": {
                 "enabled": true
             },
             "Feed view count": {
-                "enabled": true
-            },
-            "Add to queue": {
                 "enabled": false
             },
-            "Custom font": {
+            "Add to queue": {
                 "enabled": true
+            },
+            "Custom font": {
+                "enabled": false
             },
             "Change form factor": {
                 "enabled": true
             },
             "Glass menus": {
-                "enabled": true
+                "enabled": false
             },
             "Ambient mode": {
                 "enabled": true
@@ -508,7 +239,7 @@
                 "enabled": true
             },
             "Translate live chat": {
-                "enabled": true
+                "enabled": false
             },
             "Open channel of live avatar": {
                 "enabled": true
@@ -520,10 +251,10 @@
                 "enabled": true
             },
             "Niconico comments": {
-                "enabled": true
+                "enabled": false
             },
             "Ungroup notifications": {
-                "enabled": true
+                "enabled": false
             },
             "Restore original titles": {
                 "enabled": true
@@ -559,19 +290,19 @@
                 "enabled": true
             },
             "Fullscreen playlist panel": {
-                "enabled": true
+                "enabled": false
             },
             "Disable playlist autoplay": {
                 "enabled": true
             },
             "Reverse playlist autoplay": {
-                "enabled": true
+                "enabled": false
             },
             "Return YouTube Dislike": {
                 "enabled": true
             },
             "Return YouTube Username": {
-                "enabled": true
+                "enabled": false
             },
             "Disable scrolling speed limit": {
                 "enabled": true
@@ -580,7 +311,7 @@
                 "enabled": true
             },
             "Shorts action buttons": {
-                "enabled": true
+                "enabled": false
             },
             "Shorts autoplay": {
                 "enabled": true
@@ -592,7 +323,7 @@
                 }
             },
             "Enable Shorts scrolling in incognito": {
-                "enabled": true
+                "enabled": false
             },
             "Disable Shorts resuming on startup": {
                 "enabled": true
@@ -601,7 +332,7 @@
                 "enabled": true
             },
             "Snackbar": {
-                "enabled": true
+                "enabled": false
             },
             "SponsorBlock": {
                 "enabled": true
@@ -653,7 +384,7 @@
                 "enabled": true
             },
             "Android Auto parked app mode": {
-                "enabled": true
+                "enabled": false
             },
             "PoToken provider": {
                 "enabled": true
@@ -662,7 +393,7 @@
                 "enabled": true
             },
             "Ghost mode": {
-                "enabled": true
+                "enabled": false
             },
             "Network proxy": {
                 "enabled": false
@@ -701,10 +432,10 @@
                 "enabled": true
             },
             "Video delay": {
-                "enabled": true
+                "enabled": false
             },
             "Video effects": {
-                "enabled": true
+                "enabled": false
             },
             "Remember live stream playback position": {
                 "enabled": true
@@ -713,16 +444,16 @@
                 "enabled": true
             },
             "Series tracking": {
-                "enabled": true
+                "enabled": false
             },
             "Playback speed": {
                 "enabled": true
             },
             "Replay slower button": {
-                "enabled": true
+                "enabled": false
             },
             "Voice over translation": {
-                "enabled": false
+                "enabled": true
             }
         }
     }

@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ -z "${APK_KEYSTORE_B64:-}" ]; then
+B64="${KEYSTORE_B64:-${APK_KEYSTORE_B64:-}}"
+PASSWORD="${KEYSTORE_PASSWORD:-${APK_KEYSTORE_PASSWORD:-}}"
+ALIAS="${KEYSTORE_ALIAS:-${APK_KEYSTORE_ALIAS:-}}"
+ENTRY_PASSWORD="${KEYSTORE_ENTRY_PASSWORD:-${APK_KEYSTORE_ENTRY_PASSWORD:-$PASSWORD}}"
+
+if [ -z "$B64" ]; then
   exit 0
 fi
 
-if [ -z "${APK_KEYSTORE_PASSWORD:-}" ]; then
-  echo "::error::APK_KEYSTORE_B64 is set, but APK_KEYSTORE_PASSWORD is missing."
-  exit 1
-fi
-
-export APK_KEYSTORE_ENTRY_PASSWORD="${APK_KEYSTORE_ENTRY_PASSWORD:-$APK_KEYSTORE_PASSWORD}"
-export APK_KEYSTORE_ALIAS="${APK_KEYSTORE_ALIAS:-mistu}"
+export CONVERT_KEYSTORE_PASSWORD="$PASSWORD"
+export CONVERT_KEYSTORE_ENTRY_PASSWORD="$ENTRY_PASSWORD"
+export CONVERT_KEYSTORE_ALIAS="$ALIAS"
 
 mkdir -p .secrets
-printf '%s' "$APK_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > .secrets/mistu-release-source.keystore
+printf '%s' "$B64" | tr -d '[:space:]' | base64 -d > .secrets/release-source.keystore
 
 cat > .secrets/ConvertKeystore.java <<'JAVA'
 import java.io.InputStream;
@@ -26,6 +27,11 @@ import java.security.KeyStore;
 import java.security.Provider;
 import java.security.Security;
 import java.security.cert.Certificate;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 public final class ConvertKeystore {
@@ -34,17 +40,48 @@ public final class ConvertKeystore {
   public static void main(String[] args) throws Exception {
     Path input = Path.of(args[0]);
     Path output = Path.of(args[1]);
-    char[] storePassword = requiredEnv("APK_KEYSTORE_PASSWORD").toCharArray();
-    char[] entryPassword = envOr("APK_KEYSTORE_ENTRY_PASSWORD", requiredEnv("APK_KEYSTORE_PASSWORD")).toCharArray();
-    String alias = envOr("APK_KEYSTORE_ALIAS", "mistu");
+    Path aliasOut = Path.of(args[2]);
+
+    String rawStorePassword = envOr("CONVERT_KEYSTORE_PASSWORD", "");
+    String rawEntryPassword = envOr("CONVERT_KEYSTORE_ENTRY_PASSWORD", rawStorePassword);
+    String requestedAlias = System.getenv("CONVERT_KEYSTORE_ALIAS");
 
     Provider bc = new BouncyCastleProvider();
     if (Security.getProvider(bc.getName()) == null) Security.addProvider(bc);
 
-    LoadedStore loaded = loadStore(input, storePassword);
-    Key key = loaded.store().getKey(alias, entryPassword);
+    Set<String> storePasswordCandidates = new LinkedHashSet<>();
+    if (!rawStorePassword.isEmpty()) storePasswordCandidates.add(rawStorePassword);
+    storePasswordCandidates.add("");
+    if (!rawEntryPassword.isEmpty()) storePasswordCandidates.add(rawEntryPassword);
+    storePasswordCandidates.add("Morphe");
+
+    LoadedStore loaded = loadStore(input, storePasswordCandidates);
+    String alias = resolveAlias(loaded.store(), loaded.type(), requestedAlias);
+
+    Set<String> entryPasswordCandidates = new LinkedHashSet<>();
+    if (!rawEntryPassword.isEmpty()) entryPasswordCandidates.add(rawEntryPassword);
+    if (!rawStorePassword.isEmpty()) entryPasswordCandidates.add(rawStorePassword);
+    entryPasswordCandidates.add("");
+    entryPasswordCandidates.add("Morphe");
+
+    Key key = null;
+    char[] resolvedEntryPassword = rawEntryPassword.toCharArray();
+    Exception keyError = null;
+    for (String candidate : entryPasswordCandidates) {
+      try {
+        char[] pw = candidate.toCharArray();
+        Key k = loaded.store().getKey(alias, pw);
+        if (k != null) {
+          key = k;
+          resolvedEntryPassword = pw;
+          break;
+        }
+      } catch (Exception e) {
+        keyError = e;
+      }
+    }
     if (key == null) {
-      throw new IllegalStateException("Signing key alias not found in " + loaded.type() + " keystore: " + alias);
+      throw new IllegalStateException("Could not unlock signing key alias '" + alias + "' in " + loaded.type() + " keystore.", keyError);
     }
 
     Certificate[] chain = loaded.store().getCertificateChain(alias);
@@ -56,40 +93,72 @@ public final class ConvertKeystore {
       chain = new Certificate[] { certificate };
     }
 
+    // morphe-cli falls back to entryPassword when --keystore-password is omitted
+    char[] outStorePassword = !rawStorePassword.isEmpty()
+      ? rawStorePassword.toCharArray()
+      : resolvedEntryPassword;
+
     KeyStore bks = KeyStore.getInstance("BKS", "BC");
-    bks.load(null, storePassword);
-    bks.setKeyEntry(alias, key, entryPassword, chain);
+    bks.load(null, outStorePassword);
+    bks.setKeyEntry(alias, key, resolvedEntryPassword, chain);
 
     try (OutputStream stream = Files.newOutputStream(output)) {
-      bks.store(stream, storePassword);
+      bks.store(stream, outStorePassword);
     }
+    Files.writeString(aliasOut, alias);
   }
 
-  private static LoadedStore loadStore(Path path, char[] password) throws Exception {
-    Exception last = null;
-    for (String type : new String[] { "JKS", "PKCS12", "BKS" }) {
-      try {
-        KeyStore store = "BKS".equals(type)
-          ? KeyStore.getInstance(type, "BC")
-          : KeyStore.getInstance(type);
-        try (InputStream stream = Files.newInputStream(path)) {
-          store.load(stream, password);
-        }
-        return new LoadedStore(store, type);
-      } catch (Exception error) {
-        last = error;
+  private static String resolveAlias(KeyStore store, String type, String requested) throws Exception {
+    List<String> keyAliases = new ArrayList<>();
+    Enumeration<String> all = store.aliases();
+    while (all.hasMoreElements()) {
+      String candidate = all.nextElement();
+      if (store.isKeyEntry(candidate)) {
+        keyAliases.add(candidate);
       }
     }
 
-    throw new IllegalStateException("Could not load signing keystore as JKS, PKCS12, or BKS.", last);
+    if (requested != null && !requested.isEmpty()) {
+      if (store.containsAlias(requested) && store.isKeyEntry(requested)) {
+        return requested;
+      }
+      for (String candidate : keyAliases) {
+        if (candidate.equalsIgnoreCase(requested)) {
+          return candidate;
+        }
+      }
+      throw new IllegalStateException(
+        "Signing key alias '" + requested + "' not found in " + type + " keystore. Available key aliases: " + keyAliases
+      );
+    }
+
+    if (keyAliases.size() == 1) {
+      return keyAliases.get(0);
+    }
+    throw new IllegalStateException(
+      "KEYSTORE_ALIAS is not set and " + type + " keystore has " + keyAliases.size() + " key entries: " + keyAliases
+    );
   }
 
-  private static String requiredEnv(String name) {
-    String value = System.getenv(name);
-    if (value == null || value.isEmpty()) {
-      throw new IllegalStateException(name + " is required");
+  private static LoadedStore loadStore(Path path, Set<String> passwordCandidates) throws Exception {
+    Exception last = null;
+    for (String type : new String[] { "BKS", "PKCS12", "JKS" }) {
+      for (String candidate : passwordCandidates) {
+        try {
+          KeyStore store = "BKS".equals(type)
+            ? KeyStore.getInstance(type, "BC")
+            : KeyStore.getInstance(type);
+          try (InputStream stream = Files.newInputStream(path)) {
+            store.load(stream, candidate.toCharArray());
+          }
+          return new LoadedStore(store, type);
+        } catch (Exception error) {
+          last = error;
+        }
+      }
     }
-    return value;
+
+    throw new IllegalStateException("Could not load signing keystore as BKS, PKCS12, or JKS.", last);
   }
 
   private static String envOr(String name, String fallback) {
@@ -101,7 +170,11 @@ JAVA
 
 javac -cp .cache/tools/morphe-cli.jar .secrets/ConvertKeystore.java
 java -cp ".cache/tools/morphe-cli.jar:.secrets" ConvertKeystore \
-  .secrets/mistu-release-source.keystore \
-  .secrets/mistu-release.bks
+  .secrets/release-source.keystore \
+  .secrets/release.bks \
+  .secrets/resolved-alias.txt
 
-echo "KEYSTORE_FILE=.secrets/mistu-release.bks" >> "$GITHUB_ENV"
+RESOLVED_ALIAS="$(cat .secrets/resolved-alias.txt)"
+echo "KEYSTORE_FILE=.secrets/release.bks" >> "$GITHUB_ENV"
+echo "RESOLVED_KEYSTORE_ALIAS=$RESOLVED_ALIAS" >> "$GITHUB_ENV"
+echo "Restored signing keystore (.secrets/release.bks) using alias '$RESOLVED_ALIAS'."

@@ -1,10 +1,10 @@
-name: Morphe APK & Root Module Builder
+name: Morphe APK Builder (YouTube, YouTube Music, Reddit)
 
 on:
   workflow_dispatch:
     inputs:
       targets:
-        description: "Comma-separated targets: youtube,youtube-music,reddit. YouTube targets expand according to YouTube ABIs."
+        description: "Comma-separated targets: youtube,youtube-music,reddit"
         required: true
         default: "youtube,youtube-music,reddit"
       youtube_abis:
@@ -47,7 +47,7 @@ on:
         type: boolean
         default: true
       include_patches:
-        description: "Comma-separated disabled patches to enable for this run (e.g. 'Override certificate pinning, Change package name'). Leave blank to use default patch selection."
+        description: "Comma-separated disabled patches to enable for this run. Leave blank for defaults."
         required: false
         default: ""
       build_apks:
@@ -59,9 +59,9 @@ on:
         description: "Build root Magisk/KernelSU modules"
         required: true
         type: boolean
-        default: true
+        default: false
       create_release:
-        description: "Create a GitHub Release and attach assets"
+        description: "Create/update a GitHub Release and attach assets"
         required: true
         type: boolean
         default: true
@@ -71,10 +71,10 @@ on:
         type: boolean
         default: true
       release_tag:
-        description: "Custom GitHub Release tag (optional; if empty, generates timestamp tag)"
+        description: "GitHub Release tag (use 'auto-release' for combined release, or leave empty for timestamp tag)"
         required: false
         type: string
-        default: ""
+        default: "auto-release"
 
   workflow_call:
     inputs:
@@ -110,7 +110,7 @@ on:
         default: true
       build_root_modules:
         type: boolean
-        default: true
+        default: false
       create_release:
         type: boolean
         default: true
@@ -119,11 +119,11 @@ on:
         default: true
       release_tag:
         type: string
-        default: ""
+        default: "auto-release"
 
 jobs:
   build:
-    name: Morphe APK & Root Module Builder
+    name: Morphe APK Builder
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -161,112 +161,18 @@ jobs:
 
       - name: Restore optional signing keystore
         env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD }}
           APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
           APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
-          APK_KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS || 'mistu' }}
+          APK_KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS }}
           APK_KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
-        run: |
-          if [ -n "$APK_KEYSTORE_B64" ]; then
-            if [ -z "$APK_KEYSTORE_PASSWORD" ] || [ -z "$APK_KEYSTORE_ENTRY_PASSWORD" ]; then
-              echo "::error::APK_KEYSTORE_B64 is set, but APK_KEYSTORE_PASSWORD or APK_KEYSTORE_ENTRY_PASSWORD is missing."
-              exit 1
-            fi
-            mkdir -p .secrets
-            printf '%s' "$APK_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > .secrets/mistu-release-source.jks
-
-            cat > .secrets/ConvertKeystore.java <<'JAVA'
-            import java.io.InputStream;
-            import java.io.OutputStream;
-            import java.nio.file.Files;
-            import java.nio.file.Path;
-            import java.security.Key;
-            import java.security.KeyStore;
-            import java.security.Provider;
-            import java.security.Security;
-            import java.security.cert.Certificate;
-            import org.bouncycastle.jce.provider.BouncyCastleProvider;
-
-            public final class ConvertKeystore {
-              private record LoadedStore(KeyStore store, String type) {}
-
-              public static void main(String[] args) throws Exception {
-                Path input = Path.of(args[0]);
-                Path output = Path.of(args[1]);
-                char[] storePassword = requiredEnv("APK_KEYSTORE_PASSWORD").toCharArray();
-                char[] entryPassword = envOr("APK_KEYSTORE_ENTRY_PASSWORD", requiredEnv("APK_KEYSTORE_PASSWORD")).toCharArray();
-                String alias = envOr("APK_KEYSTORE_ALIAS", "mistu");
-
-                Provider bc = new BouncyCastleProvider();
-                if (Security.getProvider(bc.getName()) == null) Security.addProvider(bc);
-
-                LoadedStore loaded = loadStore(input, storePassword);
-                Key key = loaded.store().getKey(alias, entryPassword);
-                if (key == null) {
-                  throw new IllegalStateException("Signing key alias not found in " + loaded.type() + " keystore: " + alias);
-                }
-
-                Certificate[] chain = loaded.store().getCertificateChain(alias);
-                if (chain == null) {
-                  Certificate certificate = loaded.store().getCertificate(alias);
-                  if (certificate == null) {
-                    throw new IllegalStateException("No certificate found for signing key alias: " + alias);
-                  }
-                  chain = new Certificate[] { certificate };
-                }
-
-                KeyStore bks = KeyStore.getInstance("BKS", "BC");
-                bks.load(null, storePassword);
-                bks.setKeyEntry(alias, key, entryPassword, chain);
-
-                try (OutputStream stream = Files.newOutputStream(output)) {
-                  bks.store(stream, storePassword);
-                }
-              }
-
-              private static LoadedStore loadStore(Path path, char[] password) throws Exception {
-                Exception last = null;
-                for (String type : new String[] { "JKS", "PKCS12", "BKS" }) {
-                  try {
-                    KeyStore store = "BKS".equals(type)
-                      ? KeyStore.getInstance(type, "BC")
-                      : KeyStore.getInstance(type);
-                    try (InputStream stream = Files.newInputStream(path)) {
-                      store.load(stream, password);
-                    }
-                    return new LoadedStore(store, type);
-                  } catch (Exception error) {
-                    last = error;
-                  }
-                }
-
-                throw new IllegalStateException("Could not load signing keystore as JKS, PKCS12, or BKS.", last);
-              }
-
-              private static String requiredEnv(String name) {
-                String value = System.getenv(name);
-                if (value == null || value.isEmpty()) {
-                  throw new IllegalStateException(name + " is required");
-                }
-                return value;
-              }
-
-              private static String envOr(String name, String fallback) {
-                String value = System.getenv(name);
-                return value == null || value.isEmpty() ? fallback : value;
-              }
-            }
-          JAVA
-
-            javac -cp .cache/tools/morphe-cli.jar .secrets/ConvertKeystore.java
-            java -cp ".cache/tools/morphe-cli.jar:.secrets" ConvertKeystore \
-              .secrets/mistu-release-source.jks \
-              .secrets/mistu-release.jks
-            echo "KEYSTORE_FILE=.secrets/mistu-release.jks" >> "$GITHUB_ENV"
-          fi
+        run: bash .github/scripts/restore-morphe-keystore.sh
 
       - name: List available patches
         run: node .github/scripts/list-patches.mjs >> "$GITHUB_STEP_SUMMARY"
-
 
       - name: Configure Morphe patch flags
         env:
@@ -297,10 +203,10 @@ jobs:
           YOUTUBE_APK_URL: ${{ secrets.YOUTUBE_APK_URL }}
           YOUTUBE_MUSIC_APK_URL: ${{ secrets.YOUTUBE_MUSIC_APK_URL }}
           REDDIT_APK_URL: ${{ secrets.REDDIT_APK_URL }}
-          KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS || 'mistu' }}
-          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
-          SIGNER_NAME: Mistu
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorTomation' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/morphe.mjs build
 
@@ -320,17 +226,17 @@ jobs:
           REDDIT_APK_URL: ${{ secrets.REDDIT_APK_URL }}
           YOUTUBE_OUT: output/root/youtube-root.apk
           YOUTUBE_RESULT: output/root/youtube-result.json
-          YOUTUBE_OPTIONS: config/root/youtube-options.json
+          YOUTUBE_OPTIONS: config/morphe/root/youtube-options.json
           YOUTUBE_MUSIC_OUT: output/root/youtube-music-root.apk
           YOUTUBE_MUSIC_RESULT: output/root/youtube-music-result.json
-          YOUTUBE_MUSIC_OPTIONS: config/root/youtube-music-options.json
+          YOUTUBE_MUSIC_OPTIONS: config/morphe/root/youtube-music-options.json
           REDDIT_OUT: output/root/reddit-root.apk
           REDDIT_RESULT: output/root/reddit-result.json
-          REDDIT_OPTIONS: config/root/reddit-options.json
-          KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
-          KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS || 'mistu' }}
-          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
-          SIGNER_NAME: Mistu
+          REDDIT_OPTIONS: config/morphe/root/reddit-options.json
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorTomation' }}
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/morphe.mjs build
 
@@ -353,7 +259,7 @@ jobs:
         run: node scripts/morphe.mjs release-check
 
       - name: Prepare release metadata
-        if: ${{ inputs.create_release }}
+        if: ${{ inputs.create_release || inputs.upload_artifact }}
         env:
           BUILD_TARGETS: ${{ inputs.targets }}
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
@@ -362,12 +268,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PATCHES_VERSION: ${{ inputs.patches_version }}
           MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
-          YOUTUBE_OUT: output/root/youtube-root.apk
-          YOUTUBE_RESULT: output/root/youtube-result.json
-          YOUTUBE_MUSIC_OUT: output/root/youtube-music-root.apk
-          YOUTUBE_MUSIC_RESULT: output/root/youtube-music-result.json
-          REDDIT_OUT: output/root/reddit-root.apk
-          REDDIT_RESULT: output/root/reddit-result.json
         run: |
           release_date="$(date -u +'%Y-%m-%d')"
           release_stamp="$(date -u +'%Y%m%d-%H%M%S')"
@@ -407,8 +307,16 @@ jobs:
               fi
               ;;
           esac
+
+          if [ "$tag" = "auto-release" ]; then
+            release_name="MorTomation Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_prerelease_flag=""
+          else
+            release_name="${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"
+          fi
+
           echo "RELEASE_TAG=${tag}" >> "$GITHUB_ENV"
-          echo "RELEASE_NAME=${name_prefix} ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=${release_name}" >> "$GITHUB_ENV"
           echo "RELEASE_PRERELEASE_FLAG=${release_prerelease_flag}" >> "$GITHUB_ENV"
 
           node -e '
@@ -460,7 +368,6 @@ jobs:
               });
             }
 
-            // Pre-load all root result JSONs keyed by app id for patch count lookup
             const rootResults = {};
             if (fs.existsSync("output/root")) {
               fs.readdirSync("output/root").forEach(file => {
@@ -489,7 +396,6 @@ jobs:
               } catch {}
             }
 
-            // Report failed root builds not captured in root-modules.json
             const reportedIds = new Set(
               (() => {
                 try {
@@ -554,7 +460,8 @@ jobs:
               const incoming = fs.readFileSync("release-notes.md", "utf8");
               const releaseTag = process.env.RELEASE_TAG || "";
               const isDedicated = releaseTag.endsWith("-release") && releaseTag !== "auto-release";
-              const isStandalone = isDedicated || (!existing.includes("Piko Build Summary") && !existing.includes("Anddea Patched Release") && !existing.includes("De-Vanced Patched Release"));
+              const isCombinedTag = releaseTag === "auto-release";
+              const isStandalone = isDedicated || (!isCombinedTag && !existing.includes("De-Vanced Patched Release"));
               let combined = "";
               if (isStandalone) {
                 combined = incoming.trim();
@@ -637,6 +544,7 @@ jobs:
           path: |
             output/*.apk
             output/*-result.json
+            release-notes.md
           if-no-files-found: error
           retention-days: 1
 

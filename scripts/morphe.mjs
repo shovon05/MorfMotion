@@ -1531,7 +1531,8 @@ function createDefaultOptionsFile(app, tools, { force = false } = {}) {
   if (existsSync(app.options)) {
     try {
       const data = JSON.parse(readFileSync(app.options, "utf8"));
-      existingSettings = data[0]?.patches || {};
+      const bundles = Array.isArray(data) ? data : [data];
+      existingSettings = Object.assign({}, ...bundles.map((b) => b?.patches || {}));
     } catch {}
   }
 
@@ -3267,7 +3268,7 @@ async function inspectApkpureDownload(app, url) {
 }
 
 function appendSigningArgs(args) {
-  const keystoreFile = env("KEYSTORE_FILE");
+  const keystoreFile = env("KEYSTORE_FILE") || env("KEYSTORE_PATH");
   if (keystoreFile) args.push("--keystore", resolveMaybeRoot(keystoreFile));
 
   const keystorePassword = env("KEYSTORE_PASSWORD");

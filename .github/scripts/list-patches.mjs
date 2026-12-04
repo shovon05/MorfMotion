@@ -38,9 +38,9 @@ const candidates = findOptionsFiles('config');
 for (const p of candidates) {
   if (!existsSync(p)) continue;
   try {
-    const bundles = JSON.parse(readFileSync(p, 'utf8'));
-    const bundle = Array.isArray(bundles) ? bundles[0] : bundles;
-    const patches = bundle?.patches;
+    const raw = JSON.parse(readFileSync(p, 'utf8'));
+    const bundles = Array.isArray(raw) ? raw : [raw];
+    const patches = Object.assign({}, ...bundles.map((b) => b?.patches || {}));
     if (!patches || typeof patches !== 'object') continue;
     for (const [name, val] of Object.entries(patches)) {
       if (typeof val?.enabled === 'boolean') {
