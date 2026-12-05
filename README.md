@@ -101,6 +101,10 @@ Requires **Node.js ≥ 20**, **Java 21**, and **Python 3** (`pip install -r requ
 │   ├── patch-versions.json             # Tracked stable patch, APK & MicroG-RE versions
 │   ├── morphe/                         # Patch options (YouTube, YouTube Music, Reddit)
 │   └── devanced/                       # Patch options (Google Photos)
+├── presets/                            # Personal in-app settings export presets (.txt)
+│   ├── Music.txt
+│   ├── Reddit.txt
+│   └── YouTube.txt
 ├── scripts/
 │   ├── morphe.mjs                      # Core downloader, patcher & ABI stripper
 │   ├── devanced-builder.mjs            # De-Vanced wrapper around morphe.mjs
@@ -117,6 +121,12 @@ Requires **Node.js ≥ 20**, **Java 21**, and **Python 3** (`pip install -r requ
 ---
 
 ## Customizing & Extending
+
+### Personal In-App Presets
+Ready-to-import in-app settings presets are kept in [`presets/`](presets/):
+- [`presets/YouTube.txt`](presets/YouTube.txt)
+- [`presets/Music.txt`](presets/Music.txt)
+- [`presets/Reddit.txt`](presets/Reddit.txt)
 
 ### Customizing Patches
 Toggle `"enabled": true` / `false` inside:
