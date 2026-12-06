@@ -130,6 +130,13 @@ for (const file of optionsFiles) {
       }
     }
     assert.ok(patchCount > 0, 'Contains 0 patch entries');
+    if (label === 'config/morphe/reddit-options.json') {
+      assert.equal(bundles.length, 1, 'Reddit options should contain a single consolidated bundle entry');
+      const installer = bundles[0].patches['Change installer source'];
+      assert.equal(installer?.enabled, true, 'Reddit "Change installer source" must be enabled for login attestation compatibility');
+      assert.equal(installer?.options?.packageInstallerName, 'com.android.vending', 'Reddit packageInstallerName must spoof Google Play Store');
+      assert.equal(bundles[0].patches['Spoof signature']?.enabled, true, 'Reddit "Spoof signature" must be enabled');
+    }
     pass(`json:${label}`, `${patchCount} patches`);
   } catch (err) {
     fail(`json:${label}`, err.message);
@@ -293,6 +300,32 @@ try {
     },
   });
   assert.match(devancedReleaseCheck.stderr, /missing result JSON/i, `devanced release-check failed unexpectedly: ${devancedReleaseCheck.stderr}`);
+
+  const redditFix = await import(pathToFileURL(join(root, 'scripts/reddit-dex-fix.mjs')).href);
+  const legacyRedditOpts = [
+    { meta: { source: 'legacy' }, patches: { 'Change installer source': { enabled: false } } },
+    {
+      meta: { source: 'patches.mpp' },
+      patches: {
+        'Change installer source': { enabled: false, options: { packageInstallerName: 'com.other' } },
+        'Spoof signature': { enabled: false },
+      },
+    },
+  ];
+  const fixed = redditFix.ensureRedditLoginOptionsData(legacyRedditOpts);
+  assert.equal(fixed.changed, true);
+  assert.equal(fixed.data.length, 1);
+  assert.equal(fixed.data[0].patches['Change installer source'].enabled, true);
+  assert.equal(fixed.data[0].patches['Change installer source'].options.packageInstallerName, 'com.android.vending');
+  assert.equal(fixed.data[0].patches['Spoof signature'].enabled, true);
+
+  const alreadyClean = redditFix.ensureRedditLoginOptionsData(fixed.data);
+  assert.equal(alreadyClean.changed, false);
+
+  const javaSrc = redditFix.redditDexFixJavaSource();
+  assert.ok(javaSrc.includes('isUnpatchedPlayIntegrityStoreCheck'));
+  assert.ok(javaSrc.includes('ApkUtils.INSTANCE.signApk'));
+  assert.ok(javaSrc.includes('ApkVerifier'));
 
   pass('unit:release-and-patch-helpers');
 } catch (err) {

@@ -2,92 +2,6 @@
     {
         "meta": {
             "created_at": "2026-06-23T20:14:18.557516300Z",
-            "updated_at": "2026-08-16T22:32:51.277Z",
-            "source": "MorpheApp/morphe-patches 1.39.1"
-        },
-        "patches": {
-            "Change installer source": {
-                "enabled": false,
-                "options": {
-                    "packageInstallerName": "com.android.vending"
-                }
-            },
-            "Clone app": {
-                "enabled": false,
-                "options": {
-                    "packageName": "Default",
-                    "updatePermissions": false,
-                    "updateProviders": false
-                }
-            },
-            "Custom branding name for Reddit": {
-                "enabled": false,
-                "options": {
-                    "appName": "Reddit Morphe"
-                }
-            },
-            "Custom font": {
-                "enabled": true
-            },
-            "Disable Play Store updates": {
-                "enabled": false
-            },
-            "Disable modern home": {
-                "enabled": true
-            },
-            "Disable screenshot popup": {
-                "enabled": true
-            },
-            "Force system font": {
-                "enabled": true
-            },
-            "Hide Ask button": {
-                "enabled": true
-            },
-            "Hide Reddit search": {
-                "enabled": false
-            },
-            "Hide Trending shelves": {
-                "enabled": true
-            },
-            "Hide ads": {
-                "enabled": true
-            },
-            "Hide communities shelf": {
-                "enabled": true
-            },
-            "Hide navigation buttons": {
-                "enabled": true
-            },
-            "Hide sidebar components": {
-                "enabled": true
-            },
-            "Open links directly": {
-                "enabled": true
-            },
-            "Open links externally": {
-                "enabled": true
-            },
-            "Override certificate pinning": {
-                "enabled": false
-            },
-            "Remove subreddit dialog": {
-                "enabled": true
-            },
-            "Sanitize sharing links": {
-                "enabled": true
-            },
-            "Show view count": {
-                "enabled": true
-            },
-            "Spoof signature": {
-                "enabled": true
-            }
-        }
-    },
-    {
-        "meta": {
-            "created_at": "2026-06-23T20:14:18.557516300Z",
             "updated_at": "2026-12-04T19:02:15.483684770Z",
             "source": "patches.mpp",
             "sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412"
@@ -102,7 +16,7 @@
                 }
             },
             "Change installer source": {
-                "enabled": false,
+                "enabled": true,
                 "options": {
                     "packageInstallerName": "com.android.vending"
                 }

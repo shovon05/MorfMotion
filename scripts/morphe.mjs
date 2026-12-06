@@ -6,6 +6,7 @@ import { basename, dirname, extname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
+import { applyRedditLoginDexFix, ensureRedditLoginOptionsFile, javacCommand } from "./reddit-dex-fix.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawArgs = process.argv.slice(2);
@@ -469,7 +470,9 @@ async function buildApp(app, tools) {
     temporaryFilesPath,
   ];
 
-  appendSigningArgs(args);
+  const isReddit = app.id === "reddit";
+  const isUnsigned = truthy(env("UNSIGNED")) || patchArgs.includes("--unsigned");
+  appendSigningArgs(args, { forceUnsigned: isReddit });
   const stripLibs = stripLibsForApp(app);
   if (stripLibs) {
     args.push("--striplibs", stripLibs);
@@ -485,6 +488,23 @@ async function buildApp(app, tools) {
 
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
+
+  if (isReddit && usableFile(app.output)) {
+    const keystoreFile = env("KEYSTORE_FILE") || env("KEYSTORE_PATH");
+    applyRedditLoginDexFix({
+      apkPath: app.output,
+      cliJarPath: tools.cli,
+      javaBin: javaCommand(),
+      javacBin: javacCommand(javaCommand()),
+      keystoreFile: keystoreFile ? resolveMaybeRoot(keystoreFile) : "",
+      keystorePassword: env("KEYSTORE_PASSWORD") || "",
+      keystoreAlias: env("KEYSTORE_ALIAS") || "",
+      keystoreEntryPassword: env("KEYSTORE_ENTRY_PASSWORD") || "",
+      signerName: env("SIGNER_NAME") || "MorfMotion",
+      unsigned: isUnsigned,
+    });
+  }
+
   await renameVersionedBuildOutput(app);
 }
 
@@ -1167,10 +1187,12 @@ function patchArgsFor(app) {
 async function ensurePatchOptions(app, tools = null) {
   const activeTools = tools || await ensureTools(flag("refresh-tools"));
 
-  if (packageNameOptionsDisabled) {
-    return;
+  if (!packageNameOptionsDisabled) {
+    await ensurePackageNameOptions(app, activeTools);
   }
-  await ensurePackageNameOptions(app, activeTools);
+  if (app.id === "reddit" && ensureRedditLoginOptionsFile(app.options)) {
+    console.log(`${app.label}: enforced Reddit login-compatibility options in ${relative(app.options)}`);
+  }
 }
 
 async function ensurePackageNameOptions(app, tools = null) {
@@ -2305,7 +2327,12 @@ async function inspectApkpureDownload(app, url) {
   };
 }
 
-function appendSigningArgs(args) {
+function appendSigningArgs(args, { forceUnsigned = false } = {}) {
+  if (forceUnsigned || truthy(env("UNSIGNED"))) {
+    args.push("--unsigned");
+    return;
+  }
+
   const keystoreFile = env("KEYSTORE_FILE") || env("KEYSTORE_PATH");
   if (keystoreFile) args.push("--keystore", resolveMaybeRoot(keystoreFile));
 
@@ -2320,8 +2347,6 @@ function appendSigningArgs(args) {
 
   const signer = env("SIGNER_NAME");
   if (signer) args.push("--signer", signer);
-
-  if (truthy(env("UNSIGNED"))) args.push("--unsigned");
 }
 
 export function javaCommand() {
