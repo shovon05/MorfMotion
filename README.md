@@ -50,6 +50,16 @@ The currently configured **`arm64-v8a`** pipeline builds **non-root patched APKs
 > [!TIP]
 > **First-Time Setup:** Install the official `microg-*-icon-arm64-v8a.apk` from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) before signing in to **YouTube**, **YouTube Music**, **Google Photos**, or **Truecaller**.
 
+### Planned / Future Targets (Deferred)
+
+Candidate apps researched for future integration (not yet wired into active builders or CI workflows — will be formally added only when explicitly requested):
+
+| App | Package Name | Upstream APK Source | Candidate Stable Morphe Patch Repo | Observed Latest Stable | Non-Root Caveats & Integration Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Messenger** | `com.facebook.orca` | **APKMirror** (`facebook-2/messenger`, `arm64-v8a`) | [SysAdminDoc/HushMessenger](https://github.com/SysAdminDoc/HushMessenger) | `v0.32.0` (145 patches; APK `588.1.0.66.98`) | Meta apps share permissions (`INSTALL_FAILED_DUPLICATE_PERMISSION`) when installed alongside stock Meta apps under a different signature; non-root install requires removing conflicting Meta signatures or using HushMessenger's clone package (`com.facebook.orca.hush`). |
+| **WhatsApp** | `com.whatsapp` | **APKMirror** (`whatsapp-inc/whatsapp`, `arm64-v8a`) | [mich111discord/MightyMichs-Patches](https://github.com/mich111discord/MightyMichs-Patches) *(already integrated for InShot)* | `v1.19.0` (13 WhatsApp patches; APK `2.26.47.82`) | Includes `MicroG compatibility`, `Keep deleted messages`, `Read receipts`, `View once media`, `Remove Meta AI`, and `Enable local backup`. **High non-root caveat:** WhatsApp enforces strict signature/Play Integrity checks during primary phone registration and cloud Drive backup; better suited as a linked companion device with local backups than primary account verification. |
+| **Discord** | `com.discord` | **APKMirror** (`discord-inc/discord-chat-for-gamers`, `arm64-v8a`) | [VenusIsJaded/Venus-Patches](https://github.com/VenusIsJaded/Venus-Patches) *(alt: [jrddupont/discord-patches](https://github.com/jrddupont/discord-patches))* | `v1.21.1` (79 patches; APK `351.11 - Stable`) | Requires normalizing version tags like `"351.11 - Stable"` in the APK downloader and pinning/disabling Discord OTA JS bundle updates so patches persist cleanly; supports optional `com.discord.venus` clone/theming patches. |
+
 ---
 
 ## How It Works
