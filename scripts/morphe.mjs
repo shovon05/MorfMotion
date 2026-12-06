@@ -847,10 +847,6 @@ async function printVersions() {
   }
 }
 
-async function desiredApkVersion(app, patchesList = null) {
-  return (await desiredApkVersions(app, patchesList))[0] || "";
-}
-
 async function desiredApkVersions(app, patchesList = null) {
   if (app.requestedVersion) return [app.requestedVersion];
 
@@ -2622,13 +2618,9 @@ Environment:
   YOUTUBE_APK_VERSION        Explicit YouTube APK versionName override.
   YOUTUBE_ARM64_V8A_APK_VERSION
                              Explicit YouTube arm64-v8a APK versionName override.
-  YOUTUBE_ARM_V7A_APK_VERSION
-                             Explicit YouTube arm-v7a APK versionName override.
   YOUTUBE_MUSIC_APK_VERSION  Explicit YouTube Music APK versionName override.
   YOUTUBE_MUSIC_ARM64_V8A_APK_VERSION
                              Explicit YouTube Music arm64-v8a APK versionName override.
-  YOUTUBE_MUSIC_ARM_V7A_APK_VERSION
-                             Explicit YouTube Music arm-v7a APK versionName override.
   REDDIT_APK_VERSION         Explicit Reddit APK versionName override.
   APKMIRROR_ARCH             Optional APKMirror architecture override. Comma-separated values
                              are combined when APKMIRROR_TYPE is bundle.
@@ -2636,19 +2628,13 @@ Environment:
   APKMIRROR_TYPE             Optional APKMirror type override: apk or bundle.
   <TARGET>_UPTODOWN_SLUG     Optional Uptodown subdomain slug override.
   <TARGET>_DIVXLAND_SLUG     Optional DivxLand subdomain slug override.
-  YOUTUBE_APKMIRROR_ARCH     YouTube APKMirror architecture override for both ABI artifacts.
-                             Defaults to arm64-v8a and armeabi-v7a as separate builds.
+  YOUTUBE_APKMIRROR_ARCH     YouTube APKMirror architecture override (defaults to arm64-v8a).
   YOUTUBE_ARM64_V8A_APKMIRROR_ARCH
                              YouTube arm64-v8a APKMirror architecture override.
-  YOUTUBE_ARM_V7A_APKMIRROR_ARCH
-                             YouTube arm-v7a APKMirror architecture override.
   YOUTUBE_MUSIC_APKMIRROR_ARCH
-                              YouTube Music APKMirror architecture override for both ABI artifacts.
-                              Defaults to arm64-v8a and armeabi-v7a as separate builds.
+                              YouTube Music APKMirror architecture override (defaults to arm64-v8a).
   YOUTUBE_MUSIC_ARM64_V8A_APKMIRROR_ARCH
                               YouTube Music arm64-v8a APKMirror architecture override.
-  YOUTUBE_MUSIC_ARM_V7A_APKMIRROR_ARCH
-                              YouTube Music arm-v7a APKMirror architecture override.
   REDDIT_APKMIRROR_TYPE      Reddit APKMirror file type. Defaults to bundle.
   REDDIT_APKMIRROR_ARCH      Reddit APKMirror architecture. Defaults to universal.
   REDDIT_APKMIRROR_DPI       Reddit APKMirror DPI. Defaults to 120-640dpi.
@@ -2927,9 +2913,6 @@ function optionValues(name) {
   return values.flatMap(splitTargets);
 }
 
-function optionValue(name) {
-  return optionValues(name)[0] ?? "";
-}
 
 function flag(name) {
   return commandArgs.includes(`--${name}`);

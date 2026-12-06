@@ -97,6 +97,7 @@ if (!pythonBin) {
 try {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   assert.ok(pkg.scripts?.build && pkg.scripts?.check && pkg.scripts?.status, 'Missing expected npm scripts');
+  assert.ok(!Object.hasOwn(pkg.scripts || {}, 'root-modules'), 'Removed dead "root-modules" script must not exist');
   pass('json:package.json');
 } catch (err) {
   fail('json:package.json', err.message);
@@ -189,6 +190,17 @@ for (const file of workflowFiles) {
     assert.ok(!/ROOT_BUILD|build_root_modules|root-modules/i.test(content), 'Contains unwanted root-module workflow steps');
     assert.ok(!/MORPHE_INCLUDE_EXPERIMENTAL_TARGETS|include_experimental_targets/i.test(content), 'Contains experimental APK target overrides');
 
+    if (label === '.github/workflows/sync-and-build.yml') {
+      assert.ok(
+        content.includes("cron: '50 17 15,28,29,30,31 * *'"),
+        'sync-and-build.yml must schedule cron on candidate days 15,28,29,30,31 at 17:50 UTC (23:50 BST)',
+      );
+      assert.ok(
+        content.includes('.github/scripts/schedule-guard.mjs'),
+        'sync-and-build.yml must validate 15th & last-day-of-month schedule via .github/scripts/schedule-guard.mjs',
+      );
+    }
+
     // Verify all local scripts/ or .github/scripts/ invocations exist on disk
     const refs = content.match(/(?:\.github\/scripts|scripts)\/[A-Za-z0-9._-]+\.(?:mjs|py|sh)/g) || [];
     for (const ref of [...new Set(refs)]) {
@@ -230,6 +242,7 @@ const forbiddenPatterns = [
   { name: 'mistu branding', regex: /\bmistu(?:_|-|01)?\b/i },
   { name: 'legacy Morph APK name', regex: /Morph patched APKs/i },
   { name: 'renamed workflow filename', regex: /daily-sync-and-build\.yml/i },
+  { name: 'dead root-modules command', regex: /\broot-modules\b/i },
 ];
 
 for (const file of guardFiles) {
@@ -244,8 +257,24 @@ for (const file of guardFiles) {
 }
 pass('hygiene:stale-references');
 
-// 7. Release publisher & CLI parser unit tests
+// 7. Release publisher, schedule guard & CLI parser unit tests
 try {
+  const scheduleMod = await import(pathToFileURL(join(root, '.github/scripts/schedule-guard.mjs')).href);
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-15T17:50:00Z').due, true, '15th at 23:50 BST should be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-15T18:25:00Z').due, true, 'Delayed 15th run (00:25 BST next day) should stay due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-15T18:25:00Z').evaluatedDate, '2026-12-15');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-01T17:50:00Z').due, false, '1st of month should not be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-16T17:50:00Z').due, false, '16th of month should not be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2027-02-28T17:50:00Z').due, true, 'Non-leap Feb 28 should be due as last day of month');
+  assert.equal(scheduleMod.isScheduledBuildDay('2028-02-28T17:50:00Z').due, false, 'Leap Feb 28 should NOT be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2028-02-29T17:50:00Z').due, true, 'Leap Feb 29 should be due as last day of month');
+  assert.equal(scheduleMod.isScheduledBuildDay('2027-04-29T17:50:00Z').due, false, 'April 29 should not be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2027-04-30T17:50:00Z').due, true, 'April 30 should be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-30T17:50:00Z').due, false, 'Dec 30 should not be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-31T17:50:00Z').due, true, 'Dec 31 should be due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-31T18:15:00Z').due, true, 'Delayed Dec 31 run (00:15 BST Jan 1) should stay due');
+  assert.equal(scheduleMod.isScheduledBuildDay('2026-12-31T18:15:00Z').evaluatedDate, '2026-12-31');
+
   const pub = await import(pathToFileURL(join(root, '.github/scripts/publish-release.mjs')).href);
 
   const merged = pub.mergeSection(

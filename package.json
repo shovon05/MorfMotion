@@ -14,7 +14,6 @@
     "mightymich": "node scripts/mightymich-builder.mjs build",
     "options": "node scripts/morphe.mjs options",
     "photos": "node scripts/devanced-builder.mjs build",
-    "root-modules": "node scripts/morphe.mjs root-modules",
     "status": "node scripts/status.mjs",
     "test": "node scripts/check.mjs",
     "tools": "node scripts/morphe.mjs tools",
