@@ -104,7 +104,7 @@ try {
 
 try {
   const versions = JSON.parse(readFileSync(join(root, 'config/patch-versions.json'), 'utf8'));
-  for (const key of ['morphe', 'devanced', 'microg_re']) {
+  for (const key of ['morphe', 'devanced', 'heval', 'mightymich', 'microg_re']) {
     assert.equal(typeof versions[key], 'string', `Missing string key "${key}"`);
     assert.ok(versions[key].length > 0, `Empty value for "${key}"`);
   }
@@ -136,6 +136,15 @@ for (const file of optionsFiles) {
       assert.equal(installer?.enabled, true, 'Reddit "Change installer source" must be enabled for login attestation compatibility');
       assert.equal(installer?.options?.packageInstallerName, 'com.android.vending', 'Reddit packageInstallerName must spoof Google Play Store');
       assert.equal(bundles[0].patches['Spoof signature']?.enabled, true, 'Reddit "Spoof signature" must be enabled');
+    } else if (label === 'config/heval/truecaller-options.json') {
+      assert.equal(bundles.length, 1, 'Truecaller options should contain a single consolidated bundle entry');
+      assert.equal(bundles[0].patches['GmsCore support']?.enabled, true, 'Truecaller "GmsCore support" must be enabled for non-root builds');
+      assert.equal(bundles[0].patches['Spoof signature']?.enabled, true, 'Truecaller "Spoof signature" must be enabled');
+      assert.equal(bundles[0].patches['Enable Premium']?.enabled, true, 'Truecaller "Enable Premium" should be enabled');
+    } else if (label === 'config/mightymich/inshot-options.json') {
+      assert.equal(bundles.length, 1, 'InShot options should contain a single consolidated bundle entry');
+      assert.equal(bundles[0].patches['Fix video engine on re-sign']?.enabled, true, 'InShot "Fix video engine on re-sign" must be enabled');
+      assert.equal(bundles[0].patches['Unlock Premium']?.enabled, true, 'InShot "Unlock Premium" should be enabled');
     }
     pass(`json:${label}`, `${patchCount} patches`);
   } catch (err) {
@@ -237,20 +246,49 @@ try {
   const appended = pub.mergeSection('## Morphe Build Summary\nmorphe', 'MicroG-RE Companion APK', '## MicroG-RE Companion APK\nmicrog');
   assert.ok(appended.includes('morphe') && appended.includes('microg'), 'Should append new section cleanly');
 
+  const mergedHeval = pub.mergeSection(
+    '## Morphe Build Summary\nkeep morphe\n\n---\n\n## Heval Truecaller Patched Release\nold truecaller',
+    'Heval Truecaller Patched Release',
+    '## Heval Truecaller Patched Release\nnew truecaller',
+  );
+  assert.ok(mergedHeval.includes('new truecaller') && mergedHeval.includes('keep morphe') && !mergedHeval.includes('old truecaller'));
+
+  const existingReleaseAssets = [
+    'youtube-arm64-v8a-21.35.448-patched.apk',
+    'youtube-music-arm64-v8a-9.35.54-patched.apk',
+    'reddit-2026.40.0-patched.apk',
+    'google-photos-7.92.0.977185651-patched.apk',
+    'truecaller-26.45.6-patched.apk',
+    'inshot-2.214.1539-patched.apk',
+    'microg-7.4.0-icon-arm64-v8a.apk',
+  ];
+
   const staleForYoutubeOnly = pub.selectAssetsToDelete({
-    existingAssets: [
-      'youtube-20.14.43-patched.apk',
-      'youtube-music-9.01.50-patched.apk',
-      'reddit-2026.10.0-patched.apk',
-      'google-photos-7.92.0-patched.apk',
-      'microg-7.4.0-icon-arm64-v8a.apk',
-    ],
+    existingAssets: existingReleaseAssets,
     isStandalone: false,
     targetsRaw: 'youtube',
     files: ['output/youtube-20.15.10-patched.apk'],
     assetPattern: '',
   });
-  assert.deepEqual(staleForYoutubeOnly, ['youtube-20.14.43-patched.apk']);
+  assert.deepEqual(staleForYoutubeOnly, ['youtube-arm64-v8a-21.35.448-patched.apk']);
+
+  const staleForTruecallerOnly = pub.selectAssetsToDelete({
+    existingAssets: existingReleaseAssets,
+    isStandalone: false,
+    targetsRaw: 'truecaller',
+    files: ['output/truecaller-26.46.7-patched.apk'],
+    assetPattern: '',
+  });
+  assert.deepEqual(staleForTruecallerOnly, ['truecaller-26.45.6-patched.apk']);
+
+  const staleForInshotOnly = pub.selectAssetsToDelete({
+    existingAssets: existingReleaseAssets,
+    isStandalone: false,
+    targetsRaw: 'inshot',
+    files: ['output/inshot-2.243.1555-patched.apk'],
+    assetPattern: '',
+  });
+  assert.deepEqual(staleForInshotOnly, ['inshot-2.214.1539-patched.apk']);
 
   const staleForMicrog = pub.selectAssetsToDelete({
     existingAssets: ['youtube-20.14.43-patched.apk', 'microg-7.3.0-icon-arm64-v8a.apk'],
@@ -300,6 +338,30 @@ try {
     },
   });
   assert.match(devancedReleaseCheck.stderr, /missing result JSON/i, `devanced release-check failed unexpectedly: ${devancedReleaseCheck.stderr}`);
+
+  const hevalReleaseCheck = spawnSync(process.execPath, [join(root, 'scripts/heval-builder.mjs'), 'release-check'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      BUILD_TARGETS: 'truecaller',
+      TRUECALLER_RESULT: 'output/__nonexistent-truecaller-result.json',
+      TRUECALLER_OUT: 'output/__nonexistent-truecaller.apk',
+    },
+  });
+  assert.match(hevalReleaseCheck.stderr, /missing result JSON/i, `heval release-check failed unexpectedly: ${hevalReleaseCheck.stderr}`);
+
+  const mightymichReleaseCheck = spawnSync(process.execPath, [join(root, 'scripts/mightymich-builder.mjs'), 'release-check'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      BUILD_TARGETS: 'inshot',
+      INSHOT_RESULT: 'output/__nonexistent-inshot-result.json',
+      INSHOT_OUT: 'output/__nonexistent-inshot.apk',
+    },
+  });
+  assert.match(mightymichReleaseCheck.stderr, /missing result JSON/i, `mightymich release-check failed unexpectedly: ${mightymichReleaseCheck.stderr}`);
 
   const redditFix = await import(pathToFileURL(join(root, 'scripts/reddit-dex-fix.mjs')).href);
   const legacyRedditOpts = [

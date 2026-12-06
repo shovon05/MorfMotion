@@ -1,0 +1,128 @@
+[
+    {
+        "meta": {
+            "created_at": "2026-12-06T17:21:30.544211Z",
+            "source": "patches.mpp",
+            "sha256": "606b769a1ff248e20cd1cf7e5447064999e85af395794adfac3a7fb0e6afdd51"
+        },
+        "patches": {
+            "Remove screenshot restriction": {
+                "enabled": false
+            },
+            "Disable ads": {
+                "enabled": true
+            },
+            "Patch settings": {
+                "enabled": true
+            },
+            "Hide after-call screen for contacts": {
+                "enabled": false
+            },
+            "Hide Assistant tab": {
+                "enabled": false
+            },
+            "Hide Blocking tab": {
+                "enabled": false
+            },
+            "Hide business media": {
+                "enabled": false
+            },
+            "Hide call log filters": {
+                "enabled": false
+            },
+            "Hide family button": {
+                "enabled": false
+            },
+            "Hide frequently called contacts": {
+                "enabled": false
+            },
+            "Hide important senders": {
+                "enabled": false
+            },
+            "Hide inbox cards": {
+                "enabled": false
+            },
+            "Hide Messages tab": {
+                "enabled": false
+            },
+            "Hide Premium tab": {
+                "enabled": false
+            },
+            "Hide profile menu items": {
+                "enabled": false
+            },
+            "Hide promotions": {
+                "enabled": true
+            },
+            "Hide Scam feed": {
+                "enabled": false
+            },
+            "Hide subscription offers": {
+                "enabled": false
+            },
+            "Hide surveys": {
+                "enabled": true
+            },
+            "Hide Wear OS settings": {
+                "enabled": true
+            },
+            "Restore classic call log": {
+                "enabled": false
+            },
+            "Show caller number in call log": {
+                "enabled": false
+            },
+            "Swap call answer and decline buttons": {
+                "enabled": false
+            },
+            "Tap call history to call": {
+                "enabled": false
+            },
+            "Disable auto-launch": {
+                "enabled": true
+            },
+            "Hide poor network warning": {
+                "enabled": false
+            },
+            "Disable contact upload": {
+                "enabled": true
+            },
+            "GmsCore support": {
+                "enabled": true
+            },
+            "Disable call button haptics": {
+                "enabled": false
+            },
+            "Disable nags": {
+                "enabled": true
+            },
+            "Disable Who viewed me": {
+                "enabled": false
+            },
+            "Privacy defaults": {
+                "enabled": true
+            },
+            "Turn off Ad Campaign Analytics": {
+                "enabled": false
+            },
+            "Spoof signature": {
+                "enabled": true
+            },
+            "Fix T9 contact search": {
+                "enabled": false
+            },
+            "Disable telemetry": {
+                "enabled": true
+            },
+            "Disable update prompts": {
+                "enabled": true
+            },
+            "Use SMS for verification codes": {
+                "enabled": false
+            },
+            "Enable Premium": {
+                "enabled": true
+            }
+        }
+    }
+]

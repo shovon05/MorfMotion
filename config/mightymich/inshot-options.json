@@ -1,0 +1,66 @@
+[
+    {
+        "meta": {
+            "created_at": "2026-12-06T17:21:53.750418Z",
+            "source": "patches.mpp",
+            "sha256": "bfcb1cc2509e22fa0d2d27efa759830f6305e89e863e0e67724d110d7dbeffec"
+        },
+        "patches": {
+            "Fix video engine on re-sign": {
+                "enabled": true
+            },
+            "Unlock Premium": {
+                "enabled": true
+            },
+            "Bypass in-app purchase": {
+                "enabled": false
+            },
+            "Change app name": {
+                "enabled": false,
+                "options": {
+                    "appName": "Patched App"
+                }
+            },
+            "Change package name": {
+                "enabled": false,
+                "options": {
+                    "packageName": "Default",
+                    "updatePermissions": true,
+                    "updateProviders": true
+                }
+            },
+            "Change version code": {
+                "enabled": false,
+                "options": {
+                    "versionCode": "999999999",
+                    "versionName": null
+                }
+            },
+            "Disable ads (basic)": {
+                "enabled": false
+            },
+            "Disable PairIP license check": {
+                "enabled": false
+            },
+            "Remove Flag Secure": {
+                "enabled": false
+            },
+            "Disable all telemetry": {
+                "enabled": false
+            },
+            "Remove INTERNET permission": {
+                "enabled": false
+            },
+            "Spoof device & network": {
+                "enabled": false,
+                "options": {
+                    "deviceModel": "",
+                    "manufacturer": "",
+                    "hideRoot": true,
+                    "hideEmulator": true,
+                    "connectionType": "default"
+                }
+            }
+        }
+    }
+]

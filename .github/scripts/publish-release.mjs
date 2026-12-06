@@ -128,7 +128,7 @@ function main() {
 
     const isDedicated = opts.tag.endsWith('-release') && opts.tag !== 'auto-release';
     const isCombined = opts.tag === 'auto-release';
-    const hasOtherSections = /##[ \t]+(?:Morphe Build Summary|De-Vanced|MicroG-RE)/i.test(existingBody);
+    const hasOtherSections = /##[ \t]+(?:Morphe Build Summary|De-Vanced|Heval|MightyMich|MicroG-RE)/i.test(existingBody);
     const isStandalone = isDedicated || (!isCombined && !hasOtherSections);
 
     const combinedNotes = isStandalone

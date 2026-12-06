@@ -34,6 +34,14 @@ on:
         description: "Build De-Vanced Google Photos APK"
         type: boolean
         default: true
+      run_heval:
+        description: "Build Heval Truecaller APK"
+        type: boolean
+        default: true
+      run_mightymich:
+        description: "Build MightyMichs InShot APK"
+        type: boolean
+        default: true
       run_microg_re:
         description: "Sync stable MicroG-RE (arm64-v8a) companion APK"
         type: boolean
@@ -56,15 +64,23 @@ jobs:
       release_tag: ${{ steps.check.outputs.release_tag }}
       morphe_release_tag: ${{ steps.check.outputs.morphe_release_tag }}
       devanced_release_tag: ${{ steps.check.outputs.devanced_release_tag }}
+      heval_release_tag: ${{ steps.check.outputs.heval_release_tag }}
+      mightymich_release_tag: ${{ steps.check.outputs.mightymich_release_tag }}
       microg_re_release_tag: ${{ steps.check.outputs.microg_re_release_tag }}
       morphe_tag: ${{ steps.check.outputs.morphe_tag }}
       devanced_tag: ${{ steps.check.outputs.devanced_tag }}
+      heval_tag: ${{ steps.check.outputs.heval_tag }}
+      mightymich_tag: ${{ steps.check.outputs.mightymich_tag }}
       microg_re_tag: ${{ steps.check.outputs.microg_re_tag }}
       morphe_changed: ${{ steps.check.outputs.morphe_changed }}
       devanced_changed: ${{ steps.check.outputs.devanced_changed }}
+      heval_changed: ${{ steps.check.outputs.heval_changed }}
+      mightymich_changed: ${{ steps.check.outputs.mightymich_changed }}
       microg_re_changed: ${{ steps.check.outputs.microg_re_changed }}
       run_morphe: ${{ steps.check.outputs.run_morphe }}
       run_devanced: ${{ steps.check.outputs.run_devanced }}
+      run_heval: ${{ steps.check.outputs.run_heval }}
+      run_mightymich: ${{ steps.check.outputs.run_mightymich }}
       run_microg_re: ${{ steps.check.outputs.run_microg_re }}
       youtube_abis: ${{ steps.check.outputs.youtube_abis }}
     steps:
@@ -94,30 +110,42 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           INPUT_RUN_MORPHE: ${{ inputs.run_morphe }}
           INPUT_RUN_DEVANCED: ${{ inputs.run_devanced }}
+          INPUT_RUN_HEVAL: ${{ inputs.run_heval }}
+          INPUT_RUN_MIGHTYMICH: ${{ inputs.run_mightymich }}
           INPUT_RUN_MICROG_RE: ${{ inputs.run_microg_re }}
           INPUT_YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
         run: |
           # Query latest STABLE releases only (non-draft, non-prerelease)
           morphe_latest="$(gh api repos/MorpheApp/morphe-patches/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
           devanced_latest="$(gh api repos/RookieEnough/De-Vanced/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
+          heval_latest="$(gh api repos/heval99/Heval-Morphe-Patches/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
+          mightymich_latest="$(gh api repos/mich111discord/MightyMichs-Patches/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
           microg_re_latest="$(gh api repos/MorpheApp/MicroG-RE/releases/latest --jq '.tag_name' 2>/dev/null || echo '')"
 
           echo "Upstream latest stable Morphe: $morphe_latest"
           echo "Upstream latest stable De-Vanced: $devanced_latest"
+          echo "Upstream latest stable Heval: $heval_latest"
+          echo "Upstream latest stable MightyMichs: $mightymich_latest"
           echo "Upstream latest stable MicroG-RE: $microg_re_latest"
 
           export MORPHE_LATEST="$morphe_latest"
           export DEVANCED_LATEST="$devanced_latest"
+          export HEVAL_LATEST="$heval_latest"
+          export MIGHTYMICH_LATEST="$mightymich_latest"
           export MICROG_RE_LATEST="$microg_re_latest"
 
           target_release_tag="${TARGET_RELEASE_TAG:-auto-release}"
           morphe_exists="false"
           devanced_exists="false"
+          heval_exists="false"
+          mightymich_exists="false"
           microg_re_exists="false"
           combined_exists="false"
 
           if gh release view "morphe-release" >/dev/null 2>&1; then morphe_exists="true"; fi
           if gh release view "devanced-release" >/dev/null 2>&1; then devanced_exists="true"; fi
+          if gh release view "heval-release" >/dev/null 2>&1; then heval_exists="true"; fi
+          if gh release view "mightymich-release" >/dev/null 2>&1; then mightymich_exists="true"; fi
           if gh release view "microg-re-release" >/dev/null 2>&1; then microg_re_exists="true"; fi
           if gh release view "$target_release_tag" >/dev/null 2>&1; then combined_exists="true"; fi
 
@@ -128,6 +156,8 @@ jobs:
 
           combined_has_morphe="false"
           combined_has_devanced="false"
+          combined_has_heval="false"
+          combined_has_mightymich="false"
           combined_has_microg_re="false"
           if echo "$combined_assets" | grep -qiE '^(youtube|youtube-music|reddit)-.*\.apk$'; then
             combined_has_morphe="true"
@@ -135,19 +165,29 @@ jobs:
           if echo "$combined_assets" | grep -qiE '^google-photos-.*\.apk$'; then
             combined_has_devanced="true"
           fi
+          if echo "$combined_assets" | grep -qiE '^truecaller-.*\.apk$'; then
+            combined_has_heval="true"
+          fi
+          if echo "$combined_assets" | grep -qiE '^inshot-.*\.apk$'; then
+            combined_has_mightymich="true"
+          fi
           if echo "$combined_assets" | grep -qiE '^microg-.*\.apk$'; then
             combined_has_microg_re="true"
           fi
 
           export MORPHE_RELEASE_EXISTS="$morphe_exists"
           export DEVANCED_RELEASE_EXISTS="$devanced_exists"
+          export HEVAL_RELEASE_EXISTS="$heval_exists"
+          export MIGHTYMICH_RELEASE_EXISTS="$mightymich_exists"
           export MICROG_RE_RELEASE_EXISTS="$microg_re_exists"
           export COMBINED_RELEASE_EXISTS="$combined_exists"
           export COMBINED_HAS_MORPHE="$combined_has_morphe"
           export COMBINED_HAS_DEVANCED="$combined_has_devanced"
+          export COMBINED_HAS_HEVAL="$combined_has_heval"
+          export COMBINED_HAS_MIGHTYMICH="$combined_has_mightymich"
           export COMBINED_HAS_MICROG_RE="$combined_has_microg_re"
 
-          echo "Existing releases: morphe=$morphe_exists, devanced=$devanced_exists, microg_re=$microg_re_exists, combined($target_release_tag)=$combined_exists (has_morphe=$combined_has_morphe, has_devanced=$combined_has_devanced, has_microg_re=$combined_has_microg_re)"
+          echo "Existing releases: morphe=$morphe_exists, devanced=$devanced_exists, heval=$heval_exists, mightymich=$mightymich_exists, microg_re=$microg_re_exists, combined($target_release_tag)=$combined_exists (has_morphe=$combined_has_morphe, has_devanced=$combined_has_devanced, has_heval=$combined_has_heval, has_mightymich=$combined_has_mightymich, has_microg_re=$combined_has_microg_re)"
 
           node -e '
             const fs = require("node:fs");
@@ -156,6 +196,8 @@ jobs:
               morphe: "",
               devanced: "",
               devanced_google_photos_apk: "",
+              heval: "",
+              mightymich: "",
               microg_re: ""
             };
             try {
@@ -164,6 +206,8 @@ jobs:
 
             const morphe = (process.env.MORPHE_LATEST || state.morphe || "").trim();
             const devanced = (process.env.DEVANCED_LATEST || state.devanced || "").trim();
+            const heval = (process.env.HEVAL_LATEST || state.heval || "").trim();
+            const mightymich = (process.env.MIGHTYMICH_LATEST || state.mightymich || "").trim();
             const microgRe = (process.env.MICROG_RE_LATEST || state.microg_re || "").trim();
             const force = process.env.FORCE_RUN === "true";
             const isSchedule = process.env.EVENT_NAME === "schedule";
@@ -173,14 +217,20 @@ jobs:
 
             const morpheReleaseTag = releaseMode === "separate" ? "morphe-release" : baseTag;
             const devancedReleaseTag = releaseMode === "separate" ? "devanced-release" : baseTag;
+            const hevalReleaseTag = releaseMode === "separate" ? "heval-release" : baseTag;
+            const mightymichReleaseTag = releaseMode === "separate" ? "mightymich-release" : baseTag;
             const microgReReleaseTag = releaseMode === "separate" ? "microg-re-release" : baseTag;
 
             const morpheReleaseExists = process.env.MORPHE_RELEASE_EXISTS === "true";
             const devancedReleaseExists = process.env.DEVANCED_RELEASE_EXISTS === "true";
+            const hevalReleaseExists = process.env.HEVAL_RELEASE_EXISTS === "true";
+            const mightymichReleaseExists = process.env.MIGHTYMICH_RELEASE_EXISTS === "true";
             const microgReReleaseExists = process.env.MICROG_RE_RELEASE_EXISTS === "true";
             const combinedReleaseExists = process.env.COMBINED_RELEASE_EXISTS === "true";
             const combinedHasMorphe = process.env.COMBINED_HAS_MORPHE === "true";
             const combinedHasDevanced = process.env.COMBINED_HAS_DEVANCED === "true";
+            const combinedHasHeval = process.env.COMBINED_HAS_HEVAL === "true";
+            const combinedHasMightymich = process.env.COMBINED_HAS_MIGHTYMICH === "true";
             const combinedHasMicrogRe = process.env.COMBINED_HAS_MICROG_RE === "true";
 
             const morpheMissing = releaseMode === "separate"
@@ -189,40 +239,54 @@ jobs:
             const devancedMissing = releaseMode === "separate"
               ? !devancedReleaseExists
               : (!combinedReleaseExists || !combinedHasDevanced);
+            const hevalMissing = releaseMode === "separate"
+              ? !hevalReleaseExists
+              : (!combinedReleaseExists || !combinedHasHeval);
+            const mightymichMissing = releaseMode === "separate"
+              ? !mightymichReleaseExists
+              : (!combinedReleaseExists || !combinedHasMightymich);
             const microgReMissing = releaseMode === "separate"
               ? !microgReReleaseExists
               : (!combinedReleaseExists || !combinedHasMicrogRe);
 
             const morpheChanged = Boolean(morphe && (!state.morphe || morphe !== state.morphe));
             const devancedChanged = Boolean(devanced && (!state.devanced || devanced !== state.devanced));
+            const hevalChanged = Boolean(heval && (!state.heval || heval !== state.heval));
+            const mightymichChanged = Boolean(mightymich && (!state.mightymich || mightymich !== state.mightymich));
             const microgReChanged = Boolean(microgRe && (!state.microg_re || microgRe !== state.microg_re));
 
             const inputRunMorphe = isSchedule ? true : (process.env.INPUT_RUN_MORPHE !== "false");
             const inputRunDevanced = isSchedule ? true : (process.env.INPUT_RUN_DEVANCED !== "false");
+            const inputRunHeval = isSchedule ? true : (process.env.INPUT_RUN_HEVAL !== "false");
+            const inputRunMightymich = isSchedule ? true : (process.env.INPUT_RUN_MIGHTYMICH !== "false");
             const inputRunMicrogRe = isSchedule ? true : (process.env.INPUT_RUN_MICROG_RE !== "false");
 
             const runMorphe = inputRunMorphe && (force || morpheChanged || morpheMissing);
             const runDevanced = inputRunDevanced && (force || devancedChanged || devancedMissing);
+            const runHeval = inputRunHeval && (force || hevalChanged || hevalMissing);
+            const runMightymich = inputRunMightymich && (force || mightymichChanged || mightymichMissing);
             const runMicrogRe = inputRunMicrogRe && Boolean(microgRe) && (force || microgReChanged || microgReMissing);
 
-            const shouldBuild = runMorphe || runDevanced || runMicrogRe;
+            const shouldBuild = runMorphe || runDevanced || runHeval || runMightymich || runMicrogRe;
             const youtubeAbis = "arm64-v8a";
 
-            console.log(`Current state: Morphe=${state.morphe}, De-Vanced=${state.devanced}, MicroG-RE=${state.microg_re || "none"}`);
-            console.log(`Target stable: Morphe=${morphe}, De-Vanced=${devanced}, MicroG-RE=${microgRe || "none"}`);
-            console.log(`Changes: Morphe=${morpheChanged} (missing=${morpheMissing}), De-Vanced=${devancedChanged} (missing=${devancedMissing}), MicroG-RE=${microgReChanged} (missing=${microgReMissing})`);
-            console.log(`Decision: shouldBuild=${shouldBuild} (force=${force}), runMorphe=${runMorphe} (${morpheReleaseTag}), runDevanced=${runDevanced} (${devancedReleaseTag}), runMicrogRe=${runMicrogRe} (${microgReReleaseTag})`);
+            console.log(`Current state: Morphe=${state.morphe}, De-Vanced=${state.devanced}, Heval=${state.heval || "none"}, MightyMichs=${state.mightymich || "none"}, MicroG-RE=${state.microg_re || "none"}`);
+            console.log(`Target stable: Morphe=${morphe}, De-Vanced=${devanced}, Heval=${heval || "none"}, MightyMichs=${mightymich || "none"}, MicroG-RE=${microgRe || "none"}`);
+            console.log(`Changes: Morphe=${morpheChanged} (missing=${morpheMissing}), De-Vanced=${devancedChanged} (missing=${devancedMissing}), Heval=${hevalChanged} (missing=${hevalMissing}), MightyMichs=${mightymichChanged} (missing=${mightymichMissing}), MicroG-RE=${microgReChanged} (missing=${microgReMissing})`);
+            console.log(`Decision: shouldBuild=${shouldBuild} (force=${force}), runMorphe=${runMorphe} (${morpheReleaseTag}), runDevanced=${runDevanced} (${devancedReleaseTag}), runHeval=${runHeval} (${hevalReleaseTag}), runMightymich=${runMightymich} (${mightymichReleaseTag}), runMicrogRe=${runMicrogRe} (${microgReReleaseTag})`);
             if (!shouldBuild) {
               console.log("No new stable patch or MicroG-RE release found and all APKs exist — skipping build.");
             }
             console.log("Build policy: stable patches + recommended stable compatible APKs (arm64-v8a, non-root only).");
 
             if (shouldBuild) {
-              const anyChanged = morpheChanged || devancedChanged || microgReChanged;
+              const anyChanged = morpheChanged || devancedChanged || hevalChanged || mightymichChanged || microgReChanged;
               const newState = {
                 morphe: (runMorphe || morpheChanged) ? morphe : (state.morphe || morphe),
                 devanced: (runDevanced || devancedChanged) ? devanced : (state.devanced || devanced),
                 devanced_google_photos_apk: state.devanced_google_photos_apk || "recommended",
+                heval: (runHeval || hevalChanged) ? heval : (state.heval || heval),
+                mightymich: (runMightymich || mightymichChanged) ? mightymich : (state.mightymich || mightymich),
                 microg_re: (runMicrogRe || microgReChanged) ? microgRe : (state.microg_re || microgRe),
                 updated_at: anyChanged ? new Date().toISOString() : (state.updated_at || new Date().toISOString())
               };
@@ -235,15 +299,23 @@ jobs:
               fs.appendFileSync(outputFile, `release_tag=${baseTag}\n`);
               fs.appendFileSync(outputFile, `morphe_release_tag=${morpheReleaseTag}\n`);
               fs.appendFileSync(outputFile, `devanced_release_tag=${devancedReleaseTag}\n`);
+              fs.appendFileSync(outputFile, `heval_release_tag=${hevalReleaseTag}\n`);
+              fs.appendFileSync(outputFile, `mightymich_release_tag=${mightymichReleaseTag}\n`);
               fs.appendFileSync(outputFile, `microg_re_release_tag=${microgReReleaseTag}\n`);
               fs.appendFileSync(outputFile, `morphe_tag=${morphe}\n`);
               fs.appendFileSync(outputFile, `devanced_tag=${devanced}\n`);
+              fs.appendFileSync(outputFile, `heval_tag=${heval}\n`);
+              fs.appendFileSync(outputFile, `mightymich_tag=${mightymich}\n`);
               fs.appendFileSync(outputFile, `microg_re_tag=${microgRe}\n`);
               fs.appendFileSync(outputFile, `morphe_changed=${morpheChanged ? "true" : "false"}\n`);
               fs.appendFileSync(outputFile, `devanced_changed=${devancedChanged ? "true" : "false"}\n`);
+              fs.appendFileSync(outputFile, `heval_changed=${hevalChanged ? "true" : "false"}\n`);
+              fs.appendFileSync(outputFile, `mightymich_changed=${mightymichChanged ? "true" : "false"}\n`);
               fs.appendFileSync(outputFile, `microg_re_changed=${microgReChanged ? "true" : "false"}\n`);
               fs.appendFileSync(outputFile, `run_morphe=${runMorphe ? "true" : "false"}\n`);
               fs.appendFileSync(outputFile, `run_devanced=${runDevanced ? "true" : "false"}\n`);
+              fs.appendFileSync(outputFile, `run_heval=${runHeval ? "true" : "false"}\n`);
+              fs.appendFileSync(outputFile, `run_mightymich=${runMightymich ? "true" : "false"}\n`);
               fs.appendFileSync(outputFile, `run_microg_re=${runMicrogRe ? "true" : "false"}\n`);
               fs.appendFileSync(outputFile, `youtube_abis=${youtubeAbis}\n`);
             }
@@ -252,11 +324,11 @@ jobs:
       - name: Update Patch Options in Config Folder
         if: steps.check.outputs.should_build == 'true'
         run: |
-          if [ "${{ steps.check.outputs.run_morphe }}" = "true" ] || [ "${{ steps.check.outputs.morphe_changed }}" = "true" ]; then
+          if [ "${{ steps.check.outputs.run_morphe }}" = "true" ] || ( [ "${{ inputs.run_morphe }}" != "false" ] && [ "${{ steps.check.outputs.morphe_changed }}" = "true" ] ); then
             echo "Updating Morphe options..."
             MORPHE_PATCHES_VERSION="${{ steps.check.outputs.morphe_tag || 'stable' }}" node scripts/morphe.mjs options --refresh-tools || true
           fi
-          if [ "${{ steps.check.outputs.run_devanced }}" = "true" ] || [ "${{ steps.check.outputs.devanced_changed }}" = "true" ]; then
+          if [ "${{ steps.check.outputs.run_devanced }}" = "true" ] || ( [ "${{ inputs.run_devanced }}" != "false" ] && [ "${{ steps.check.outputs.devanced_changed }}" = "true" ] ); then
             echo "Updating De-Vanced options..."
             DEVANCED_PATCHES_VERSION="${{ steps.check.outputs.devanced_tag || 'stable' }}" node scripts/devanced-builder.mjs options --refresh-tools || true
             node -e '
@@ -282,6 +354,14 @@ jobs:
                 }
               } catch {}
             '
+          fi
+          if [ "${{ steps.check.outputs.run_heval }}" = "true" ] || ( [ "${{ inputs.run_heval }}" != "false" ] && [ "${{ steps.check.outputs.heval_changed }}" = "true" ] ); then
+            echo "Updating Heval Truecaller options..."
+            HEVAL_PATCHES_VERSION="${{ steps.check.outputs.heval_tag || 'stable' }}" node scripts/heval-builder.mjs options --refresh-tools || true
+          fi
+          if [ "${{ steps.check.outputs.run_mightymich }}" = "true" ] || ( [ "${{ inputs.run_mightymich }}" != "false" ] && [ "${{ steps.check.outputs.mightymich_changed }}" = "true" ] ); then
+            echo "Updating MightyMichs InShot options..."
+            MIGHTYMICH_PATCHES_VERSION="${{ steps.check.outputs.mightymich_tag || 'stable' }}" node scripts/mightymich-builder.mjs options --refresh-tools || true
           fi
 
       - name: Commit and Push Updated Config Files
@@ -334,9 +414,49 @@ jobs:
       create_release: true
       upload_artifact: true
 
+  build-heval:
+    name: Heval Truecaller APK
+    needs: [check-and-update-configs, build-morphe, build-devanced]
+    if: |
+      always() && !cancelled() &&
+      needs.check-and-update-configs.result == 'success' &&
+      needs.check-and-update-configs.outputs.should_build == 'true' &&
+      needs.check-and-update-configs.outputs.run_heval == 'true'
+    uses: ./.github/workflows/build-heval.yml
+    secrets: inherit
+    with:
+      release_tag: ${{ needs.check-and-update-configs.outputs.heval_release_tag }}
+      cli_version: latest
+      patches_version: ${{ needs.check-and-update-configs.outputs.heval_tag || 'stable' }}
+      targets: "truecaller"
+      apk_version_source: recommended
+      apk_fallback_to_latest: false
+      create_release: true
+      upload_artifact: true
+
+  build-mightymich:
+    name: MightyMichs InShot APK
+    needs: [check-and-update-configs, build-morphe, build-devanced, build-heval]
+    if: |
+      always() && !cancelled() &&
+      needs.check-and-update-configs.result == 'success' &&
+      needs.check-and-update-configs.outputs.should_build == 'true' &&
+      needs.check-and-update-configs.outputs.run_mightymich == 'true'
+    uses: ./.github/workflows/build-mightymich.yml
+    secrets: inherit
+    with:
+      release_tag: ${{ needs.check-and-update-configs.outputs.mightymich_release_tag }}
+      cli_version: latest
+      patches_version: ${{ needs.check-and-update-configs.outputs.mightymich_tag || 'stable' }}
+      targets: "inshot"
+      apk_version_source: recommended
+      apk_fallback_to_latest: false
+      create_release: true
+      upload_artifact: true
+
   sync-microg-re:
     name: MicroG-RE Companion APK (arm64-v8a)
-    needs: [check-and-update-configs, build-morphe, build-devanced]
+    needs: [check-and-update-configs, build-morphe, build-devanced, build-heval, build-mightymich]
     if: |
       always() && !cancelled() &&
       needs.check-and-update-configs.result == 'success' &&

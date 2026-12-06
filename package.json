@@ -3,18 +3,22 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Automated patching builder for YouTube, YouTube Music, Reddit (Morphe), Google Photos (De-Vanced), and MicroG-RE sync.",
+  "description": "Automated patching builder for YouTube, YouTube Music, Reddit (Morphe), Google Photos (De-Vanced), Truecaller (Heval), InShot (MightyMichs), and MicroG-RE sync.",
   "scripts": {
     "build": "node scripts/morphe.mjs build",
     "check": "node scripts/check.mjs",
     "devanced": "node scripts/devanced-builder.mjs build",
     "download": "node scripts/morphe.mjs download",
+    "heval": "node scripts/heval-builder.mjs build",
+    "inshot": "node scripts/mightymich-builder.mjs build",
+    "mightymich": "node scripts/mightymich-builder.mjs build",
     "options": "node scripts/morphe.mjs options",
     "photos": "node scripts/devanced-builder.mjs build",
     "root-modules": "node scripts/morphe.mjs root-modules",
     "status": "node scripts/status.mjs",
     "test": "node scripts/check.mjs",
     "tools": "node scripts/morphe.mjs tools",
+    "truecaller": "node scripts/heval-builder.mjs build",
     "versions": "node scripts/morphe.mjs versions"
   },
   "engines": {

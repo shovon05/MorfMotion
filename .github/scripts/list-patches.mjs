@@ -39,6 +39,8 @@ async function discoverAppPackages() {
     ['youtube-music', 'com.google.android.apps.youtube.music'],
     ['reddit', 'com.reddit.frontpage'],
     ['google-photos', 'com.google.android.apps.photos'],
+    ['truecaller', 'com.truecaller'],
+    ['inshot', 'com.camerasideas.instashot'],
   ]);
 
   const scriptFiles = existsSync('scripts')

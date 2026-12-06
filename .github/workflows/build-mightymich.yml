@@ -1,0 +1,265 @@
+name: Build MightyMichs InShot APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "MightyMichs target (inshot)"
+        required: true
+        default: "inshot"
+      cli_version:
+        description: "Morphe CLI tag, or latest (stable)"
+        required: true
+        default: "latest"
+      patches_version:
+        description: "MightyMichs patches tag, or stable"
+        required: true
+        default: "stable"
+      apk_version_source:
+        description: "APK version source (recommended = stable compatible version)"
+        required: true
+        type: choice
+        default: "recommended"
+        options:
+          - "recommended"
+          - "latest-compatible"
+      apk_fallback_to_latest:
+        description: "Fall back to latest available APK if recommended version disappears"
+        required: true
+        type: boolean
+        default: false
+      force_patch:
+        description: "Pass --force to skip APK version compatibility checks"
+        required: true
+        type: boolean
+        default: false
+      continue_on_error:
+        description: "Pass --continue-on-error so compatible patches apply even if one fails"
+        required: true
+        type: boolean
+        default: true
+      include_patches:
+        description: "Comma-separated disabled patches to enable for this run. Leave blank for defaults."
+        required: false
+        default: ""
+      create_release:
+        description: "Create/update a GitHub Release and attach built APK"
+        required: true
+        type: boolean
+        default: true
+      upload_artifact:
+        description: "Upload APK as a short-lived workflow artifact (1 day)"
+        required: true
+        type: boolean
+        default: true
+      release_tag:
+        description: "GitHub Release tag (use 'auto-release' for combined release, or leave empty for timestamp tag)"
+        required: false
+        type: string
+        default: "auto-release"
+
+  workflow_call:
+    inputs:
+      targets:
+        type: string
+        default: "inshot"
+      cli_version:
+        type: string
+        default: "latest"
+      patches_version:
+        type: string
+        default: "stable"
+      apk_version_source:
+        type: string
+        default: "recommended"
+      apk_fallback_to_latest:
+        type: boolean
+        default: false
+      force_patch:
+        type: boolean
+        default: false
+      continue_on_error:
+        type: boolean
+        default: true
+      include_patches:
+        type: string
+        default: ""
+      create_release:
+        type: boolean
+        default: true
+      upload_artifact:
+        type: boolean
+        default: true
+      release_tag:
+        type: string
+        default: "auto-release"
+
+concurrency:
+  group: ${{ github.event_name == 'workflow_dispatch' && 'morfmotion-build-mightymich' || format('morfmotion-build-mightymich-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build MightyMichs InShot APK
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: write
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "20"
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Download MightyMichs tools
+        env:
+          MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
+          MIGHTYMICH_PATCHES_VERSION: ${{ inputs.patches_version }}
+          MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
+          MIGHTYMICH_PATCHES_REPO: mich111discord/MightyMichs-Patches
+          MORPHE_PATCHES_REPO: mich111discord/MightyMichs-Patches
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/mightymich-builder.mjs tools
+
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD }}
+          APK_KEYSTORE_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+          APK_KEYSTORE_ALIAS: ${{ secrets.APK_KEYSTORE_ALIAS }}
+          APK_KEYSTORE_ENTRY_PASSWORD: ${{ secrets.APK_KEYSTORE_ENTRY_PASSWORD }}
+          REQUIRE_KEYSTORE: ${{ github.repository == 'shovon05/MorfMotion' && '1' || '0' }}
+        run: bash .github/scripts/restore-morphe-keystore.sh
+
+      - name: List available MightyMichs patches
+        run: node .github/scripts/list-patches.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure MightyMichs patch flags
+        env:
+          FORCE_PATCH: ${{ inputs.force_patch }}
+          CONTINUE_ON_ERROR: ${{ inputs.continue_on_error }}
+          INCLUDE_PATCHES: ${{ inputs.include_patches }}
+        run: |
+          node <<'NODE' >> "$GITHUB_ENV"
+          const args = [];
+          if (process.env.FORCE_PATCH === 'true') args.push('--force');
+          if (process.env.CONTINUE_ON_ERROR === 'true') args.push('--continue-on-error');
+          const include = (process.env.INCLUDE_PATCHES || '').split(',').map(s => s.trim()).filter(Boolean);
+          for (const patch of include) { args.push('--enable', patch); }
+          if (include.length) process.stderr.write(`Enabling extra patches: ${include.join(', ')}\n`);
+          console.log(`MORPHE_EXTRA_ARGS_JSON=${JSON.stringify(args)}`);
+          NODE
+
+      - name: Build MightyMichs patched InShot APK
+        env:
+          BUILD_TARGETS: ${{ inputs.targets }}
+          MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
+          MIGHTYMICH_PATCHES_VERSION: ${{ inputs.patches_version }}
+          MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
+          MIGHTYMICH_PATCHES_REPO: mich111discord/MightyMichs-Patches
+          MORPHE_PATCHES_REPO: mich111discord/MightyMichs-Patches
+          APK_SOURCE: apkmirror,apkpure,uptodown,divxland
+          APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
+          APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
+          INSHOT_APK_URL: ${{ secrets.INSHOT_APK_URL }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
+          KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
+          SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorfMotion' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/mightymich-builder.mjs build
+
+      - name: Validate release outputs
+        if: ${{ inputs.create_release }}
+        env:
+          BUILD_TARGETS: ${{ inputs.targets }}
+        run: node scripts/mightymich-builder.mjs release-check
+
+      - name: Prepare release metadata
+        if: ${{ inputs.create_release || inputs.upload_artifact }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MIGHTYMICH_PATCHES_VERSION: ${{ inputs.patches_version }}
+          PATCHES_VERSION: ${{ inputs.patches_version }}
+          MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
+        run: |
+          release_date="$(date -u +'%Y-%m-%d')"
+          release_stamp="$(date -u +'%Y%m%d-%H%M%S')"
+          tag="mightymich-${release_stamp}-${GITHUB_RUN_NUMBER}"
+
+          if [ -n "${{ inputs.release_tag }}" ]; then
+            tag="${{ inputs.release_tag }}"
+          fi
+
+          resolved_patches_tag="$(node -e 'const fs = require("node:fs"); let tag = process.env.PATCHES_VERSION || "stable"; try { tag = JSON.parse(fs.readFileSync(".cache/tools/patches.json", "utf8")).tag || tag; } catch {} process.stdout.write(tag);')"
+
+          if [ "$tag" = "auto-release" ]; then
+            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+          else
+            release_name="MightyMichs InShot APK ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"
+          fi
+
+          echo "RELEASE_TAG=${tag}" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=${release_name}" >> "$GITHUB_ENV"
+
+          node scripts/mightymich-builder.mjs release-notes > release-notes.md
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Create or update GitHub Release
+        if: ${{ inputs.create_release }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          files_to_upload=()
+          for f in output/*.apk; do
+            [ -f "$f" ] && files_to_upload+=("$f")
+          done
+
+          if [ ${#files_to_upload[@]} -eq 0 ]; then
+            echo "::error::No APK files found to attach to the release."
+            exit 1
+          fi
+
+          node .github/scripts/publish-release.mjs \
+            --tag "$RELEASE_TAG" \
+            --title "$RELEASE_NAME" \
+            --section "MightyMichs InShot Patched Release" \
+            --notes-file release-notes.md \
+            --repo "${{ github.repository }}" \
+            --targets "${{ inputs.targets }}" \
+            --files "${files_to_upload[@]}"
+
+      - name: Upload MightyMichs patched APKs
+        if: ${{ inputs.upload_artifact }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: mightymich-patched-apks
+          path: |
+            output/*.apk
+            output/*-result.json
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 1

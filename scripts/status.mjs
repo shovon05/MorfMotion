@@ -54,6 +54,8 @@ console.log('MorfMotion Project Status');
 console.log('=========================');
 console.log(`Morphe Patches : ${versions.morphe || 'unset'}`);
 console.log(`De-Vanced      : ${versions.devanced || 'unset'} (Google Photos APK: ${versions.devanced_google_photos_apk || 'recommended'})`);
+console.log(`Heval Patches  : ${versions.heval || 'unset'}`);
+console.log(`MightyMichs    : ${versions.mightymich || 'unset'}`);
 console.log(`MicroG-RE      : ${versions.microg_re || 'unset'}`);
 console.log(`Last Synced    : ${versions.updated_at || 'never'}`);
 console.log('');
