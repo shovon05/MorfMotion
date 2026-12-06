@@ -280,15 +280,20 @@ jobs:
             console.log("Build policy: stable patches + recommended stable compatible APKs (arm64-v8a, non-root only).");
 
             if (shouldBuild) {
-              const anyChanged = morpheChanged || devancedChanged || hevalChanged || mightymichChanged || microgReChanged;
+              const anyRunningChanged =
+                (runMorphe && morpheChanged) ||
+                (runDevanced && devancedChanged) ||
+                (runHeval && hevalChanged) ||
+                (runMightymich && mightymichChanged) ||
+                (runMicrogRe && microgReChanged);
               const newState = {
-                morphe: (runMorphe || morpheChanged) ? morphe : (state.morphe || morphe),
-                devanced: (runDevanced || devancedChanged) ? devanced : (state.devanced || devanced),
+                morphe: runMorphe ? morphe : (state.morphe || morphe),
+                devanced: runDevanced ? devanced : (state.devanced || devanced),
                 devanced_google_photos_apk: state.devanced_google_photos_apk || "recommended",
-                heval: (runHeval || hevalChanged) ? heval : (state.heval || heval),
-                mightymich: (runMightymich || mightymichChanged) ? mightymich : (state.mightymich || mightymich),
-                microg_re: (runMicrogRe || microgReChanged) ? microgRe : (state.microg_re || microgRe),
-                updated_at: anyChanged ? new Date().toISOString() : (state.updated_at || new Date().toISOString())
+                heval: runHeval ? heval : (state.heval || heval),
+                mightymich: runMightymich ? mightymich : (state.mightymich || mightymich),
+                microg_re: runMicrogRe ? microgRe : (state.microg_re || microgRe),
+                updated_at: anyRunningChanged ? new Date().toISOString() : (state.updated_at || new Date().toISOString())
               };
               fs.writeFileSync("config/patch-versions.json", JSON.stringify(newState, null, 2) + "\n");
             }
