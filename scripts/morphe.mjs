@@ -7,6 +7,8 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { applyRedditLoginDexFix, ensureRedditLoginOptionsFile, javacCommand } from "./reddit-dex-fix.mjs";
+import { applyInshotFix, ensureInshotOptionsFile } from "./inshot-fix.mjs";
+import { applyTruecallerFix, ensureTruecallerOptionsFile } from "./truecaller-fix.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawArgs = process.argv.slice(2);
@@ -471,8 +473,11 @@ async function buildApp(app, tools) {
   ];
 
   const isReddit = app.id === "reddit";
+  const isInshot = app.id === "inshot";
+  const isTruecaller = app.id === "truecaller";
+  const needsPostFix = isReddit || isInshot || isTruecaller;
   const isUnsigned = truthy(env("UNSIGNED")) || patchArgs.includes("--unsigned");
-  appendSigningArgs(args, { forceUnsigned: isReddit });
+  appendSigningArgs(args, { forceUnsigned: needsPostFix });
   const stripLibs = stripLibsForApp(app);
   if (stripLibs) {
     args.push("--striplibs", stripLibs);
@@ -489,9 +494,9 @@ async function buildApp(app, tools) {
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
 
-  if (isReddit && usableFile(app.output)) {
+  if (needsPostFix && usableFile(app.output)) {
     const keystoreFile = env("KEYSTORE_FILE") || env("KEYSTORE_PATH");
-    applyRedditLoginDexFix({
+    const fixOptions = {
       apkPath: app.output,
       cliJarPath: tools.cli,
       javaBin: javaCommand(),
@@ -502,7 +507,10 @@ async function buildApp(app, tools) {
       keystoreEntryPassword: env("KEYSTORE_ENTRY_PASSWORD") || "",
       signerName: env("SIGNER_NAME") || "MorfMotion",
       unsigned: isUnsigned,
-    });
+    };
+    if (isReddit) applyRedditLoginDexFix(fixOptions);
+    if (isInshot) applyInshotFix(fixOptions);
+    if (isTruecaller) applyTruecallerFix(fixOptions);
   }
 
   await renameVersionedBuildOutput(app);
@@ -1192,6 +1200,12 @@ async function ensurePatchOptions(app, tools = null) {
   }
   if (app.id === "reddit" && ensureRedditLoginOptionsFile(app.options)) {
     console.log(`${app.label}: enforced Reddit login-compatibility options in ${relative(app.options)}`);
+  }
+  if (app.id === "inshot" && ensureInshotOptionsFile(app.options)) {
+    console.log(`${app.label}: enforced InShot anti-crash/Pro options in ${relative(app.options)}`);
+  }
+  if (app.id === "truecaller" && ensureTruecallerOptionsFile(app.options)) {
+    console.log(`${app.label}: enforced Truecaller non-root/anti-upsell options in ${relative(app.options)}`);
   }
 }
 

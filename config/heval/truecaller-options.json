@@ -20,7 +20,7 @@
                 "enabled": false
             },
             "Hide Assistant tab": {
-                "enabled": false
+                "enabled": true
             },
             "Hide Blocking tab": {
                 "enabled": false
@@ -32,7 +32,7 @@
                 "enabled": false
             },
             "Hide family button": {
-                "enabled": false
+                "enabled": true
             },
             "Hide frequently called contacts": {
                 "enabled": false
@@ -47,10 +47,10 @@
                 "enabled": false
             },
             "Hide Premium tab": {
-                "enabled": false
+                "enabled": true
             },
             "Hide profile menu items": {
-                "enabled": false
+                "enabled": true
             },
             "Hide promotions": {
                 "enabled": true
@@ -59,7 +59,7 @@
                 "enabled": false
             },
             "Hide subscription offers": {
-                "enabled": false
+                "enabled": true
             },
             "Hide surveys": {
                 "enabled": true
@@ -98,7 +98,7 @@
                 "enabled": true
             },
             "Disable Who viewed me": {
-                "enabled": false
+                "enabled": true
             },
             "Privacy defaults": {
                 "enabled": true

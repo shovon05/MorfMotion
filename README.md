@@ -44,8 +44,8 @@ The currently configured **`arm64-v8a`** pipeline builds **non-root patched APKs
 
 > [!NOTE]
 > - **Reddit Non-Root Sign-In Fix:** MorfMotion automatically disables duplicate universal patches (`--di=<index>`) and patches Reddit's Play Integrity auth gate for non-root installer spoofing (`com.android.vending`). Sign in using **username/email + password** (Google SSO is blocked by Play Integrity on non-root patched APKs).
-> - **Truecaller Non-Root Notes:** Patched with `GmsCore support` (`app.revanced.android.gms`), `Spoof signature`, `Enable Premium`, `Disable ads`, and privacy defaults (`allowClone = false`). **MicroG-RE** is required for Google sign-in, Drive backup, and FCM notifications; phone number OTP verification still relies on server-side Play Integrity.
-> - **InShot Non-Root Notes:** Patched with `Unlock Premium` and `Fix video engine on re-sign` (NOPs the native signature anti-tamper kill check inside `libisvideoengine.so`). Offline Pro tools, filters, exports, and ad removal work normally; server-side AI tools that enforce store-signature verification remain unavailable in re-signed APKs.
+> - **Truecaller Non-Root Notes:** Patched with `GmsCore support` (`app.revanced.android.gms`), `Spoof signature`, `Enable Premium` (Gold offline entitlement), `Disable ads`, `Hide promotions`, `Disable nags`, `Hide Premium tab`, `Hide subscription offers`, `Hide profile menu items`, `Hide Assistant tab`, `Hide family button`, `Disable Who viewed me`, and privacy defaults (`allowClone = false`), with MorfMotion's post-patch verifier (`scripts/truecaller-fix.mjs`) defaulting `Hide Premium banner` and `Disable Who viewed me` ON so paywall prompts and server-locked Premium upsells do not surface (still toggleable in Truecaller's **Settings → Patch settings**). **MicroG-RE** is required for Google sign-in, Drive backup, and FCM notifications; phone number OTP verification still relies on server-side Play Integrity.
+> - **InShot Non-Root Notes:** Patched with `Unlock Premium` and `Fix video engine on re-sign`, plus MorfMotion's deterministic post-patch fix (`scripts/inshot-fix.mjs`) that NOPs every native `kill(getpid(), 9)` anti-tamper call inside `libisvideoengine.so` across both `arm64-v8a` and `armeabi-v7a` and forces the Pro entitlement check (`y0.u()Z`) to return `true`. Offline Pro tools, filters, watermark removal, HD exports, and ad removal work normally; server-side AI tools that enforce store-signature verification remain unavailable in re-signed APKs.
 
 > [!TIP]
 > **First-Time Setup:** Install the official `microg-*-icon-arm64-v8a.apk` from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) before signing in to **YouTube**, **YouTube Music**, **Google Photos**, or **Truecaller**.
@@ -132,6 +132,8 @@ Requires **Node.js ≥ 20**, **Java 21**, and **Python 3** (`pip install -r requ
 │   ├── mightymich-builder.mjs          # MightyMichs wrapper around morphe.mjs
 │   ├── builder-common.mjs              # Shared CLI wrapper & release-notes helpers
 │   ├── reddit-dex-fix.mjs              # Reddit Play Integrity attestation fix
+│   ├── truecaller-fix.mjs              # Truecaller HevalControls default & Premium UI verifier
+│   ├── inshot-fix.mjs                  # InShot native libisvideoengine.so kill & Pro gate fix
 │   ├── check.mjs                       # Offline validation & unit test suite (`npm run check`)
 │   ├── status.mjs                      # Project status dashboard (`npm run status`)
 │   ├── apkmirror_download.py           # APKMirror downloader

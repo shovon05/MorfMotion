@@ -138,9 +138,23 @@ for (const file of optionsFiles) {
       assert.equal(bundles[0].patches['Spoof signature']?.enabled, true, 'Reddit "Spoof signature" must be enabled');
     } else if (label === 'config/heval/truecaller-options.json') {
       assert.equal(bundles.length, 1, 'Truecaller options should contain a single consolidated bundle entry');
-      assert.equal(bundles[0].patches['GmsCore support']?.enabled, true, 'Truecaller "GmsCore support" must be enabled for non-root builds');
-      assert.equal(bundles[0].patches['Spoof signature']?.enabled, true, 'Truecaller "Spoof signature" must be enabled');
-      assert.equal(bundles[0].patches['Enable Premium']?.enabled, true, 'Truecaller "Enable Premium" should be enabled');
+      for (const requiredPatch of [
+        'GmsCore support',
+        'Spoof signature',
+        'Enable Premium',
+        'Disable ads',
+        'Patch settings',
+        'Disable nags',
+        'Hide promotions',
+        'Hide Premium tab',
+        'Hide subscription offers',
+        'Hide profile menu items',
+        'Hide Assistant tab',
+        'Hide family button',
+        'Disable Who viewed me',
+      ]) {
+        assert.equal(bundles[0].patches[requiredPatch]?.enabled, true, `Truecaller "${requiredPatch}" must be enabled`);
+      }
     } else if (label === 'config/mightymich/inshot-options.json') {
       assert.equal(bundles.length, 1, 'InShot options should contain a single consolidated bundle entry');
       assert.equal(bundles[0].patches['Fix video engine on re-sign']?.enabled, true, 'InShot "Fix video engine on re-sign" must be enabled');
@@ -388,6 +402,33 @@ try {
   assert.ok(javaSrc.includes('isUnpatchedPlayIntegrityStoreCheck'));
   assert.ok(javaSrc.includes('ApkUtils.INSTANCE.signApk'));
   assert.ok(javaSrc.includes('ApkVerifier'));
+
+  const inshotFix = await import(pathToFileURL(join(root, 'scripts/inshot-fix.mjs')).href);
+  const brokenInshotOpts = [{ meta: {}, patches: { 'Fix video engine on re-sign': { enabled: false }, 'Unlock Premium': { enabled: false } } }];
+  const fixedInshot = inshotFix.ensureInshotOptionsData(brokenInshotOpts);
+  assert.equal(fixedInshot.changed, true);
+  assert.equal(fixedInshot.data[0].patches['Fix video engine on re-sign'].enabled, true);
+  assert.equal(fixedInshot.data[0].patches['Unlock Premium'].enabled, true);
+  assert.equal(inshotFix.ensureInshotOptionsData(fixedInshot.data).changed, false);
+  const inshotJava = inshotFix.inshotFixJavaSource();
+  assert.ok(inshotJava.includes('patchArm64VideoEngine'));
+  assert.ok(inshotJava.includes('patchArm32VideoEngine'));
+  assert.ok(inshotJava.includes('SubscribeProOfHw'));
+  assert.ok(inshotJava.includes('ApkVerifier'));
+
+  const truecallerFix = await import(pathToFileURL(join(root, 'scripts/truecaller-fix.mjs')).href);
+  const brokenTcOpts = [{ meta: {}, patches: { 'Hide Premium tab': { enabled: false }, 'Enable Premium': { enabled: false } } }];
+  const fixedTc = truecallerFix.ensureTruecallerOptionsData(brokenTcOpts);
+  assert.equal(fixedTc.changed, true);
+  for (const patchName of truecallerFix.TRUECALLER_REQUIRED_ENABLED_PATCHES) {
+    assert.equal(fixedTc.data[0].patches[patchName].enabled, true);
+  }
+  assert.equal(truecallerFix.ensureTruecallerOptionsData(fixedTc.data).changed, false);
+  const tcJava = truecallerFix.truecallerFixJavaSource();
+  assert.ok(tcJava.includes('rewriteRegistryDefaults'));
+  assert.ok(tcJava.includes('truecaller.hide_profile_premium_banner'));
+  assert.ok(tcJava.includes('truecaller.disable_who_viewed_me'));
+  assert.ok(tcJava.includes('ApkVerifier'));
 
   pass('unit:release-and-patch-helpers');
 } catch (err) {
