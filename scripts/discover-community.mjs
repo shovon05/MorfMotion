@@ -66,17 +66,23 @@ export function slugifyAppId(packageName, fallback = "app") {
 }
 
 export function extractPatchReposFromAwesomeReadme(markdown) {
+  // The awesome-morphe list is the approval source: accept every repo it
+  // links (official Morphe tooling excluded). Whether a repo really ships
+  // patches is verified downstream by requiring a .mpp release asset.
   const repos = new Set();
   const re = /https:\/\/github\.com\/([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)/g;
   let m;
   while ((m = re.exec(String(markdown || ""))) !== null) {
     const repo = m[1].replace(/\.git$/i, "");
     const low = repo.toLowerCase();
-    // Skip official Morphe tooling/docs repos and known non-patch utilities.
-    if (low.startsWith("morpheapp/") || low.includes("awesome-morphe") || low.includes("morphe-manager")) continue;
-    if (/(patches|piko|hush|de-?vanced|de-?waze|pixelboard|chrome-morphe|patcheddit)/i.test(repo)) {
-      repos.add(repo);
-    }
+    const name = low.split("/")[1] || "";
+    if (
+      low.startsWith("morpheapp/")
+      || low.includes("awesome-morphe")
+      || /morphe-(cli|manager|api|sdk|website|docs)$/.test(name)
+      || ["website", "docs", "homebrew-tap"].includes(name)
+    ) continue;
+    repos.add(repo);
   }
   return [...repos].sort();
 }
@@ -262,7 +268,7 @@ async function main() {
   const tagIdx = args.indexOf("--tag");
   const tag = tagIdx !== -1 && args[tagIdx + 1] ? args[tagIdx + 1] : "explore-release";
 
-  const { EXPLORE_SPECS } = await import("./explore-builder.mjs");
+  const { allExploreSpecs } = await import("./explore-builder.mjs");
 
   let existingAssets = [];
   try {
@@ -278,7 +284,7 @@ async function main() {
 
   if (cmd === "plan") {
     const plan = await discoverCommunityUpdates({
-      specs: EXPLORE_SPECS,
+      specs: allExploreSpecs(),
       existingAssets,
       force,
     });

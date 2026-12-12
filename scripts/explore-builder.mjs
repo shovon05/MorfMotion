@@ -789,7 +789,9 @@ function loadDiscoveredSpecs() {
   }
 }
 
-const ALL_EXPLORE_SPECS = (() => {
+export function allExploreSpecs() {
+  // Re-reads discovered specs on every call so targets persisted moments
+  // ago in the same run (auto-discovery) resolve immediately.
   const base = [...EXPLORE_SPECS];
   const seenIds = new Set(base.map((s) => s.id));
   const seenPkgs = new Set(base.map((s) => s.packageName));
@@ -801,7 +803,9 @@ const ALL_EXPLORE_SPECS = (() => {
     base.push(extra);
   }
   return base;
-})();
+}
+
+const ALL_EXPLORE_SPECS = allExploreSpecs();
 
 export const EXPLORE_BATCHES = [...new Set(ALL_EXPLORE_SPECS.map((spec) => spec.batch))];
 export const exploreCatalog = Object.fromEntries(ALL_EXPLORE_SPECS.map((spec) => [spec.id, spec]));
@@ -855,26 +859,28 @@ function parseCliArgs(argv) {
 }
 
 export function resolveSelectedSpecs({ targets = [], batch = "" } = {}) {
-  let pool = ALL_EXPLORE_SPECS;
+  let pool = allExploreSpecs();
   if (batch && batch !== "all") {
     pool = pool.filter((spec) => spec.batch === batch);
     if (!pool.length) {
-      throw new Error(`Unknown explore batch "${batch}". Valid batches: ${EXPLORE_BATCHES.join(", ")}`);
+      const batches = [...new Set(allExploreSpecs().map((s) => s.batch))];
+      throw new Error(`Unknown explore batch "${batch}". Valid batches: ${batches.join(", ")}`);
     }
   }
   if (!targets.length || targets.includes("all")) {
     return pool;
   }
   const byId = new Map(pool.map((spec) => [spec.id, spec]));
+  const poolBatches = new Set(pool.map((spec) => spec.batch));
   const selected = [];
   for (const token of targets) {
-    if (EXPLORE_BATCHES.includes(token)) {
+    if (poolBatches.has(token)) {
       selected.push(...pool.filter((spec) => spec.batch === token));
       continue;
     }
     const found = byId.get(token);
     if (!found) {
-      throw new Error(`Unknown explore target "${token}". Valid targets: ${ALL_EXPLORE_SPECS.map((s) => s.id).join(", ")}`);
+      throw new Error(`Unknown explore target "${token}". Valid targets: ${pool.map((s) => s.id).join(", ")}`);
     }
     selected.push(found);
   }

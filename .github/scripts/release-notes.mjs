@@ -143,7 +143,7 @@ if (existsSync('output')) {
 
     entries.push({
       appName,
-      row: `| ${iconHtml} | **${appName}** | \`${res.packageVersion || 'unknown'}\` | [${opts.repo} \`${patchesTag}\`](${patchesUrl}) | ${desc}${statusNote} |`,
+      row: `| ${iconHtml} | **${appName}**${res.packageName ? `<br><code>${res.packageName}</code>` : ''} | \`${res.packageVersion || 'unknown'}\` | [${opts.repo} \`${patchesTag}\`](${patchesUrl}) | ${desc}${statusNote} |`,
     });
   }
 }

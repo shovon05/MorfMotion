@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: read
+      contents: write
     outputs:
       should_build: ${{ steps.plan.outputs.should_build || 'false' }}
       batches: ${{ steps.plan.outputs.batches || '[]' }}
@@ -68,7 +68,7 @@ jobs:
           import fs from "node:fs";
           import { isScheduledBuildDay } from "./.github/scripts/schedule-guard.mjs";
           import { discoverCommunityUpdates, saveDiscoveryState } from "./scripts/discover-community.mjs";
-          import { EXPLORE_SPECS, resolveSelectedSpecs } from "./scripts/explore-builder.mjs";
+          import { allExploreSpecs, resolveSelectedSpecs } from "./scripts/explore-builder.mjs";
           import { execFileSync } from "node:child_process";
 
           const isSchedule = process.env.EVENT_NAME === "schedule";
@@ -93,7 +93,7 @@ jobs:
           const force = process.env.FORCE_RUN === "true" || (tokens.length > 0 && !tokens.includes("all"));
 
           const plan = await discoverCommunityUpdates({
-            specs: EXPLORE_SPECS,
+            specs: allExploreSpecs(),
             existingAssets,
             force,
           });
@@ -112,6 +112,26 @@ jobs:
           fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_build=${shouldBuild}\nbatches=${JSON.stringify(batches)}\ntargets_arg=${targetsArg || "all"}\n`);
           NODE
 
+      - name: Persist Community discovery state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -f config/community-state.json ]; then git add config/community-state.json; fi
+          if [ -f config/community-discovered.json ]; then git add config/community-discovered.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(community): persist auto-discovered patch targets"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              echo "Discovery push attempt $attempt failed; rebasing onto latest main..."
+              git pull --rebase origin main || git rebase --abort
+              sleep 3
+            done
+          else
+            echo "No discovery state changes to persist."
+          fi
+
   build-batch:
     name: Build Community [${{ matrix.batch }}]
     needs: plan
@@ -126,6 +146,9 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          # Include targets persisted by the plan job in this same run.
+          ref: ${{ github.ref_name }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
@@ -219,6 +242,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

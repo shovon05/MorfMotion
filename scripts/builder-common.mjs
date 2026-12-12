@@ -227,7 +227,7 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
         ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${app.label}" />`
         : "📱";
       rows.push(
-        `| ${iconHtml} | **${app.label}** | \`${app.version}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || "—"} | ✅ ${applied} / ❌ ${failed} | ${status} |`,
+        `| ${iconHtml} | **${app.label}**${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""} | \`${app.version}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || "—"} | ✅ ${applied} / ❌ ${failed} | ${status} |`,
       );
     }
   }

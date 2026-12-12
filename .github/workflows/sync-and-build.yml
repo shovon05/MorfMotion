@@ -623,7 +623,7 @@ jobs:
               "",
               "| Icon | App name | Version | Patch version | Short description |",
               "| :---: | :--- | :--- | :--- | :--- |",
-              `| ${iconHtml} | **MicroG-RE** | \`${process.env.RESOLVED_MICROG_TAG}\` | \`official\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
+              `| ${iconHtml} | **MicroG-RE**<br><code>app.revanced.android.gms</code> | \`${process.env.RESOLVED_MICROG_TAG}\` | \`official\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
               "",
               "<details><summary>🔐 SHA-256 Checksum</summary>",
               "",

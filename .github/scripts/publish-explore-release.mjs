@@ -36,6 +36,7 @@ export function buildExploreReleaseNotes({
   const lines = [];
   lines.push('# MorfMotion — Community Builds (Track B)');
   lines.push('');
+  lines.push('> ⚠️ **Caution — community builds:** These patched apps come from third-party community repositories and are **not equally tested** like the Track A favourites. Use at your own risk, and expect occasional breakage when upstream apps or patches change.');
   lines.push('> 📦 **Monthly Community Release Track:** Automated monthly builds across Morphe community patch repositories, kept completely separate from Track A (**My Favourites** on `auto-release`). Stripped to English & Bangla (`en`, `bn`) locales where split-packaged.');
   lines.push('');
   lines.push(`- **Apps Ready**: **${ready.length}**${failed.length ? ` (⚠️ ${failed.length} excluded/skipped — see build notes below)` : ''}`);
@@ -55,8 +56,9 @@ export function buildExploreReleaseNotes({
         ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
         : '📱';
       const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
+      const pkg = item.effectivePackageName || item.packageName;
       lines.push(
-        `| ${iconHtml} | **${item.label}** | \`${item.appVersion}\` | ${patchLink} | ${cleanShortDescription(item)} |`,
+        `| ${iconHtml} | **${item.label}**${pkg ? `<br><code>${pkg}</code>` : ''} | \`${item.appVersion}\` | ${patchLink} | ${cleanShortDescription(item)} |`,
       );
     }
     lines.push('');
@@ -70,7 +72,8 @@ export function buildExploreReleaseNotes({
     lines.push('| App | Repo | Reason |');
     lines.push('| :--- | :--- | :--- |');
     for (const item of failed) {
-      lines.push(`| **${item.label}** | ${item.patchesRepo} | ${item.error || 'Build or verification failed'} |`);
+      const failedPkg = item.effectivePackageName || item.packageName;
+      lines.push(`| **${item.label}**${failedPkg ? `<br><code>${failedPkg}</code>` : ''} | ${item.patchesRepo} | ${item.error || 'Build or verification failed'} |`);
     }
     lines.push('');
     lines.push('</details>');
