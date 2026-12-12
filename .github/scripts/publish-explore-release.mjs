@@ -115,15 +115,15 @@ export function buildExploreReleaseNotes({
   lines.push('');
 
   if (ready.length) {
-    lines.push('| App | Preset | Patch & Version | MicroG | Description |');
-    lines.push('| :--- | :--- | :--- | :--- | :--- |');
+    lines.push('| App | Preset | Patch & Version | Description |');
+    lines.push('| :--- | :--- | :--- | :--- |');
     for (const item of ready) {
       const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
         ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
         : '📱';
       const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
       const pkg = item.effectivePackageName || item.packageName;
-      const appInner = `${iconHtml}<br>**${item.label}**${pkg ? `<br><code>${pkg}</code>` : ''}`;
+      const appInner = `${iconHtml}<br>**${item.label}**${pkg ? `<br><code>${pkg}</code>` : ''}${item.microgRequired ? '<br><sub>Requires MicroG-RE</sub>' : ''}`;
       const downloadUrl = item.artifactName && item.artifactName !== '—'
         ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
         : '';
@@ -131,7 +131,7 @@ export function buildExploreReleaseNotes({
       const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
       const patchCell = `${patchLink}${usage}<br>App \`${item.appVersion}\` · Built ${fmtDate(item.builtAt)}`;
       lines.push(
-        `| ${appCell} | ${presetCellFor(item.id)} | ${patchCell} | ${item.microgRequired ? 'Required' : '—'} | ${cleanShortDescription(item)} |`,
+        `| ${appCell} | ${presetCellFor(item.id)} | ${patchCell} | ${cleanShortDescription(item)} |`,
       );
     }
     lines.push('');

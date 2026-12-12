@@ -229,7 +229,10 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       const iconHtml = fs.existsSync(join(root, "assets", "icons", `${iconId}.png`))
         ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${app.label}" />`
         : "📱";
-      const appInner = `${iconHtml}<br>**${app.label}**${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""}`;
+      const microgMap = { "google-photos": true, truecaller: true, inshot: false };
+      const microgRequired = typeof entry.microgRequired === "boolean" ? entry.microgRequired : Boolean(microgMap[iconId]);
+      const microgNote = microgRequired ? "<br><sub>Requires MicroG-RE</sub>" : "";
+      const appInner = `${iconHtml}<br>**${app.label}**${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""}${microgNote}`;
       const releaseTag = process.env.RELEASE_TAG || "auto-release";
       const downloadUrl = ok && artifact !== "N/A"
         ? `https://github.com/${ghRepo}/releases/download/${releaseTag}/${encodeURIComponent(artifact)}`
@@ -242,21 +245,19 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       const presetCell = presetFile
         ? `[📋 ${presetFile.replace(/\.txt$/i, "")} preset](https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(presetFile)})`
         : "—";
-      const microgMap = { "google-photos": true, truecaller: true, inshot: false };
-      const microgRequired = typeof entry.microgRequired === "boolean" ? entry.microgRequired : Boolean(microgMap[iconId]);
       const builtDate = new Date(entry.builtAt || Date.now());
       const builtStr = Number.isNaN(builtDate.getTime())
         ? "—"
         : builtDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
       const sourceCell = `${[...sourceCells, `✅ ${applied} / ❌ ${failed}<br>App \`${app.version}\` · Built ${builtStr}`].join("<br>")}`;
       rows.push(
-        `| ${appCell} | ${presetCell} | ${sourceCell} | ${microgRequired ? "Required" : "—"} | ${stats?.sizeMb || "—"} | ${status} |`,
+        `| ${appCell} | ${presetCell} | ${sourceCell} | ${stats?.sizeMb || "—"} | ${status} |`,
       );
     }
   }
 
   if (rows.length) {
-    lines.push("| App | Preset | Patch & Version | MicroG | Size | Status |");
+    lines.push("| App | Preset | Patch & Version | Size | Status |");
     lines.push("| :--- | :--- | :--- | :--- | ---: | :--- |");
     lines.push(...rows);
     lines.push("");

@@ -576,7 +576,7 @@ try {
     }],
     certSha256: 'B1:66',
   });
-  assert.ok(sampleExploreMd.includes('| App | Preset | Patch & Version | MicroG | Description |'));
+  assert.ok(sampleExploreMd.includes('| App | Preset | Patch & Version | Description |'));
   assert.ok(sampleExploreMd.includes('⚠️ Community builds are not equally tested. Use at your own risk.'));
   assert.ok(sampleExploreMd.indexOf('Discord (Venus Clone)') < sampleExploreMd.indexOf('Zeta App'));
 

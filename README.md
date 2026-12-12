@@ -95,8 +95,9 @@ All production artifacts target **`arm64-v8a`**, require **no root access**, and
 
 > \*Automatic fallback acquisition chain if primary mirror fails: `apkmirror` → `apkpure` → `uptodown` → `divxland`.
 
-Release tables use the same layout — **App** (icon, name, package) · **Version** · **Source & Patches**
-(link + ✅/❌ usage) · **MicroG** · **Description** — always sorted alphabetically by app name.
+Release tables use the same layout — **App** (icon, name, package, MicroG note) · **Preset** ·
+**Patch & Version** (source, patch usage, app version, built date) · **Description** — always
+sorted alphabetically by app name, with the app cell linking straight to its APK download.
 
 ### Post-Patch Binary & Bytecode Instrumentation
 

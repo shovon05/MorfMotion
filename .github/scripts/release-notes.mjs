@@ -177,17 +177,17 @@ if (existsSync('output')) {
     const desc = APP_DESCRIPTIONS[res.baseApp] || APP_DESCRIPTIONS[res.app] || APP_DESCRIPTIONS[iconId] || 'Patched non-root Android app.';
     const statusNote = ok ? '' : ` *(Build failed: ${res.error ? String(res.error).split(/\r?\n/)[0] : 'error'})*`;
 
-    const appInner = `${iconHtml}<br>**${appName}**${res.packageName ? `<br><code>${res.packageName}</code>` : ''}`;
+    const microgNote = MICROG_REQUIRED[iconId] ? '<br><sub>Requires MicroG-RE</sub>' : '';
+    const appInner = `${iconHtml}<br>**${appName}**${res.packageName ? `<br><code>${res.packageName}</code>` : ''}${microgNote}`;
     const downloadUrl = ok && artifact !== 'N/A'
       ? `https://github.com/${ghRepo}/releases/download/${opts.tag}/${encodeURIComponent(artifact)}`
       : '';
     const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
-    const microg = MICROG_REQUIRED[iconId] ? 'Required' : '—';
     const patchCell = `[${opts.repo} \`${patchesTag}\`](${patchesUrl})<br>✅ ${succeeded} / ❌ ${failed}<br>App \`${res.packageVersion || 'unknown'}\` · Built ${fmtShortDate(res.builtAt)}`;
 
     entries.push({
       appName,
-      row: `| ${appCell} | ${presetCellFor(iconId, ghRepo)} | ${patchCell} | ${microg} | ${desc}${statusNote} |`,
+      row: `| ${appCell} | ${presetCellFor(iconId, ghRepo)} | ${patchCell} | ${desc}${statusNote} |`,
     });
   }
 }
@@ -195,8 +195,8 @@ if (existsSync('output')) {
 entries.sort((a, b) => a.appName.localeCompare(b.appName));
 
 if (entries.length) {
-  lines.push('| App | Preset | Patch & Version | MicroG | Description |');
-  lines.push('| :--- | :--- | :--- | :--- | :--- |');
+  lines.push('| App | Preset | Patch & Version | Description |');
+  lines.push('| :--- | :--- | :--- | :--- |');
   lines.push(...entries.map((e) => e.row));
   lines.push('');
   lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);
