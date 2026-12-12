@@ -443,8 +443,10 @@ function discardReleaseOutput(output, label, app = null) {
 }
 
 
-function archiveHasNativeAbi(filePath, abi) {
-  if (!abi || !existsSync(filePath)) return false;
+export function nativeAbisInArchive(filePath) {
+  // Returns sorted ABI list from lib/<abi>/ entries (including nested split
+  // APKs inside bundles), [] for lib-less archives, or null on probe failure.
+  if (!filePath || !existsSync(filePath)) return [];
   try {
     const res = spawnSync(
       pythonCommand(),
@@ -452,28 +454,53 @@ function archiveHasNativeAbi(filePath, abi) {
         "-B",
         "-c",
         "import io,sys,zipfile\n" +
-          "prefix=f'lib/{sys.argv[2]}/'\n" +
+          "def abis_of(z):\n" +
+          "    out=set()\n" +
+          "    for n in z.namelist():\n" +
+          "        p=n.split('/')\n" +
+          "        if len(p)>2 and p[0]=='lib': out.add(p[1])\n" +
+          "    return out\n" +
           "with zipfile.ZipFile(sys.argv[1]) as z:\n" +
-          "    names=z.namelist()\n" +
-          "    if any(n.startswith(prefix) for n in names):\n" +
-          "        print('1'); sys.exit(0)\n" +
-          "    for n in names:\n" +
+          "    found=abis_of(z)\n" +
+          "    for n in z.namelist():\n" +
           "        if n.lower().endswith('.apk'):\n" +
           "            try:\n" +
           "                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:\n" +
-          "                    if any(i.startswith(prefix) for i in inner.namelist()):\n" +
-          "                        print('1'); sys.exit(0)\n" +
+          "                    found|=abis_of(inner)\n" +
           "            except Exception:\n" +
           "                pass\n" +
-          "print('0')\n",
+          "print(','.join(sorted(found)))\n",
         filePath,
-        abi,
       ],
       { encoding: "utf8" },
     );
-    return res.status === 0 && res.stdout.trim() === "1";
+    if (res.status !== 0) return null;
+    return res.stdout.trim().split(",").map((s) => s.trim()).filter(Boolean);
   } catch {
-    return true;
+    return null;
+  }
+}
+
+function archiveHasNativeAbi(filePath, abi) {
+  if (!abi || !existsSync(filePath)) return false;
+  const abis = nativeAbisInArchive(filePath);
+  return abis === null ? true : abis.includes(abi);
+}
+
+function requestedArm64Abi(app) {
+  const raw = app?.artifactAbi || splitList(app?.apkmirrorArch || "")[0] || "";
+  return raw === "arm64-v8a" ? raw : "";
+}
+
+export function assertAbiCompatible(app, file, stage) {
+  const wanted = requestedArm64Abi(app);
+  if (!wanted || !file || !existsSync(file)) return;
+  const abis = nativeAbisInArchive(file);
+  if (abis && abis.length > 0 && !abis.includes(wanted)) {
+    throw new Error(
+      `${app.label}: ${stage} contains no ${wanted} native libs (found: ${abis.join(", ")}); ` +
+      `refusing device-incompatible input for ${wanted} targets.`,
+    );
   }
 }
 
@@ -543,8 +570,8 @@ async function buildApp(app, tools) {
   const needsPostFix = isReddit || isInshot || isTruecaller;
   const isUnsigned = truthy(env("UNSIGNED")) || patchArgs.includes("--unsigned");
   appendSigningArgs(args, { forceUnsigned: needsPostFix });
+  assertAbiCompatible(app, app.input, "input APK");
   const stripLibs = stripLibsForApp(app);
-  const inputHasTargetAbi = stripLibs === "arm64-v8a" && archiveHasNativeAbi(app.input, "arm64-v8a");
   if (stripLibs) {
     args.push("--striplibs", stripLibs);
   }
@@ -560,8 +587,15 @@ async function buildApp(app, tools) {
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
 
-  if (inputHasTargetAbi && usableFile(app.output) && !archiveHasNativeAbi(app.output, "arm64-v8a")) {
-    throw new Error(`${app.label}: patched APK lost lib/arm64-v8a/ binaries after --striplibs arm64-v8a.`);
+  if (stripLibs === "arm64-v8a" && usableFile(app.output)) {
+    const outAbis = nativeAbisInArchive(app.output);
+    const inAbis = nativeAbisInArchive(app.input);
+    if (outAbis && inAbis && inAbis.length > 0 && outAbis.length === 0) {
+      throw new Error(`${app.label}: patched APK lost all native libs present in input (${inAbis.join(", ")}).`);
+    }
+    if (outAbis && outAbis.length > 0 && !outAbis.includes("arm64-v8a")) {
+      throw new Error(`${app.label}: patched APK contains no lib/arm64-v8a/ binaries (found: ${outAbis.join(", ")}); refusing device-incompatible output.`);
+    }
   }
 
   if (needsPostFix && usableFile(app.output)) {
@@ -1796,7 +1830,7 @@ async function downloadApkApp(app, { force = false, patchesList = null } = {}) {
 
       for (const source of sources) {
         try {
-          return await downloadExactApkFromSource(source, app, {
+          const downloaded = await downloadExactApkFromSource(source, app, {
             selectedVersion,
             force,
             patchesList,
@@ -1804,6 +1838,8 @@ async function downloadApkApp(app, { force = false, patchesList = null } = {}) {
             existing,
             desiredVersion: selectedVersion,
           });
+          assertAbiCompatible(app, app.input, `${apkSourceLabel(source)} download for ${selectedVersion}`);
+          return downloaded;
         } catch (error) {
           exactErrors.push(`${apkSourceLabel(source)} ${selectedVersion}: ${error.message}`);
           console.warn(`${app.label}: ${apkSourceLabel(source)} ${selectedVersion} download failed: ${error.message}`);
@@ -1864,8 +1900,9 @@ async function downloadLatestApkFromSources(
 
   for (const source of sources) {
     try {
+      let downloaded;
       if (source === "apkmirror") {
-        return await downloadWithPythonApkmirror(app, {
+        downloaded = await downloadWithPythonApkmirror(app, {
           selectedVersion: "",
           force,
           patchesList,
@@ -1876,20 +1913,16 @@ async function downloadLatestApkFromSources(
           fallbackReason,
           forcePatchRequired: Boolean(fallbackReason),
         });
-      }
-
-      if (source === "apkpure") {
-        return await downloadApkpureLatestApp(app, {
+      } else if (source === "apkpure") {
+        downloaded = await downloadApkpureLatestApp(app, {
           force,
           metadataFile,
           existing,
           desiredVersion,
           fallbackReason,
         });
-      }
-
-      if (source === "uptodown") {
-        return await downloadWithUptodown(app, {
+      } else if (source === "uptodown") {
+        downloaded = await downloadWithUptodown(app, {
           selectedVersion: "",
           force,
           patchesList,
@@ -1900,10 +1933,8 @@ async function downloadLatestApkFromSources(
           fallbackReason,
           forcePatchRequired: Boolean(fallbackReason),
         });
-      }
-
-      if (source === "divxland") {
-        return await downloadWithDivxland(app, {
+      } else if (source === "divxland") {
+        downloaded = await downloadWithDivxland(app, {
           selectedVersion: "",
           force,
           patchesList,
@@ -1914,9 +1945,11 @@ async function downloadLatestApkFromSources(
           fallbackReason,
           forcePatchRequired: Boolean(fallbackReason),
         });
+      } else {
+        throw new Error(`Unsupported APK source "${source}"`);
       }
-
-      throw new Error(`Unsupported APK source "${source}"`);
+      assertAbiCompatible(app, app.input, `${apkSourceLabel(source)} latest download`);
+      return downloaded;
     } catch (error) {
       latestErrors.push(`${apkSourceLabel(source)}: ${error.message}`);
     }

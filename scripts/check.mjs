@@ -3,7 +3,8 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -394,6 +395,35 @@ try {
   assert.equal(parsed.length, 2);
   assert.deepEqual(parsed[0], { index: 3, name: 'Spoof signature', enabled: false, packages: [] });
   assert.deepEqual(parsed[1], { index: 144, name: 'Spoof signature', enabled: true, packages: ['com.reddit.frontpage'] });
+
+  // ABI gate: wrong-ABI bundle inputs must be rejected, never silently patched
+  // into device-incompatible APKs (e.g. armeabi-only builds for arm64 devices).
+  const abiDir = mkdtempSync(join(tmpdir(), 'morfmotion-abi-'));
+  const abiBundle = join(abiDir, 'bundle.apkm');
+  const abiArm64 = join(abiDir, 'arm64.apk');
+  const abiPure = join(abiDir, 'pure.apk');
+  const abiPy = detectPython() || 'python3';
+  const abiMk = spawnSync(abiPy, [
+    '-c',
+    "import io,sys,zipfile\n"
+      + "inner=io.BytesIO()\n"
+      + "with zipfile.ZipFile(inner,'w') as z: z.writestr('lib/armeabi-v7a/libx.so',b'x')\n"
+      + "with zipfile.ZipFile(sys.argv[1],'w') as z:\n"
+      + "    z.writestr('split.apk',inner.getvalue())\n"
+      + "    z.writestr('AndroidManifest.xml',b'x')\n"
+      + "with zipfile.ZipFile(sys.argv[2],'w') as z: z.writestr('lib/arm64-v8a/libx.so',b'x')\n"
+      + "with zipfile.ZipFile(sys.argv[3],'w') as z: z.writestr('classes.dex',b'x')\n",
+    abiBundle, abiArm64, abiPure,
+  ], { encoding: 'utf8' });
+  assert.equal(abiMk.status, 0, abiMk.stderr);
+  assert.deepEqual(morpheMod.nativeAbisInArchive(abiBundle), ['armeabi-v7a']);
+  assert.throws(
+    () => morpheMod.assertAbiCompatible({ label: 'T', apkmirrorArch: 'arm64-v8a' }, abiBundle, 'test input'),
+    /contains no arm64-v8a native libs/,
+  );
+  morpheMod.assertAbiCompatible({ label: 'T', apkmirrorArch: 'arm64-v8a' }, abiArm64, 'test input');
+  morpheMod.assertAbiCompatible({ label: 'T', apkmirrorArch: 'arm64-v8a' }, abiPure, 'test input');
+  rmSync(abiDir, { recursive: true, force: true });
 
   const morpheReleaseCheck = spawnSync(process.execPath, [join(root, 'scripts/morphe.mjs'), 'release-check'], {
     cwd: root,
