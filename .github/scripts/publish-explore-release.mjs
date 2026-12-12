@@ -51,7 +51,9 @@ export function buildExploreReleaseNotes({
     lines.push('| Icon | App name | Version | Patch version | Short description |');
     lines.push('| :---: | :--- | :--- | :--- | :--- |');
     for (const item of ready) {
-      const iconHtml = `<img src="https://raw.githubusercontent.com/${repoSlug}/main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`;
+      const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
+        ? `<img src="https://raw.githubusercontent.com/${repoSlug}/main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
+        : '📱';
       const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
       lines.push(
         `| ${iconHtml} | **${item.label}** | \`${item.appVersion}\` | ${patchLink} | ${cleanShortDescription(item)} |`,

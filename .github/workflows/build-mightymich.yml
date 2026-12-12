@@ -103,17 +103,19 @@ jobs:
     name: Build MightyMichs InShot APK
     runs-on: ubuntu-latest
     permissions:
-      actions: write
       contents: write
 
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          # workflow_call from sync-and-build: use latest main (just-refreshed configs).
+          ref: ${{ github.event_name == 'workflow_call' && 'main' || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -190,7 +192,37 @@ jobs:
           KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
           SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorfMotion' }}
           GITHUB_TOKEN: ${{ github.token }}
+          MORPHE_EXTRACT_ICON_DIR: output/icons
         run: node scripts/mightymich-builder.mjs build
+
+      - name: Sync extracted app icons to repository
+        if: ${{ inputs.create_release && github.ref_name == 'main' }}
+        run: |
+          shopt -s nullglob
+          icon_files=(output/icons/*.png)
+          if [ ${#icon_files[@]} -eq 0 ]; then
+            echo "::warning::No extracted app icons in output/icons; release notes will use placeholders for missing icons."
+            exit 0
+          fi
+          mkdir -p assets/icons
+          cp -f output/icons/*.png assets/icons/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/icons
+          if git diff --cached --quiet; then
+            echo "App icons unchanged; nothing to sync."
+            exit 0
+          fi
+          git commit -m "chore(icons): sync extracted app icons"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Icon push attempt $attempt failed; rebasing onto latest main..."
+            git pull --rebase origin main || git rebase --abort
+            sleep 3
+          done
+          echo "::warning::Could not push synced app icons after 3 attempts; continuing without them."
 
       - name: Validate release outputs
         if: ${{ inputs.create_release }}
@@ -262,6 +294,7 @@ jobs:
           name: mightymich-patched-apks
           path: |
             output/*.apk
+            output/icons/*.png
             output/*-result.json
             release-notes.md
           if-no-files-found: error

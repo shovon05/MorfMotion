@@ -39,6 +39,9 @@ jobs:
   plan:
     name: Resolve Community Update Plan
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     outputs:
       should_build: ${{ steps.plan.outputs.should_build || 'false' }}
       batches: ${{ steps.plan.outputs.batches || '[]' }}
@@ -50,7 +53,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Check month-end Asia/Dhaka schedule & upstream changes
         id: plan
@@ -114,6 +117,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.should_build == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -126,7 +130,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Set up Java
         uses: actions/setup-java@v6
@@ -205,8 +209,11 @@ jobs:
   publish-explore:
     name: Publish Community Builds (explore-release)
     needs: [plan, build-batch]
-    if: always() && !cancelled() && needs.plan.outputs.should_build == 'true'
+    # Never publish on partial matrix failure: release notes are built from
+    # this run's manifests only, so a dropped batch would vanish from the table.
+    if: always() && !cancelled() && needs.plan.outputs.should_build == 'true' && needs.build-batch.result == 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -216,7 +223,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Download all Community batch artifacts
         uses: actions/download-artifact@v8
@@ -247,10 +254,22 @@ jobs:
           NODE
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/icons config/community-state.json config/community-discovered.json || true
+          # Add paths individually: `git add` with a missing pathspec fails
+          # and stages NOTHING, which previously meant icons/state never
+          # reached the repository (masked by `|| true`).
+          git add assets/icons
+          if [ -f config/community-state.json ]; then git add config/community-state.json; fi
+          if [ -f config/community-discovered.json ]; then git add config/community-discovered.json; fi
           if ! git diff --cached --quiet; then
             git commit -m "chore(community): sync icons and incremental build state"
-            git push
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              echo "Community sync push attempt $attempt failed; rebasing onto latest main..."
+              git pull --rebase origin main || git rebase --abort
+              sleep 3
+            done
           fi
 
       - name: Publish aggregated Community Builds to explore-release

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+from __future__ import annotations
+
 import argparse
 import contextlib
 import json
@@ -27,7 +29,7 @@ def robust_downloader(api, url, out_dir):
     scraper = cloudscraper.create_scraper()
     
     print(f"Requesting download URL: {url}", file=sys.stderr)
-    response = scraper.get(url, headers=headers, stream=True, allow_redirects=True)
+    response = scraper.get(url, headers=headers, stream=True, allow_redirects=True, timeout=90)
     if response.status_code != 200:
         raise RuntimeError(f"Failed to connect to download URL, status code: {response.status_code}")
         
@@ -41,7 +43,15 @@ def robust_downloader(api, url, out_dir):
     else:
         fname = "downloaded_file.apk"
 
-    dest_path = os.path.realpath(os.path.join(out_dir, "apks", fname))
+    # The filename is server-controlled: strip any directory components and
+    # verify containment so a hostile response cannot write outside out_dir.
+    fname = Path(fname.replace("\\", "/")).name
+    if fname in ("", ".", ".."):
+        fname = "downloaded_file.apk"
+    dest_root = os.path.realpath(os.path.join(out_dir, "apks"))
+    dest_path = os.path.realpath(os.path.join(dest_root, fname))
+    if os.path.commonpath([dest_path, dest_root]) != dest_root:
+        raise RuntimeError(f"Refusing unsafe download filename: {fname!r}")
     os.makedirs(os.path.dirname(dest_path), exist_ok=True)
     
     total_size = int(response.headers.get("content-length", 0))
@@ -63,13 +73,13 @@ def robust_downloader(api, url, out_dir):
                         headers["Range"] = f"bytes={downloaded_size}-"
                         mode = "ab"
                         print(f"Attempt {attempt}/{max_retries}: Resuming from byte {downloaded_size}...", file=sys.stderr)
-                        response = scraper.get(url, headers=headers, stream=True, allow_redirects=True)
+                        response = scraper.get(url, headers=headers, stream=True, allow_redirects=True, timeout=90)
                         if response.status_code != 206:
                             print("Server does not support range requests. Restarting download...", file=sys.stderr)
                             downloaded_size = 0
                             mode = "wb"
                             headers.pop("Range", None)
-                            response = scraper.get(url, headers=headers, stream=True, allow_redirects=True)
+                            response = scraper.get(url, headers=headers, stream=True, allow_redirects=True, timeout=90)
                     else:
                         print("File downloaded completely!", file=sys.stderr)
                         return dest_path
@@ -77,7 +87,7 @@ def robust_downloader(api, url, out_dir):
                     downloaded_size = 0
                     mode = "wb"
                     headers.pop("Range", None)
-                    response = scraper.get(url, headers=headers, stream=True, allow_redirects=True)
+                    response = scraper.get(url, headers=headers, stream=True, allow_redirects=True, timeout=90)
             
             if response.status_code not in (200, 206):
                 raise IOError(f"Bad status code from server: {response.status_code}")

@@ -553,6 +553,12 @@ try {
   assert.equal(schedGuard.isScheduledBuildDay('2026-02-28T08:00:00Z', { mode: 'month-end' }).due, true);
   assert.equal(schedGuard.isScheduledBuildDay('2026-02-15T08:00:00Z', { mode: 'month-end' }).due, false);
   assert.equal(schedGuard.isScheduledBuildDay('2026-02-15T17:50:00Z', { mode: 'bimonthly' }).due, true);
+  // Runner delayed ~4h past Dhaka midnight must still count as the target day.
+  assert.equal(schedGuard.isScheduledBuildDay('2026-12-15T21:50:00Z', { mode: 'bimonthly' }).due, true);
+  assert.equal(schedGuard.isScheduledBuildDay('2026-04-30T20:00:00Z', { mode: 'bimonthly' }).due, true);
+  // Non-target candidate days must not false-fire via the jitter lookback.
+  assert.equal(schedGuard.isScheduledBuildDay('2026-04-29T08:00:00Z', { mode: 'month-end' }).due, false);
+  assert.equal(schedGuard.isScheduledBuildDay('2026-04-28T17:50:00Z', { mode: 'bimonthly' }).due, false);
 
   const discoverMod = await import(pathToFileURL(join(root, 'scripts/discover-community.mjs')).href);
   assert.ok(discoverMod.TRACK_A_PACKAGES.has('com.google.android.youtube'));

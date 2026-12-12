@@ -94,7 +94,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Verify Bi-Monthly Schedule Window
         id: schedule
@@ -500,15 +500,13 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Check out release helper scripts
+      - name: Check out repository
         uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Download & Publish Stable MicroG-RE APK
         env:
@@ -524,29 +522,37 @@ jobs:
           fi
 
           gh api "$endpoint" > microg-release.json
-          eval "$(node -e '
-            const fs = require("node:fs");
-            const rel = JSON.parse(fs.readFileSync("microg-release.json", "utf8"));
-            if (rel.draft || rel.prerelease) {
-              throw new Error(`Refusing non-stable MicroG-RE release: ${rel.tag_name}`);
-            }
-            const assets = rel.assets || [];
-            const chosen =
-              assets.find((a) => /-icon-arm64-v8a\.apk$/i.test(a.name)) ||
-              assets.find((a) => /-arm64-v8a\.apk$/i.test(a.name) && !/-noicon-/i.test(a.name)) ||
-              assets.find((a) => /-arm64-v8a\.apk$/i.test(a.name)) ||
-              assets.find((a) => /\.apk$/i.test(a.name) && !/-noicon/i.test(a.name)) ||
-              assets.find((a) => /\.apk$/i.test(a.name));
-            if (!chosen) {
-              throw new Error(`No APK asset found in MorpheApp/MicroG-RE ${rel.tag_name}`);
-            }
-            const sh = (s) => JSON.stringify(String(s || ""));
-            process.stderr.write(`Selected MicroG-RE ${rel.tag_name}: ${chosen.name} (${chosen.size} bytes)\n`);
-            console.log(`export RESOLVED_MICROG_TAG=${sh(rel.tag_name)}`);
-            console.log(`export RESOLVED_MICROG_URL=${sh(rel.html_url || "https://github.com/MorpheApp/MicroG-RE/releases")}`);
-            console.log(`export MICROG_ASSET_NAME=${sh(chosen.name)}`);
-            console.log(`export MICROG_ASSET_DIGEST=${sh(chosen.digest || "")}`);
-          ')"
+          # Write upstream-derived values to a single-quoted env file instead
+          # of eval'ing them: tag/asset characters like $, ` or " must never
+          # execute, and a failing node snippet must fail the step under set -e.
+          node <<'NODE' > microg-env.sh
+          const fs = require("node:fs");
+          const rel = JSON.parse(fs.readFileSync("microg-release.json", "utf8"));
+          if (rel.draft || rel.prerelease) {
+            throw new Error(`Refusing non-stable MicroG-RE release: ${rel.tag_name}`);
+          }
+          const assets = rel.assets || [];
+          const chosen =
+            assets.find((a) => /-icon-arm64-v8a\.apk$/i.test(a.name)) ||
+            assets.find((a) => /-arm64-v8a\.apk$/i.test(a.name) && !/-noicon-/i.test(a.name)) ||
+            assets.find((a) => /-arm64-v8a\.apk$/i.test(a.name)) ||
+            assets.find((a) => /\.apk$/i.test(a.name) && !/-noicon/i.test(a.name)) ||
+            assets.find((a) => /\.apk$/i.test(a.name));
+          if (!chosen) {
+            throw new Error(`No APK asset found in MorpheApp/MicroG-RE ${rel.tag_name}`);
+          }
+          const sh = (s) => `'${String(s || "").replaceAll("'", "'\\''")}'`;
+          process.stderr.write(`Selected MicroG-RE ${rel.tag_name}: ${chosen.name} (${chosen.size} bytes)\n`);
+          console.log(`RESOLVED_MICROG_TAG=${sh(rel.tag_name)}`);
+          console.log(`RESOLVED_MICROG_URL=${sh(rel.html_url || "https://github.com/MorpheApp/MicroG-RE/releases")}`);
+          console.log(`MICROG_ASSET_NAME=${sh(chosen.name)}`);
+          console.log(`MICROG_ASSET_DIGEST=${sh(chosen.digest || "")}`);
+          NODE
+          set -a
+          . ./microg-env.sh
+          set +a
+          test -n "$RESOLVED_MICROG_TAG"
+          test -n "$MICROG_ASSET_NAME"
 
           gh release download "$RESOLVED_MICROG_TAG" \
             --repo MorpheApp/MicroG-RE \
@@ -566,6 +572,8 @@ jobs:
               exit 1
             fi
             echo "Verified SHA-256: $actual"
+          else
+            echo "::warning::No SHA-256 digest published for $MICROG_ASSET_NAME; skipping asset verification."
           fi
 
           CLEAN_MICROG_VER="${RESOLVED_MICROG_TAG#v}"
@@ -573,12 +581,36 @@ jobs:
           APK_PATH="microg-dist/${MICROG_RENAMED}"
           mv -f "$RAW_APK_PATH" "$APK_PATH"
 
+          # Extract the launcher icon and sync it to main BEFORE publishing
+          # release notes that reference assets/icons/microg-re.png.
+          mkdir -p assets/icons
+          if python3 scripts/apk_utils.py extract-icon --apk "$APK_PATH" --out assets/icons/microg-re.png; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/icons/microg-re.png
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(icons): sync MicroG-RE app icon"
+              for attempt in 1 2 3; do
+                if git push origin HEAD:main; then
+                  break
+                fi
+                echo "MicroG-RE icon push attempt $attempt failed; rebasing onto latest main..."
+                git pull --rebase origin main || git rebase --abort
+                sleep 3
+              done
+            fi
+          else
+            echo "::warning::Could not extract MicroG-RE icon; release notes will fall back to a placeholder."
+          fi
+
           export APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
           export APK_PATH MICROG_RENAMED
           node -e '
             const fs = require("node:fs");
             const sizeMb = `${(fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1)} MB`;
-            const iconHtml = `<img src="https://raw.githubusercontent.com/${process.env.TARGET_REPO}/main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`;
+            const iconHtml = fs.existsSync("assets/icons/microg-re.png")
+              ? `<img src="https://raw.githubusercontent.com/${process.env.TARGET_REPO}/main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`
+              : "📱";
             const md = [
               "## MicroG-RE Companion APK",
               "",

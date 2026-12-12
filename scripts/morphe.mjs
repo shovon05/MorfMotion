@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, readFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { Readable } from "node:stream";
@@ -704,15 +705,35 @@ async function ensureTools(force = false) {
   return { cli, patches };
 }
 
+function verifyAssetDigest(file, digest, label) {
+  const match = /^sha256:([0-9a-fA-F]{64})$/.exec(String(digest || ""));
+  if (!match) return;
+  const actual = createHash("sha256").update(readFileSync(file)).digest("hex");
+  if (actual.toLowerCase() !== match[1].toLowerCase()) {
+    throw new Error(`SHA-256 mismatch for ${label}: expected ${match[1]}, got ${actual}`);
+  }
+  console.log(`Verified SHA-256 for ${label}: ${actual}`);
+}
+
 async function downloadReleaseAsset(config, force) {
-  if (!force && await cachedReleaseAssetUsable(config)) {
+  const version = env(config.versionEnv) || "latest";
+  let release;
+  try {
+    release = await releaseForVersion(config, version, {
+      prereleaseKeyword: Boolean(config.prereleaseKeyword),
+    });
+  } catch (error) {
+    if (!force && await cachedReleaseAssetUsable(config)) {
+      console.warn(`Warning: could not resolve ${config.repo} release (${error.message}); using cached ${config.output}`);
+      return config.output;
+    }
+    throw error;
+  }
+
+  if (!force && await cachedReleaseAssetUsable(config, release.tag_name)) {
     return config.output;
   }
 
-  const version = env(config.versionEnv) || "latest";
-  const release = await releaseForVersion(config, version, {
-    prereleaseKeyword: Boolean(config.prereleaseKeyword),
-  });
   const asset = (config.preferredAssetPattern && release.assets.find((item) => config.preferredAssetPattern.test(item.name)))
     || release.assets.find((item) => config.assetPattern.test(item.name));
 
@@ -722,6 +743,7 @@ async function downloadReleaseAsset(config, force) {
 
   console.log(`Downloading ${config.repo} ${release.tag_name}: ${asset.name}`);
   await downloadFile(asset.browser_download_url, config.output);
+  verifyAssetDigest(config.output, asset.digest, asset.name);
   await writeJson(config.meta, {
     repo: config.repo,
     provider: release.provider || config.provider || "github",
@@ -734,23 +756,41 @@ async function downloadReleaseAsset(config, force) {
   return config.output;
 }
 
-async function cachedReleaseAssetUsable(config) {
+async function cachedReleaseAssetUsable(config, expectedTag = "") {
   if (!usableFile(config.output)) return false;
 
   const meta = await readJson(config.meta);
-  return meta?.repo === config.repo && (meta?.provider || "github") === (config.provider || "github");
+  if (!(meta?.repo === config.repo && (meta?.provider || "github") === (config.provider || "github"))) {
+    return false;
+  }
+  // A cached asset is only reusable when it matches the exact requested
+  // release tag; repo-only matching silently served stale tools forever.
+  if (expectedTag) {
+    return Boolean(meta?.tag) && normalizeTag(String(meta.tag)) === normalizeTag(String(expectedTag));
+  }
+  return true;
 }
 
 async function ensureApkeep(force = false) {
-  if (!force && usableFile(apkeepTool.output)) {
-    return apkeepTool.output;
-  }
-
   const version = env(apkeepTool.versionEnv) || "latest";
   const releaseUrl = version === "latest"
     ? `https://api.github.com/repos/${apkeepTool.repo}/releases/latest`
     : `https://api.github.com/repos/${apkeepTool.repo}/releases/tags/${version}`;
-  const release = await githubJson(releaseUrl);
+  let release;
+  try {
+    release = await githubJson(releaseUrl);
+  } catch (error) {
+    if (!force && await cachedReleaseAssetUsable(apkeepTool)) {
+      console.warn(`Warning: could not resolve apkeep release (${error.message}); using cached ${apkeepTool.output}`);
+      return apkeepTool.output;
+    }
+    throw error;
+  }
+
+  if (!force && await cachedReleaseAssetUsable(apkeepTool, release.tag_name)) {
+    return apkeepTool.output;
+  }
+
   const assetName = apkeepAssetName();
   const asset = release.assets.find((item) => item.name === assetName);
 
@@ -760,6 +800,7 @@ async function ensureApkeep(force = false) {
 
   console.log(`Downloading ${apkeepTool.repo} ${release.tag_name}: ${asset.name}`);
   await downloadFile(asset.browser_download_url, apkeepTool.output);
+  verifyAssetDigest(apkeepTool.output, asset.digest, asset.name);
 
   if (process.platform !== "win32") {
     chmodSync(apkeepTool.output, 0o755);
@@ -2846,7 +2887,16 @@ async function downloadFile(url, destination, headers = {}) {
   }
 
   mkdirSync(dirname(destination), { recursive: true });
-  await pipeline(Readable.fromWeb(response.body), createWriteStream(destination));
+  // Stream to a temp sibling and rename atomically, so an interrupted
+  // download never leaves a truncated file at the destination.
+  const tmpDestination = `${destination}.part-${process.pid}-${Date.now()}`;
+  try {
+    await pipeline(Readable.fromWeb(response.body), createWriteStream(tmpDestination));
+    renameSync(tmpDestination, destination);
+  } catch (error) {
+    rmSync(tmpDestination, { force: true });
+    throw error;
+  }
   return { url: response.url, headers: response.headers };
 }
 

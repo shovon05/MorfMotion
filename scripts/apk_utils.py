@@ -144,18 +144,21 @@ def _convert_to_png_if_needed(raw_bytes: bytes, entry_name: str, out_path: Path)
             ("sips", ["sips", "-s", "format", "png", str(tmp_in), "--out", str(out_path)]),
         ):
             if shutil.which(tool):
-                res = subprocess.run(cmd, capture_output=True)
+                try:
+                    res = subprocess.run(cmd, capture_output=True, timeout=120)
+                except (OSError, subprocess.TimeoutExpired):
+                    continue
                 if res.returncode == 0 and out_path.exists() and out_path.stat().st_size > 0:
                     return True
-        # Fall back to Pillow if installed, otherwise write raw bytes to out_path
+        # Fall back to Pillow (declared in requirements.txt). If no converter
+        # works, report failure instead of writing non-PNG bytes to a .png file.
         try:
             from PIL import Image  # type: ignore
             with Image.open(tmp_in) as im:
                 im.save(out_path, "PNG")
             return True
         except Exception:  # noqa: BLE001
-            out_path.write_bytes(raw_bytes)
-            return True
+            return False
     finally:
         tmp_in.unlink(missing_ok=True)
 
@@ -167,8 +170,14 @@ def extract_apk_icon(apk_path: Path, out_path: Path) -> str | None:
     preferred: set[str] = set()
     aapt2 = _find_aapt2()
     if aapt2:
-        res = subprocess.run([aapt2, "dump", "badging", str(apk_path)], capture_output=True, text=True)
-        if res.returncode == 0:
+        try:
+            res = subprocess.run(
+                [aapt2, "dump", "badging", str(apk_path)],
+                capture_output=True, text=True, timeout=120,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            res = None
+        if res is not None and res.returncode == 0:
             for m in re.finditer(r"application-icon-\d+:'([^']+)'", res.stdout):
                 p = m.group(1)
                 if p.lower().endswith((".png", ".webp")):

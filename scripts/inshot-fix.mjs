@@ -142,7 +142,7 @@ import org.bouncycastle.jce.provider.BouncyCastleProvider;
 
 public final class InshotNativeAndProFix {
   private static final Pattern V1_SIG_ENTRY = Pattern.compile(
-    "^META-INF/(?:MANIFEST\\\\.MF|[^/]+\\\\.(?:SF|RSA|DSA|EC)|SIG-[^/]*)$",
+    "^META-INF/(?:MANIFEST\\.MF|[^/]+\\.(?:SF|RSA|DSA|EC)|SIG-[^/]*)$",
     Pattern.CASE_INSENSITIVE
   );
   private static final int EM_ARM = 40;

@@ -23,10 +23,17 @@ export function isScheduledBuildDay(now = new Date(), { mode = 'bimonthly' } = {
   const year = nominalTrigger.getUTCFullYear();
   const month = nominalTrigger.getUTCMonth();
   const day = nominalTrigger.getUTCDate();
-  const tomorrow = new Date(Date.UTC(year, month, day + 1));
+
+  const isTargetDate = (d) => {
+    const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    const isFifteenthDate = d.getUTCDate() === 15;
+    const isLastDay = d.getUTCDate() === lastDay;
+    return mode === 'month-end' ? isLastDay : (isFifteenthDate || isLastDay);
+  };
 
   const isFifteenth = day === 15;
-  const isLastDayOfMonth = tomorrow.getUTCDate() === 1;
+  const nominalLastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  const isLastDayOfMonth = day === nominalLastDay;
   const evaluatedDate = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
   const dhakaTimestamp = `${dhakaNow.toISOString().slice(0, 19)}+06:00`;
 
@@ -43,7 +50,27 @@ export function isScheduledBuildDay(now = new Date(), { mode = 'bimonthly' } = {
     reason = `not 15th or last day of month (${evaluatedDate}, Asia/Dhaka)`;
   }
 
-  const due = mode === 'month-end' ? isLastDayOfMonth : (isFifteenth || isLastDayOfMonth);
+  // Runner queue delays can push execution hours past the nominal trigger,
+  // across Dhaka midnight. Also accept runs within a bounded window after
+  // a scheduled trigger instant (bimonthly 17:50Z, month-end 08:00Z on the
+  // target date), so a delayed 15th/month-end run is not silently skipped
+  // for a whole cycle — without false-firing on ordinary days like the 1st.
+  const [schedHour, schedMinute] = mode === 'month-end' ? [8, 0] : [17, 50];
+  const withinDelayWindow = [0, -1].some((deltaDays) => {
+    const base = new Date(Date.UTC(
+      dhakaNow.getUTCFullYear(), dhakaNow.getUTCMonth(), dhakaNow.getUTCDate() + deltaDays,
+    ));
+    if (!isTargetDate(base)) return false;
+    const scheduled = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), schedHour, schedMinute);
+    const diffMs = timestamp - scheduled;
+    return diffMs >= -CRON_JITTER_TOLERANCE_MINUTES * 60_000 && diffMs <= 6 * 60 * 60_000;
+  });
+  const jitterDue = [nominalTrigger, dhakaNow].some(isTargetDate) || withinDelayWindow;
+  const due = jitterDue;
+  const nominalDue = mode === 'month-end' ? isLastDayOfMonth : (isFifteenth || isLastDayOfMonth);
+  if (due && !nominalDue) {
+    reason = `target day within runner jitter window (nominal ${evaluatedDate}, Asia/Dhaka)`;
+  }
   return {
     due,
     mode,

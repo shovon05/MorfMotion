@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+from __future__ import annotations
+
 import argparse
 import hashlib
 import io
@@ -26,7 +28,10 @@ try:
 except ImportError:  # optional locally; requirements.txt pins it in CI
     curl_requests = None
 
-CURL_SESSION = curl_requests.Session(impersonate="chrome") if curl_requests else None
+try:
+    CURL_SESSION = curl_requests.Session(impersonate="chrome") if curl_requests else None
+except Exception:  # optional transport; never let its construction kill the module
+    CURL_SESSION = None
 
 
 BASE_URL = "https://www.apkmirror.com"
