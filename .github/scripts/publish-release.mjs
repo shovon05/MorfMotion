@@ -164,7 +164,10 @@ export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release'
       const pkgCell = entry.pkg && entry.pkg !== '—' ? `<br><code>${entry.pkg}</code>` : '';
       const downloadUrl = `https://github.com/${ghRepo}/releases/download/${tag}/${encodeURIComponent(entry.asset)}`;
       const details = entry.section ? `[Details ↓](#${slugifyHeading(entry.section)})` : '—';
-      return `| [${iconHtml}<br>**${entry.label}**${pkgCell}](${downloadUrl}) | \`${entry.version}\` | ${details} |`;
+      const microgPart = ['youtube', 'youtube-music', 'google-photos', 'truecaller'].includes(entry.icon)
+        ? '<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>'
+        : '';
+      return `| <a href="${downloadUrl}">${iconHtml}</a><br><a href="${downloadUrl}"><strong>${entry.label}</strong></a>${pkgCell}${microgPart} | \`${entry.version}\` | ${details} |`;
     });
   return [
     `## ${SUMMARY_HEADING}`,

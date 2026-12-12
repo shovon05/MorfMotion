@@ -19,15 +19,27 @@ const PRESET_FILES = {
   reddit: 'Reddit.txt',
 };
 
-function presetCellFor(iconId, ghRepo) {
+function presetLinkFor(iconId, ghRepo) {
   const mapped = PRESET_FILES[iconId];
   let file = mapped && existsSync(join('presets', mapped)) ? mapped : null;
   if (!file && existsSync('presets')) {
     file = readdirSync('presets').find((f) => f.toLowerCase() === `${iconId.toLowerCase()}.txt`) || null;
   }
-  if (!file) return '—';
+  if (!file) return '';
   const label = file.replace(/\.txt$/i, '');
-  return `[📋 ${label} preset](https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(file)})`;
+  return ` <a href="https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(file)}">📋 ${label} preset</a>`;
+}
+
+const MICROG_LATEST_URL = 'https://github.com/MorpheApp/MicroG-RE/releases/latest';
+
+function appCellHtml({ iconHtml, label, pkg, presetHtml = '', microgRequired = false, downloadUrl = '' }) {
+  const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
+  const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${label}</strong></a>` : `<strong>${label}</strong>`;
+  const pkgPart = pkg ? `<br><code>${pkg}</code>` : '';
+  const microgPart = microgRequired
+    ? `<br><sub><a href="${MICROG_LATEST_URL}">Requires microG – Download here</a></sub>`
+    : '';
+  return `${iconPart}${presetHtml}<br>${namePart}${pkgPart}${microgPart}`;
 }
 
 function fmtShortDate(value) {
@@ -177,17 +189,22 @@ if (existsSync('output')) {
     const desc = APP_DESCRIPTIONS[res.baseApp] || APP_DESCRIPTIONS[res.app] || APP_DESCRIPTIONS[iconId] || 'Patched non-root Android app.';
     const statusNote = ok ? '' : ` *(Build failed: ${res.error ? String(res.error).split(/\r?\n/)[0] : 'error'})*`;
 
-    const microgNote = MICROG_REQUIRED[iconId] ? '<br><sub>Requires MicroG-RE</sub>' : '';
-    const appInner = `${iconHtml}<br>**${appName}**${res.packageName ? `<br><code>${res.packageName}</code>` : ''}${microgNote}`;
     const downloadUrl = ok && artifact !== 'N/A'
       ? `https://github.com/${ghRepo}/releases/download/${opts.tag}/${encodeURIComponent(artifact)}`
       : '';
-    const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
-    const patchCell = `[${opts.repo} \`${patchesTag}\`](${patchesUrl})<br>✅ ${succeeded} / ❌ ${failed}<br>App \`${res.packageVersion || 'unknown'}\` · Built ${fmtShortDate(res.builtAt)}`;
+    const appCell = appCellHtml({
+      iconHtml,
+      label: appName,
+      pkg: res.packageName || '',
+      presetHtml: presetLinkFor(iconId, ghRepo),
+      microgRequired: Boolean(MICROG_REQUIRED[iconId]),
+      downloadUrl,
+    });
+    const patchCell = `[${opts.repo} \`${patchesTag}\`](${patchesUrl})<br>✅ ${succeeded} / ❌ ${failed}<br>Built ${fmtShortDate(res.builtAt)}`;
 
     entries.push({
       appName,
-      row: `| ${appCell} | ${presetCellFor(iconId, ghRepo)} | ${patchCell} | ${desc}${statusNote} |`,
+      row: `| ${appCell} | ${patchCell} | \`${res.packageVersion || 'unknown'}\` | ${desc}${statusNote} |`,
     });
   }
 }
@@ -195,7 +212,7 @@ if (existsSync('output')) {
 entries.sort((a, b) => a.appName.localeCompare(b.appName));
 
 if (entries.length) {
-  lines.push('| App | Preset | Patch & Version | Description |');
+  lines.push('| App | Patch | Software Version | Description |');
   lines.push('| :--- | :--- | :--- | :--- |');
   lines.push(...entries.map((e) => e.row));
   lines.push('');

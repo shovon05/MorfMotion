@@ -231,25 +231,28 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
         : "📱";
       const microgMap = { "google-photos": true, truecaller: true, inshot: false };
       const microgRequired = typeof entry.microgRequired === "boolean" ? entry.microgRequired : Boolean(microgMap[iconId]);
-      const microgNote = microgRequired ? "<br><sub>Requires MicroG-RE</sub>" : "";
-      const appInner = `${iconHtml}<br>**${app.label}**${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""}${microgNote}`;
       const releaseTag = process.env.RELEASE_TAG || "auto-release";
       const downloadUrl = ok && artifact !== "N/A"
         ? `https://github.com/${ghRepo}/releases/download/${releaseTag}/${encodeURIComponent(artifact)}`
         : "";
-      const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
       const presetsDir = join(root, "presets");
       const presetFile = fs.existsSync(presetsDir)
         ? fs.readdirSync(presetsDir).find((f) => f.toLowerCase() === `${iconId.toLowerCase()}.txt`)
         : null;
-      const presetCell = presetFile
-        ? `[📋 ${presetFile.replace(/\.txt$/i, "")} preset](https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(presetFile)})`
-        : "—";
+      const presetHtml = presetFile
+        ? ` <a href="https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(presetFile)}">📋 ${presetFile.replace(/\.txt$/i, "")} preset</a>`
+        : "";
+      const microgPart = microgRequired
+        ? `<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>`
+        : "";
+      const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
+      const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${app.label}</strong></a>` : `<strong>${app.label}</strong>`;
+      const appCell = `${iconPart}${presetHtml}<br>${namePart}${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""}${microgPart}`;
       const builtDate = new Date(entry.builtAt || Date.now());
       const builtStr = Number.isNaN(builtDate.getTime())
         ? "—"
         : builtDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-      const sourceCell = `${[...sourceCells, `✅ ${applied} / ❌ ${failed}<br>App \`${app.version}\` · Built ${builtStr}`].join("<br>")}`;
+      const sourceCell = `${[...sourceCells, `✅ ${applied} / ❌ ${failed}<br>Built ${builtStr}`].join("<br>")}`;
       const APP_DESCRIPTIONS = {
         "google-photos": "Unlimited Storage Saver backup, Magic Editor & AI photo tools.",
         truecaller: "Caller ID & spam blocker with Premium features unlocked.",
@@ -258,13 +261,13 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       const failNote = ok ? "" : ` *(Build failed: ${entry.error ? String(entry.error).split(/\r?\n/)[0] : "error"})*`;
       const descCell = `${APP_DESCRIPTIONS[iconId] || "Patched non-root Android app."}${failNote}`;
       rows.push(
-        `| ${appCell} | ${presetCell} | ${sourceCell} | ${descCell} |`,
+        `| ${appCell} | ${sourceCell} | \`${app.version}\` | ${descCell} |`,
       );
     }
   }
 
   if (rows.length) {
-    lines.push("| App | Preset | Patch & Version | Description |");
+    lines.push("| App | Patch | Software Version | Description |");
     lines.push("| :--- | :--- | :--- | :--- |");
     lines.push(...rows);
     lines.push("");

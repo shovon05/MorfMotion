@@ -308,3 +308,9 @@ jobs:
           else
             node .github/scripts/publish-explore-release.mjs --dir explore-artifacts --tag explore-release --dry-run
           fi
+
+  update-site:
+    name: Update Catalog Website
+    needs: [publish-explore]
+    if: ${{ always() && !cancelled() && needs.publish-explore.result == 'success' }}
+    uses: ./.github/workflows/update-site.yml

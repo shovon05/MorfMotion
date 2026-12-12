@@ -94,12 +94,12 @@ export function buildExploreReleaseNotes({
       ? '—'
       : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   };
-  const presetCellFor = (id) => {
-    if (!existsSync('presets')) return '—';
+  const presetLinkFor = (id) => {
+    if (!existsSync('presets')) return '';
     const file = readdirSync('presets').find((f) => f.toLowerCase() === `${String(id).toLowerCase()}.txt`);
     return file
-      ? `[📋 ${file.replace(/\.txt$/i, '')} preset](https://github.com/${repoSlug}/blob/main/presets/${encodeURIComponent(file)})`
-      : '—';
+      ? ` <a href="https://github.com/${repoSlug}/blob/main/presets/${encodeURIComponent(file)}">📋 ${file.replace(/\.txt$/i, '')} preset</a>`
+      : '';
   };
   const records = [...byId.values()];
   const ready = records
@@ -125,7 +125,7 @@ export function buildExploreReleaseNotes({
   lines.push('');
 
   if (ready.length) {
-    lines.push('| App | Preset | Patch & Version | Description |');
+    lines.push('| App | Patch | Software Version | Description |');
     lines.push('| :--- | :--- | :--- | :--- |');
     for (const item of ready) {
       const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
@@ -133,15 +133,19 @@ export function buildExploreReleaseNotes({
         : '📱';
       const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
       const pkg = item.effectivePackageName || item.packageName;
-      const appInner = `${iconHtml}<br>**${item.label}**${pkg ? `<br><code>${pkg}</code>` : ''}${item.microgRequired ? '<br><sub>Requires MicroG-RE</sub>' : ''}`;
       const downloadUrl = item.artifactName && item.artifactName !== '—'
         ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
         : '';
-      const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
+      const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
+      const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${item.label}</strong></a>` : `<strong>${item.label}</strong>`;
+      const microgPart = item.microgRequired
+        ? '<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>'
+        : '';
+      const appCell = `${iconPart}${presetLinkFor(item.id)}<br>${namePart}${pkg ? `<br><code>${pkg}</code>` : ''}${microgPart}`;
       const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
-      const patchCell = `${patchLink}${usage}<br>App \`${item.appVersion}\` · Built ${fmtDate(item.builtAt)}`;
+      const patchCell = `${patchLink}${usage}<br>Built ${fmtDate(item.builtAt)}`;
       lines.push(
-        `| ${appCell} | ${presetCellFor(item.id)} | ${patchCell} | ${cleanShortDescription(item)} |`,
+        `| ${appCell} | ${patchCell} | \`${item.appVersion}\` | ${cleanShortDescription(item)} |`,
       );
     }
     lines.push('');

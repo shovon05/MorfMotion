@@ -376,9 +376,9 @@ try {
   assert.ok(summary.includes('## 📋 All Apps — Latest Builds'));
   assert.ok(summary.includes('/releases/download/auto-release/youtube_21.35.448.apk'));
   assert.ok(summary.includes('(#morphe-build-summary)'));
-  assert.ok(summary.indexOf('**Google Photos**') < summary.indexOf('**Reddit**'));
-  assert.ok(summary.indexOf('**Reddit**') < summary.indexOf('**YouTube**'));
-  assert.ok(summary.indexOf('**YouTube**') < summary.indexOf('**YouTube Music**'));
+  assert.ok(summary.indexOf('>Google Photos</strong>') < summary.indexOf('>Reddit</strong>'));
+  assert.ok(summary.indexOf('>Reddit</strong>') < summary.indexOf('>YouTube</strong>'));
+  assert.ok(summary.indexOf('>YouTube</strong>') < summary.indexOf('>YouTube Music</strong>'));
 
   const morpheMod = await import(pathToFileURL(join(root, 'scripts/morphe.mjs')).href);
   const parsed = morpheMod.parseCliPatchesOutput([
@@ -606,7 +606,7 @@ try {
     }],
     certSha256: 'B1:66',
   });
-  assert.ok(sampleExploreMd.includes('| App | Preset | Patch & Version | Description |'));
+  assert.ok(sampleExploreMd.includes('| App | Patch | Software Version | Description |'));
   assert.ok(sampleExploreMd.includes('⚠️ Community builds are not equally tested. Use at your own risk.'));
   assert.ok(sampleExploreMd.indexOf('Discord (Venus Clone)') < sampleExploreMd.indexOf('Zeta App'));
 
@@ -650,15 +650,15 @@ try {
     manifests: [{ records: [{ id: 'brave', label: 'Brave', packageName: 'com.brave.browser', status: 'ready', appVersion: '2', patchesRepo: 'heval99/Heval-Morphe-Patches', patchesTag: 'v3', patchesUrl: 'https://y', artifactName: 'b.apk', sha256: 'def', appliedCount: 5, failedCount: 0, microgRequired: false, notes: 'Browser.' }] }],
     existingRecords: preserved,
   });
-  assert.ok(mergedMd.includes('**Brave**'));
-  assert.ok(mergedMd.includes('**Discord (Venus Clone)**'));
+  assert.ok(mergedMd.includes('>Brave</strong>'));
+  assert.ok(mergedMd.includes('>Discord (Venus Clone)</strong>'));
   assert.ok(mergedMd.includes('/releases/download/explore-release/discord_351.11.apk'));
   // A failed rebuild must not drop the last working row from the table.
   const preservedOnFailureMd = pubExplore.buildExploreReleaseNotes({
     manifests: [{ records: [{ id: 'discord', label: 'Discord (Venus Clone)', packageName: 'com.discord', status: 'failed', appVersion: '—', patchesRepo: 'VenusIsJaded/Venus-Patches', patchesTag: 'v2', patchesUrl: 'https://x', artifactName: 'discord_2.apk', sha256: '', notes: '', error: 'boom' }] }],
     existingRecords: preserved,
   });
-  assert.ok(preservedOnFailureMd.includes('**Discord (Venus Clone)**'));
+  assert.ok(preservedOnFailureMd.includes('>Discord (Venus Clone)</strong>'));
   assert.ok(preservedOnFailureMd.includes('Latest rebuild failed — showing last working build.'));
   assert.ok(preservedOnFailureMd.includes('/releases/download/explore-release/discord_351.11.apk'));
 

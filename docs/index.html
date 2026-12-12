@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MorfMotion — Patched Apps Catalog</title>
+<meta name="description" content="Non-root patched Android apps (YouTube, YouTube Music, Reddit, Google Photos, Truecaller, InShot) plus a community showcase — built automatically, one tap to download.">
+<style>
+:root{--bg:#0b1220;--panel:#111c2e;--panel2:#16233a;--text:#e6edf3;--muted:#8b98a5;--accent:#7c6cff;--green:#22c55e;--line:#22314d;--amber:#f59e0b}
+@media (prefers-color-scheme:light){:root{--bg:#f4f6fa;--panel:#ffffff;--panel2:#eef1f6;--text:#1f2937;--muted:#64748b;--line:#d9e0ea}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:0 16px 64px}
+header.top{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5}
+.top-in{max-width:920px;margin:0 auto;padding:12px 16px;display:flex;gap:12px;align-items:center}
+.wordmark{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--text);text-decoration:none}
+.wordmark span{color:var(--accent)}
+.top-in input{flex:1;max-width:340px;margin-left:auto;padding:9px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:15px}
+.top-in input:focus-visible,.download-btn:focus-visible,.preset-btn:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hero{padding:36px 0 8px}
+.hero h1{font-size:clamp(28px,6vw,44px);line-height:1.08;margin:0 0 10px;letter-spacing:-.03em}
+.hero p{color:var(--muted);max-width:62ch;margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
+.chip strong{color:var(--text)}
+section{margin-top:36px}
+section h2{font-size:24px;margin:0 0 4px;letter-spacing:-.02em}
+section .lede{color:var(--muted);margin:0 0 16px;max-width:68ch}
+.caution{border-left:4px solid var(--amber);background:var(--panel);border-radius:0 10px 10px 0;padding:12px 16px;margin:0 0 16px}
+.caution strong{color:var(--amber)}
+ul.apps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.app-row{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.app-head{display:flex;gap:12px;align-items:flex-start}
+.app-icon{width:48px;height:48px;border-radius:12px;flex:none}
+.app-icon-fallback{display:grid;place-items:center;background:var(--panel2);font-size:24px}
+.app-titles{flex:1;min-width:0}
+.app-titles h3{margin:0;font-size:17px}
+.app-titles code{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.microg-note{font-size:12px;margin-top:2px}
+.microg-note a{color:var(--accent)}
+.app-actions{display:flex;flex-direction:column;gap:8px;align-items:stretch;flex:none}
+.download-btn{background:var(--green);color:#06210f;font-weight:700;text-decoration:none;border-radius:999px;padding:9px 16px;font-size:14px;text-align:center;white-space:nowrap}
+.preset-btn{border:1px solid var(--line);color:var(--text);text-decoration:none;border-radius:999px;padding:6px 12px;font-size:13px;text-align:center;background:var(--panel2)}
+.app-desc{margin:8px 0 4px;color:var(--text)}
+.app-meta{margin:0;color:var(--muted);font-size:13px}
+.app-meta a{color:var(--accent)}
+.app-meta code{font-size:12px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.how div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.how h3{margin:0 0 6px;font-size:15px}
+.how p{margin:0;color:var(--muted);font-size:14px}
+footer{margin-top:48px;color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px}
+footer a{color:var(--accent)}
+.empty{display:none;color:var(--muted);padding:16px 0}
+@media (max-width:560px){.app-head{flex-wrap:wrap}.app-actions{flex-direction:row;width:100%}.download-btn{flex:1}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="wordmark" href="./">Morf<span>Motion</span></a>
+<input id="search" type="search" placeholder="Search apps…" aria-label="Search apps">
+</div></header>
+<main class="wrap">
+<div class="hero">
+<h1>Patched apps, built by automation.</h1>
+<p>Non-root Android apps patched with Morphe and community patch bundles — rebuilt automatically when new patches or app versions appear, verified before publishing, and one tap away below. No searching around, no manual steps.</p>
+<div class="chips">
+<span class="chip"><strong>7</strong> favourites</span>
+<span class="chip"><strong>39</strong> community apps</span>
+<span class="chip">Catalog updated <strong>12 Dec 2026</strong></span>
+<span class="chip">arm64-v8a · no root</span>
+</div>
+</div>
+
+<section aria-labelledby="fav-h">
+<h2 id="fav-h">My Favourites</h2>
+<p class="lede">The apps I use every day — strictly verified builds. If a new build doesn’t pass verification, the previous working build stays here.</p>
+<ul class="apps" id="fav-list">
+<li class="app-row" data-search="google photos com.google.android.apps.photos rookieenough/de-vanced">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/google-photos.png" width="48" height="48" alt="Google Photos icon" loading="lazy"><div class="app-titles"><h3>Google Photos</h3><code>com.google.android.apps.photos</code><div class="microg-note"><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></div></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/google-photos_7.92.0.977185651.apk">Download APK</a></div></div>
+      <p class="app-desc">Unlimited Storage Saver backup, Magic Editor &amp; AI photo tools.</p>
+      <p class="app-meta"><a href="https://github.com/RookieEnough/De-Vanced/releases/tag/v1.6.6">RookieEnough/De-Vanced <code>v1.6.6</code></a> · v7.92.0.977185651 · Built 12 Dec 2026 · 125.4 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="inshot com.camerasideas.instashot mich111discord/mightymichs-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/inshot.png" width="48" height="48" alt="InShot icon" loading="lazy"><div class="app-titles"><h3>InShot</h3><code>com.camerasideas.instashot</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/inshot_2.243.1555.apk">Download APK</a></div></div>
+      <p class="app-desc">All-in-one video &amp; photo editor with Pro filters, effects, and HD export.</p>
+      <p class="app-meta"><a href="https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.21.0">mich111discord/MightyMichs-Patches <code>v1.21.0</code></a> · v2.243.1555 · Built 12 Dec 2026 · 87.2 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="microg-re app.revanced.android.gms morpheapp/microg-re">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/microg-re.png" width="48" height="48" alt="MicroG-RE icon" loading="lazy"><div class="app-titles"><h3>MicroG-RE</h3><code>app.revanced.android.gms</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/microg-re_7.6.1.apk">Download APK</a></div></div>
+      <p class="app-desc">Official MicroG for patched Google apps — sign-in, Drive backup and push notifications, without Google Play Services.</p>
+      <p class="app-meta"><a href="https://github.com/MorpheApp/MicroG-RE/releases/tag/7.6.1">MorpheApp/MicroG-RE <code>7.6.1</code></a> · v7.6.1 · Built 12 Dec 2026 · 44.1 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="reddit com.reddit.frontpage morpheapp/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/reddit.png" width="48" height="48" alt="Reddit icon" loading="lazy"><div class="app-titles"><h3>Reddit</h3><code>com.reddit.frontpage</code></div><div class="app-actions"><a class="preset-btn" href="https://github.com/shovon05/MorfMotion/blob/main/presets/Reddit.txt">📋 Reddit preset</a><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/reddit_2026.40.0.apk">Download APK</a></div></div>
+      <p class="app-desc">Ad-free Reddit client with clean feed &amp; privacy enhancements.</p>
+      <p class="app-meta"><a href="https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0">MorpheApp/morphe-patches <code>v2.5.0</code></a> · v2026.40.0 · Built 12 Dec 2026 · 89.7 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="truecaller com.truecaller heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/truecaller.png" width="48" height="48" alt="Truecaller icon" loading="lazy"><div class="app-titles"><h3>Truecaller</h3><code>com.truecaller</code><div class="microg-note"><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></div></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/truecaller_26.46.7.apk">Download APK</a></div></div>
+      <p class="app-desc">Caller ID &amp; spam blocker with Premium features unlocked.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v26.46.7 · Built 12 Dec 2026 · 102.8 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="youtube com.google.android.youtube morpheapp/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/youtube.png" width="48" height="48" alt="YouTube icon" loading="lazy"><div class="app-titles"><h3>YouTube</h3><code>com.google.android.youtube</code><div class="microg-note"><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></div></div><div class="app-actions"><a class="preset-btn" href="https://github.com/shovon05/MorfMotion/blob/main/presets/YouTube.txt">📋 YouTube preset</a><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/youtube-music_9.35.54.apk">Download APK</a></div></div>
+      <p class="app-desc">Ad-free YouTube with SponsorBlock, Return YouTube Dislike &amp; background play.</p>
+      <p class="app-meta"><a href="https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0">MorpheApp/morphe-patches <code>v2.5.0</code></a> · vmusic_9.35.54 · Built 12 Dec 2026 · 73.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="youtube music com.google.android.apps.youtube.music morpheapp/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/youtube-music.png" width="48" height="48" alt="YouTube Music icon" loading="lazy"><div class="app-titles"><h3>YouTube Music</h3><code>com.google.android.apps.youtube.music</code><div class="microg-note"><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></div></div><div class="app-actions"><a class="preset-btn" href="https://github.com/shovon05/MorfMotion/blob/main/presets/Music.txt">📋 Music preset</a><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/auto-release/youtube-music_9.35.54.apk">Download APK</a></div></div>
+      <p class="app-desc">Ad-free YouTube Music streaming with background playback &amp; high-quality audio.</p>
+      <p class="app-meta"><a href="https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0">MorpheApp/morphe-patches <code>v2.5.0</code></a> · v9.35.54 · Built 12 Dec 2026 · 73.3 MB</p>
+    </div>
+  </li>
+</ul>
+<p class="empty" data-empty-for="fav-list">No favourites match your search.</p>
+</section>
+
+<section aria-labelledby="com-h">
+<h2 id="com-h">Community Showcase</h2>
+<div class="caution"><strong>Caution — community builds:</strong> these come from third-party community patch repos and are not equally tested. Use at your own risk; some apps may disappear from this list when their mirrors stop offering a compatible build.</div>
+<ul class="apps" id="com-list">
+<li class="app-row" data-search="actionlauncher playstore (heval99) com.actionlauncher.playstore heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/actionlauncher-playstore.png" width="48" height="48" alt="Actionlauncher Playstore (heval99) icon" loading="lazy"><div class="app-titles"><h3>Actionlauncher Playstore (heval99)</h3><code>com.actionlauncher.playstore</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/actionlauncher-playstore_53.0.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 3 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v53.0 · Built 12 Dec 2026 · 17.8 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="adobe lightroom (mightymichs) com.adobe.lrmobile mich111discord/mightymichs-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/lightroom.png" width="48" height="48" alt="Adobe Lightroom (MightyMichs) icon" loading="lazy"><div class="app-titles"><h3>Adobe Lightroom (MightyMichs)</h3><code>com.adobe.lrmobile</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/lightroom_12.0.11.apk">Download APK</a></div></div>
+      <p class="app-desc">Offline Lightroom Premium tools/exports unlocked with Play installer &amp; force-update bypasses.</p>
+      <p class="app-meta"><a href="https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.21.0">mich111discord/MightyMichs-Patches <code>v1.21.0</code></a> · v12.0.11 · Built 12 Dec 2026 · 235.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="adobe photoshop express (mightymichs) com.adobe.psmobile mich111discord/mightymichs-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/photoshop-express.png" width="48" height="48" alt="Adobe Photoshop Express (MightyMichs) icon" loading="lazy"><div class="app-titles"><h3>Adobe Photoshop Express (MightyMichs)</h3><code>com.adobe.psmobile</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/photoshop-express_18.5.45.apk">Download APK</a></div></div>
+      <p class="app-desc">Photoshop Express Premium tools &amp; filters unlocked.</p>
+      <p class="app-meta"><a href="https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.21.0">mich111discord/MightyMichs-Patches <code>v1.21.0</code></a> · v18.5.45 · Built 12 Dec 2026 · 198.5 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="appgenix bizcal (heval99) com.appgenix.bizcal heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/appgenix-bizcal.png" width="48" height="48" alt="Appgenix Bizcal (heval99) icon" loading="lazy"><div class="app-titles"><h3>Appgenix Bizcal (heval99)</h3><code>com.appgenix.bizcal</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/appgenix-bizcal_2.56.0.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 3 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v2.56.0 · Built 12 Dec 2026 · 30.5 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="bereal (hxreborn) com.bereal.ft hxreborn/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/bereal.png" width="48" height="48" alt="BeReal (HXReborn) icon" loading="lazy"><div class="app-titles"><h3>BeReal (HXReborn)</h3><code>com.bereal.ft</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/bereal_3.101.1.apk">Download APK</a></div></div>
+      <p class="app-desc">22 privacy &amp; memory-backup patches for BeReal.</p>
+      <p class="app-meta"><a href="https://github.com/hxreborn/morphe-patches/releases/tag/v1.102.0">hxreborn/morphe-patches <code>v1.102.0</code></a> · v3.101.1 · Built 12 Dec 2026 · 71.4 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="ble blescanner (heval99) com.macdom.ble.blescanner heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/ble-blescanner.png" width="48" height="48" alt="Ble Blescanner (heval99) icon" loading="lazy"><div class="app-titles"><h3>Ble Blescanner (heval99)</h3><code>com.macdom.ble.blescanner</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/ble-blescanner_4.8.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 1 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v4.8 · Built 12 Dec 2026 · 17.7 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="bleacherreport teamstream (heval99) com.bleacherreport.android.teamstream heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/bleacherreport-teamstream.png" width="48" height="48" alt="Bleacherreport Teamstream (heval99) icon" loading="lazy"><div class="app-titles"><h3>Bleacherreport Teamstream (heval99)</h3><code>com.bleacherreport.android.teamstream</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/bleacherreport-teamstream_11.14.0.35.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 3 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v11.14.0.35 · Built 12 Dec 2026 · 79.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="brave browser (heval) com.brave.browser heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/brave.png" width="48" height="48" alt="Brave Browser (Heval) icon" loading="lazy"><div class="app-titles"><h3>Brave Browser (Heval)</h3><code>com.brave.browser</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/brave_1.100.59.apk">Download APK</a></div></div>
+      <p class="app-desc">AMOLED black theme, telemetry &amp; Brave News stripped, tracking URL cleanup, max refresh rate.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v1.100.59 · Built 12 Dec 2026 · 254.1 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="facebook (hush clone) com.facebook.katana.hush sysadmindoc/hushfacebook">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/facebook.png" width="48" height="48" alt="Facebook (Hush Clone) icon" loading="lazy"><div class="app-titles"><h3>Facebook (Hush Clone)</h3><code>com.facebook.katana.hush</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/facebook_589.0.0.103.55.apk">Download APK</a></div></div>
+      <p class="app-desc">Cloned side-by-side (`com.facebook.katana.hush`) with AMOLED dark &amp; screen restore.</p>
+      <p class="app-meta"><a href="https://github.com/SysAdminDoc/HushFacebook/releases/tag/v0.27.0">SysAdminDoc/HushFacebook <code>v0.27.0</code></a> · v589.0.0.103.55 · Built 12 Dec 2026 · 149.5 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="firefox (heval) org.mozilla.firefox heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/firefox.png" width="48" height="48" alt="Firefox (Heval) icon" loading="lazy"><div class="app-titles"><h3>Firefox (Heval)</h3><code>org.mozilla.firefox</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/firefox_161.0.1.apk">Download APK</a></div></div>
+      <p class="app-desc">Telemetry disabled, `about:config` unlocked, promo prompts stripped.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v161.0.1 · Built 12 Dec 2026 · 245.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="fotmob (heval) com.mobilefootie.wc2010 heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/fotmob.png" width="48" height="48" alt="FotMob (Heval) icon" loading="lazy"><div class="app-titles"><h3>FotMob (Heval)</h3><code>com.mobilefootie.wc2010</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/fotmob_243.18582.20261126.apk">Download APK</a></div></div>
+      <p class="app-desc">FotMob+ unlocked, AMOLED black, spoiler-free mode &amp; promo cleanup.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v243.18582.20261126 · Built 12 Dec 2026 · 31.1 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="hevy (heval99) com.hevy heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/hevy.png" width="48" height="48" alt="Hevy (heval99) icon" loading="lazy"><div class="app-titles"><h3>Hevy (heval99)</h3><code>com.hevy</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/hevy_3.3.0.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 2 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v3.3.0 · Built 12 Dec 2026 · 127.0 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="instagram (hushgram clone) com.instagram.android.hush sysadmindoc/hushgram">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/instagram.png" width="48" height="48" alt="Instagram (HushGram Clone) icon" loading="lazy"><div class="app-titles"><h3>Instagram (HushGram Clone)</h3><code>com.instagram.android.hush</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/instagram_457.0.0.55.73.apk">Download APK</a></div></div>
+      <p class="app-desc">Installs next to stock Instagram (`com.instagram.android.hush`) with HushGram badge.</p>
+      <p class="app-meta"><a href="https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.24">SysAdminDoc/HushGram <code>v0.0.24</code></a> · v457.0.0.55.73 · Built 12 Dec 2026 · 177.4 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="macrodroid (rushiforai) com.arlosoft.macrodroid rushiforai/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/macrodroid.png" width="48" height="48" alt="MacroDroid (RushiforAI) icon" loading="lazy"><div class="app-titles"><h3>MacroDroid (RushiforAI)</h3><code>com.arlosoft.macrodroid</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/macrodroid_5.66.9.apk">Download APK</a></div></div>
+      <p class="app-desc">MacroDroid Pro unlocked.</p>
+      <p class="app-meta"><a href="https://github.com/rushiforai/morphe-patches/releases/tag/v1.23.1">rushiforai/morphe-patches <code>v1.23.1</code></a> · v5.66.9 · Built 12 Dec 2026 · 97.1 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="mecom berlingske (heval99) com.mecom.berlingske heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/mecom-berlingske.png" width="48" height="48" alt="Mecom Berlingske (heval99) icon" loading="lazy"><div class="app-titles"><h3>Mecom Berlingske (heval99)</h3><code>com.mecom.Berlingske</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/mecom-berlingske_4.5.8.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 2 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v4.5.8 · Built 12 Dec 2026 · 2.6 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="mecom bt (heval99) com.mecom.bt heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/mecom-bt.png" width="48" height="48" alt="Mecom Bt (heval99) icon" loading="lazy"><div class="app-titles"><h3>Mecom Bt (heval99)</h3><code>com.mecom.bt</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/mecom-bt_4.5.8.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 2 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v4.5.8 · Built 12 Dec 2026 · 2.6 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="messenger (hush clone) com.facebook.orca.hush sysadmindoc/hushmessenger">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/messenger.png" width="48" height="48" alt="Messenger (Hush Clone) icon" loading="lazy"><div class="app-titles"><h3>Messenger (Hush Clone)</h3><code>com.facebook.orca.hush</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/messenger_588.1.0.66.98.apk">Download APK</a></div></div>
+      <p class="app-desc">Cloned side-by-side (`com.facebook.orca.hush`); restore screens enabled.</p>
+      <p class="app-meta"><a href="https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.32.0">SysAdminDoc/HushMessenger <code>v0.32.0</code></a> · v588.1.0.66.98 · Built 12 Dec 2026 · 106.1 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="microg maps (bearinmindcat) org.ungoogled.android.apps.maps.microg bearinmindcat/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/google-maps.png" width="48" height="48" alt="microG Maps (bearinmindcat) icon" loading="lazy"><div class="app-titles"><h3>microG Maps (bearinmindcat)</h3><code>org.ungoogled.android.apps.maps.microg</code><div class="microg-note"><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></div></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/google-maps_26.44.06.1006895251.apk">Download APK</a></div></div>
+      <p class="app-desc">Side-by-side `org.ungoogled.android.apps.maps.microg`; 120Hz, Black theme, Speed cameras, MicroG-RE.</p>
+      <p class="app-meta"><a href="https://github.com/bearinmindcat/morphe-patches/releases/tag/v2.10.4">bearinmindcat/morphe-patches <code>v2.10.4</code></a> · v26.44.06.1006895251 · Built 12 Dec 2026 · 134.6 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="niagara launcher (heval) bitpit.launcher heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/niagara-launcher.png" width="48" height="48" alt="Niagara Launcher (Heval) icon" loading="lazy"><div class="app-titles"><h3>Niagara Launcher (Heval)</h3><code>bitpit.launcher</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/niagara-launcher_1.16.40.apk">Download APK</a></div></div>
+      <p class="app-desc">Niagara Pro unlocked, 7-day trial skipped, expanded widget stack.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v1.16.40 · Built 12 Dec 2026 · 14.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="onesports score (heval99) com.onesports.score heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/onesports-score.png" width="48" height="48" alt="Onesports Score (heval99) icon" loading="lazy"><div class="app-titles"><h3>Onesports Score (heval99)</h3><code>com.onesports.score</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/onesports-score_4.3.3.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 4 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v4.3.3 · Built 12 Dec 2026 · 49.6 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="piriform ccleaner (heval99) com.piriform.ccleaner heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/piriform-ccleaner.png" width="48" height="48" alt="Piriform Ccleaner (heval99) icon" loading="lazy"><div class="app-titles"><h3>Piriform Ccleaner (heval99)</h3><code>com.piriform.ccleaner</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/piriform-ccleaner_26.16.1.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 3 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v26.16.1 · Built 12 Dec 2026 · 46.1 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="pixelboard (gboard ai/rambler) com.google.android.inputmethod.pixelboard akshayykadam/pixelboard">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/pixelboard.png" width="48" height="48" alt="PixelBoard (Gboard AI/Rambler) icon" loading="lazy"><div class="app-titles"><h3>PixelBoard (Gboard AI/Rambler)</h3><code>com.google.android.inputmethod.pixelboard</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/pixelboard_18.6.3.1002251336-release-arm64-v8a.apk">Download APK</a></div></div>
+      <p class="app-desc">Installs as PixelBoard alongside stock Gboard; Gemini Rambler + AI Writing Tools + CI cert digest injected.</p>
+      <p class="app-meta"><a href="https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.1">Akshayykadam/PixelBoard <code>1.4.1</code></a> · v18.6.3.1002251336-release · Built 12 Dec 2026 · 77.9 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="proton mail (hxreborn) ch.protonmail.android hxreborn/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/proton-mail.png" width="48" height="48" alt="Proton Mail (HXReborn) icon" loading="lazy"><div class="app-titles"><h3>Proton Mail (HXReborn)</h3><code>ch.protonmail.android</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/proton-mail_7.12.13.apk">Download APK</a></div></div>
+      <p class="app-desc">AMOLED dark theme, promo banners hidden, 'Sent from' signature stripped.</p>
+      <p class="app-meta"><a href="https://github.com/hxreborn/morphe-patches/releases/tag/v1.102.0">hxreborn/morphe-patches <code>v1.102.0</code></a> · v7.12.13 · Built 12 Dec 2026 · 67.0 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="pzolee bluetoothscanner (heval99) com.pzolee.bluetoothscanner heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/pzolee-bluetoothscanner.png" width="48" height="48" alt="Pzolee Bluetoothscanner (heval99) icon" loading="lazy"><div class="app-titles"><h3>Pzolee Bluetoothscanner (heval99)</h3><code>com.pzolee.bluetoothscanner</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/pzolee-bluetoothscanner_1.9.4.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 1 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v1.9.4 · Built 12 Dec 2026 · 8.9 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="readera (hxreborn) org.readera hxreborn/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/readera.png" width="48" height="48" alt="ReadEra (HXReborn) icon" loading="lazy"><div class="app-titles"><h3>ReadEra (HXReborn)</h3><code>org.readera</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/readera_26.11.06%2B2360.apk">Download APK</a></div></div>
+      <p class="app-desc">27 patches: Premium library modes, custom fonts, AMOLED theme, background TTS.</p>
+      <p class="app-meta"><a href="https://github.com/hxreborn/morphe-patches/releases/tag/v1.102.0">hxreborn/morphe-patches <code>v1.102.0</code></a> · v26.11.06+2360 · Built 12 Dec 2026 · 13.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="resultadosfutbol (heval99) com.resultadosfutbol.mobile heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/resultadosfutbol.png" width="48" height="48" alt="Resultadosfutbol (heval99) icon" loading="lazy"><div class="app-titles"><h3>Resultadosfutbol (heval99)</h3><code>com.resultadosfutbol.mobile</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/resultadosfutbol_6.7.1.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 2 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v6.7.1 · Built 12 Dec 2026 · 38.7 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="scores365 (heval99) com.scores365 heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/scores365.png" width="48" height="48" alt="Scores365 (heval99) icon" loading="lazy"><div class="app-titles"><h3>Scores365 (heval99)</h3><code>com.scores365</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/scores365_15.0.3.apk">Download APK</a></div></div>
+      <p class="app-desc">Auto-discovered from heval99/Heval-Morphe-Patches (v3.3.0, 10 patch(es)).</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v15.0.3 · Built 12 Dec 2026 · 46.2 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="shazam (heval) com.shazam.android heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/shazam.png" width="48" height="48" alt="Shazam (Heval) icon" loading="lazy"><div class="app-titles"><h3>Shazam (Heval)</h3><code>com.shazam.android</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/shazam_17.2.0-261126.apk">Download APK</a></div></div>
+      <p class="app-desc">Spoofed signature, ad &amp; nag cleanup.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v17.2.0-261126 · Built 12 Dec 2026 · 32.5 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="smart launcher (heval) ginlemon.flowerfree heval99/heval-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/smart-launcher.png" width="48" height="48" alt="Smart Launcher (Heval) icon" loading="lazy"><div class="app-titles"><h3>Smart Launcher (Heval)</h3><code>ginlemon.flowerfree</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/smart-launcher_6.6-build-029.apk">Download APK</a></div></div>
+      <p class="app-desc">Pro features unlocked with spoofed startup signature &amp; promo cleanup.</p>
+      <p class="app-meta"><a href="https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.3.0">heval99/Heval-Morphe-Patches <code>v3.3.0</code></a> · v6.6-build-029 · Built 12 Dec 2026 · 15.9 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="soundcloud (kondratjev) com.soundcloud.android kondratjev/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/soundcloud.png" width="48" height="48" alt="SoundCloud (Kondratjev) icon" loading="lazy"><div class="app-titles"><h3>SoundCloud (Kondratjev)</h3><code>com.soundcloud.android</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/soundcloud_2026.12.04-release.apk">Download APK</a></div></div>
+      <p class="app-desc">SoundCloud Go enabled, device limit ignored, analytics &amp; consent popup stripped.</p>
+      <p class="app-meta"><a href="https://github.com/kondratjev/morphe-patches/releases/tag/v1.30.0">kondratjev/morphe-patches <code>v1.30.0</code></a> · v2026.12.04-release · Built 12 Dec 2026 · 51.9 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="strava (de-vanced) com.strava rookieenough/de-vanced">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/strava.png" width="48" height="48" alt="Strava (De-Vanced) icon" loading="lazy"><div class="app-titles"><h3>Strava (De-Vanced)</h3><code>com.strava</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/strava_477.14.apk">Download APK</a></div></div>
+      <p class="app-desc">Password login enabled, route/activity export, upsells hidden, subscription features unlocked.</p>
+      <p class="app-meta"><a href="https://github.com/RookieEnough/De-Vanced/releases/tag/v1.6.6">RookieEnough/De-Vanced <code>v1.6.6</code></a> · v477.14 · Built 12 Dec 2026 · 116.2 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="sync for reddit (patcheddit) com.laurencedawson.reddit_sync wchill/patcheddit">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/sync-for-reddit.png" width="48" height="48" alt="Sync for Reddit (Patcheddit) icon" loading="lazy"><div class="app-titles"><h3>Sync for Reddit (Patcheddit)</h3><code>com.laurencedawson.reddit_sync</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/sync-for-reddit_v23.06.30-13-39.apk">Download APK</a></div></div>
+      <p class="app-desc">Patcheddit Reddit API + Redgifs + embedded YouTube + toolbar fixes for classic Sync client.</p>
+      <p class="app-meta"><a href="https://github.com/wchill/patcheddit/releases/tag/v2.6.1">wchill/patcheddit <code>v2.6.1</code></a> · vv23.06.30-13-39 · Built 12 Dec 2026 · 29.5 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="telegram (hushtelegram) org.telegram.messenger sysadmindoc/hushtelegram">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/telegram.png" width="48" height="48" alt="Telegram (HushTelegram) icon" loading="lazy"><div class="app-titles"><h3>Telegram (HushTelegram)</h3><code>org.telegram.messenger</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/telegram_13.4.4.apk">Download APK</a></div></div>
+      <p class="app-desc">AMOLED black, Bypass integrity check, anti-delete, faster downloads, ad removal.</p>
+      <p class="app-meta"><a href="https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.28">SysAdminDoc/HushTelegram <code>v0.0.28</code></a> · v13.4.4 · Built 12 Dec 2026 · 50.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="threads (hushthreads clone) com.instagram.barcelona.hushthreads sysadmindoc/hushthreads">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/threads.png" width="48" height="48" alt="Threads (HushThreads Clone) icon" loading="lazy"><div class="app-titles"><h3>Threads (HushThreads Clone)</h3><code>com.instagram.barcelona.hushthreads</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/threads_457.0.0.57.74.apk">Download APK</a></div></div>
+      <p class="app-desc">Side-by-side Threads clone (`com.instagram.barcelona.hushthreads`).</p>
+      <p class="app-meta"><a href="https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.19">SysAdminDoc/HushThreads <code>v0.0.19</code></a> · v457.0.0.57.74 · Built 12 Dec 2026 · 161.0 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="tiktok (hushfeed) com.zhiliaoapp.musically sysadmindoc/hushfeed">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/tiktok.png" width="48" height="48" alt="TikTok (HushFeed) icon" loading="lazy"><div class="app-titles"><h3>TikTok (HushFeed)</h3><code>com.zhiliaoapp.musically</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/tiktok_48.1.3.apk">Download APK</a></div></div>
+      <p class="app-desc">AMOLED dark theme, ad-free feed, watermark-free downloads, login fixes.</p>
+      <p class="app-meta"><a href="https://github.com/SysAdminDoc/HushFeed/releases/tag/v0.87.0">SysAdminDoc/HushFeed <code>v0.87.0</code></a> · v48.1.3 · Built 12 Dec 2026 · 241.6 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="twitch (hoomans) tv.twitch.android.app arandomhooman/hoomans-morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/twitch.png" width="48" height="48" alt="Twitch (Hoomans) icon" loading="lazy"><div class="app-titles"><h3>Twitch (Hoomans)</h3><code>tv.twitch.android.app</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/twitch_30.7.2.apk">Download APK</a></div></div>
+      <p class="app-desc">7TV/BTTV emotes, Play Integrity Fix login, live ad proxy, deleted chat spoiler.</p>
+      <p class="app-meta"><a href="https://github.com/arandomhooman/hoomans-morphe-patches/releases/tag/v1.53.0">arandomhooman/hoomans-morphe-patches <code>v1.53.0</code></a> · v30.7.2 · Built 12 Dec 2026 · 92.6 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="viber (hxreborn) com.viber.voip hxreborn/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/viber.png" width="48" height="48" alt="Viber (HXReborn) icon" loading="lazy"><div class="app-titles"><h3>Viber (HXReborn)</h3><code>com.viber.voip</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/viber_29.6.0.0.apk">Download APK</a></div></div>
+      <p class="app-desc">Spoofed signature, hidden promotions/AI/Rakuten bloat, privacy banner removal.</p>
+      <p class="app-meta"><a href="https://github.com/hxreborn/morphe-patches/releases/tag/v1.102.0">hxreborn/morphe-patches <code>v1.102.0</code></a> · v29.6.0.0 · Built 12 Dec 2026 · 145.0 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="waze (de-waze) com.waze bearinmindcat/morphe-patches">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/waze.png" width="48" height="48" alt="Waze (De-Waze) icon" loading="lazy"><div class="app-titles"><h3>Waze (De-Waze)</h3><code>com.waze</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/waze_5.27.5.0.apk">Download APK</a></div></div>
+      <p class="app-desc">De-Waze branding, full black map skin, enlarged speedometer &amp; speed camera alerts.</p>
+      <p class="app-meta"><a href="https://github.com/bearinmindcat/morphe-patches/releases/tag/v2.10.4">bearinmindcat/morphe-patches <code>v2.10.4</code></a> · v5.27.5.0 · Built 12 Dec 2026 · 147.3 MB</p>
+    </div>
+  </li>
+<li class="app-row" data-search="x / twitter (piko) com.twitter.android crimera/piko">
+    <div class="app-main">
+      <div class="app-head"><img class="app-icon" src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/x-twitter.png" width="48" height="48" alt="X / Twitter (Piko) icon" loading="lazy"><div class="app-titles"><h3>X / Twitter (Piko)</h3><code>com.twitter.android</code></div><div class="app-actions"><a class="download-btn" href="https://github.com/shovon05/MorfMotion/releases/download/explore-release/x-twitter_12.48.1-prod.01.apk">Download APK</a></div></div>
+      <p class="app-desc">Ad-free timeline, unlocked media downloads, share tracking cleanup, canonical links.</p>
+      <p class="app-meta"><a href="https://github.com/crimera/piko/releases/tag/v3.12.0">crimera/piko <code>v3.12.0</code></a> · v12.48.1-prod.01 · Built 12 Dec 2026 · 152.3 MB</p>
+    </div>
+  </li>
+</ul>
+<p class="empty" data-empty-for="com-list">No community apps match your search.</p>
+</section>
+
+<section aria-labelledby="how-h">
+<h2 id="how-h">How it works</h2>
+<div class="how">
+<div><h3>1. Check on schedule</h3><p>On the 15th and at month-end (Dhaka time), the pipeline checks upstream patch releases and recommended app versions.</p></div>
+<div><h3>2. Build &amp; verify</h3><p>Apps are downloaded from mirror fallbacks, patched, signature-verified, and ABI-checked. Failures are never published.</p></div>
+<div><h3>3. Publish here</h3><p>Verified APKs land in GitHub releases and this catalog updates itself — icons, versions, presets and download links included.</p></div>
+</div>
+</section>
+
+<footer>
+Built automatically by <a href="https://github.com/shovon05/MorfMotion">MorfMotion on GitHub</a> ·
+<a href="https://github.com/shovon05/MorfMotion/releases/tag/auto-release">Favourites release</a> ·
+<a href="https://github.com/shovon05/MorfMotion/releases/tag/explore-release">Community release</a> ·
+<a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">MicroG-RE (latest stable)</a><br>
+Community builds are third-party patched apps — not equally tested. Favourites are the recommended track.
+</footer>
+</main>
+<script>
+const input = document.getElementById('search');
+input.addEventListener('input', () => {
+  const q = input.value.trim().toLowerCase();
+  for (const listId of ['fav-list', 'com-list']) {
+    const list = document.getElementById(listId);
+    let visible = 0;
+    for (const row of list.children) {
+      const show = !q || row.dataset.search.includes(q);
+      row.style.display = show ? '' : 'none';
+      if (show) visible++;
+    }
+    document.querySelector('[data-empty-for="' + listId + '"]').style.display = visible ? 'none' : 'block';
+  }
+});
+</script>
+</body>
+</html>

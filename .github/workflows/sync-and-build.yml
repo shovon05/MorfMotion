@@ -607,6 +607,22 @@ jobs:
             echo "::warning::Could not extract MicroG-RE icon; release notes will fall back to a placeholder."
           fi
 
+          node scripts/record-stable.mjs --microg "$RESOLVED_MICROG_TAG" "$MICROG_RENAMED"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/stable-favs.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(config): record stable MicroG-RE build"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              echo "Stable-record push attempt $attempt failed; rebasing onto latest main..."
+              git pull --rebase origin main || git rebase --abort
+              sleep 3
+            done
+          fi
+
           export APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
           export APK_PATH MICROG_RENAMED
           node -e '
@@ -615,20 +631,21 @@ jobs:
             const iconHtml = fs.existsSync("assets/icons/microg-re.png")
               ? `<img src="https://cdn.jsdelivr.net/gh/${process.env.TARGET_REPO}@main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`
               : "📱";
-            const appInner = `${iconHtml}<br>**MicroG-RE**<br><code>app.revanced.android.gms</code>`;
             const downloadUrl = process.env.RELEASE_TAG
               ? `https://github.com/${process.env.TARGET_REPO}/releases/download/${process.env.RELEASE_TAG}/${encodeURIComponent(process.env.MICROG_RENAMED)}`
               : "";
-            const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
+            const appCell = downloadUrl
+              ? `<a href="${downloadUrl}">${iconHtml}</a><br><a href="${downloadUrl}"><strong>MicroG-RE</strong></a><br><code>app.revanced.android.gms</code>`
+              : `${iconHtml}<br><strong>MicroG-RE</strong><br><code>app.revanced.android.gms</code>`;
             const builtStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
             const md = [
               "## MicroG-RE Companion APK",
               "",
               "- **Variant**: `arm64-v8a` (with launcher icon)",
               "",
-              "| App | Preset | Patch & Version | Description |",
+              "| App | Patch | Software Version | Description |",
               "| :--- | :--- | :--- | :--- |",
-              `| ${appCell} | — | [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})<br>Official prebuilt APK<br>App \`${process.env.RESOLVED_MICROG_TAG}\` · Built ${builtStr} | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
+              `| ${appCell} | [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})<br>Official prebuilt APK<br>Built ${builtStr} | \`${process.env.RESOLVED_MICROG_TAG}\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
               "",
               "<details><summary>🔐 SHA-256 Checksum</summary>",
               "",
@@ -656,3 +673,9 @@ jobs:
             --repo "$TARGET_REPO" \
             --asset-pattern '^microg[-_].*\.apk$' \
             --files "$APK_PATH"
+
+  update-site:
+    name: Update Catalog Website
+    needs: [check-and-update-configs, sync-microg-re]
+    if: ${{ always() && !cancelled() && needs.check-and-update-configs.result == 'success' && needs.check-and-update-configs.outputs.should_build == 'true' && (needs.sync-microg-re.result == 'success' || needs.sync-microg-re.result == 'skipped') }}
+    uses: ./.github/workflows/update-site.yml

@@ -1,0 +1,47 @@
+{
+  "recordedAt": "2026-12-12",
+  "apps": {
+    "youtube": {
+      "appVersion": "21.35.448",
+      "patchesRepo": "MorpheApp/morphe-patches",
+      "patchesTag": "v2.5.0",
+      "artifact": "youtube_21.35.448.apk"
+    },
+    "youtube-music": {
+      "appVersion": "9.35.54",
+      "patchesRepo": "MorpheApp/morphe-patches",
+      "patchesTag": "v2.5.0",
+      "artifact": "youtube-music_9.35.54.apk"
+    },
+    "reddit": {
+      "appVersion": "2026.40.0",
+      "patchesRepo": "MorpheApp/morphe-patches",
+      "patchesTag": "v2.5.0",
+      "artifact": "reddit_2026.40.0.apk"
+    },
+    "google-photos": {
+      "appVersion": "7.92.0.977185651",
+      "patchesRepo": "RookieEnough/De-Vanced",
+      "patchesTag": "v1.6.6",
+      "artifact": "google-photos_7.92.0.977185651.apk"
+    },
+    "truecaller": {
+      "appVersion": "26.46.7",
+      "patchesRepo": "heval99/Heval-Morphe-Patches",
+      "patchesTag": "v3.3.0",
+      "artifact": "truecaller_26.46.7.apk"
+    },
+    "inshot": {
+      "appVersion": "2.243.1555",
+      "patchesRepo": "mich111discord/MightyMichs-Patches",
+      "patchesTag": "v1.21.0",
+      "artifact": "inshot_2.243.1555.apk"
+    },
+    "microg-re": {
+      "appVersion": "7.6.1",
+      "patchesRepo": "MorpheApp/MicroG-RE",
+      "patchesTag": "7.6.1",
+      "artifact": "microg-re_7.6.1.apk"
+    }
+  }
+}

@@ -1216,11 +1216,25 @@ async function desiredApkVersions(app, patchesList = null) {
   if (source === "recommended") {
     const list = patchesList || await fetchPatchesList();
     const compatible = recommendedVersionsFor(app, list);
-    return compatible;
+    // Stable-reference fallback: the last verified-good favourite version
+    // (config/stable-favs.json) stays a downloadable candidate if the
+    // currently recommended version is unavailable from every mirror.
+    const stableVersion = await stableVersionFor(app);
+    return stableVersion && !compatible.includes(stableVersion) ? [...compatible, stableVersion] : compatible;
   }
   if (/^\d+(?:\.\d+)+(?:[-+][A-Za-z0-9._-]+)?$/.test(source)) return [source];
 
   throw new Error(`Unsupported APK_VERSION_SOURCE "${source}". Use recommended, latest-compatible, latest, or an explicit version like 20.47.62 or 11.91.0-release.0.`);
+}
+
+async function stableVersionFor(app) {
+  try {
+    const stable = await readJson(fromRoot("config/stable-favs.json"));
+    const entry = stable?.apps?.[app.baseId || app.id];
+    return entry?.appVersion ? String(entry.appVersion) : "";
+  } catch {
+    return "";
+  }
 }
 
 function recommendedVersionFor(app, patchesList) {
