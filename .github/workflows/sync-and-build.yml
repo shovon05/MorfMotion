@@ -418,6 +418,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     secrets: inherit
     with:
+      checkout_ref: main
       release_tag: ${{ needs.check-and-update-configs.outputs.morphe_release_tag }}
       cli_version: latest
       patches_version: ${{ needs.check-and-update-configs.outputs.morphe_tag || 'stable' }}
@@ -439,6 +440,7 @@ jobs:
     uses: ./.github/workflows/build-devanced.yml
     secrets: inherit
     with:
+      checkout_ref: main
       release_tag: ${{ needs.check-and-update-configs.outputs.devanced_release_tag }}
       cli_version: latest
       patches_version: ${{ needs.check-and-update-configs.outputs.devanced_tag || 'stable' }}
@@ -459,6 +461,7 @@ jobs:
     uses: ./.github/workflows/build-heval.yml
     secrets: inherit
     with:
+      checkout_ref: main
       release_tag: ${{ needs.check-and-update-configs.outputs.heval_release_tag }}
       cli_version: latest
       patches_version: ${{ needs.check-and-update-configs.outputs.heval_tag || 'stable' }}
@@ -479,6 +482,7 @@ jobs:
     uses: ./.github/workflows/build-mightymich.yml
     secrets: inherit
     with:
+      checkout_ref: main
       release_tag: ${{ needs.check-and-update-configs.outputs.mightymich_release_tag }}
       cli_version: latest
       patches_version: ${{ needs.check-and-update-configs.outputs.mightymich_tag || 'stable' }}

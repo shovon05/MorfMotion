@@ -65,6 +65,12 @@ on:
         type: string
         default: "auto-release"
 
+      checkout_ref:
+        description: "Git ref to check out (empty = triggering ref; sync pipeline passes 'main')"
+        required: false
+        type: string
+        default: ""
+
   workflow_call:
     inputs:
       targets:
@@ -104,6 +110,10 @@ on:
         type: string
         default: "auto-release"
 
+      checkout_ref:
+        type: string
+        default: ""
+
 concurrency:
   group: ${{ github.event_name == 'workflow_dispatch' && 'morfmotion-build-morphe' || format('morfmotion-build-morphe-{0}', github.run_id) }}
   cancel-in-progress: false
@@ -119,8 +129,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
         with:
-          # workflow_call from sync-and-build: use latest main (just-refreshed configs).
-          ref: ${{ github.event_name == 'workflow_call' && 'main' || github.sha }}
+          # sync-and-build passes 'main' so builders see just-refreshed configs.
+          ref: ${{ inputs.checkout_ref || github.sha }}
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
