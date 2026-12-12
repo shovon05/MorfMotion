@@ -1279,7 +1279,15 @@ async function main() {
     const succeeded = batchRecords.filter((r) => r.status === "ready").length;
     console.log(`\nExplore build finished: ${succeeded}/${batchRecords.length} ready.`);
     if (succeeded === 0) {
-      throw new Error(`All explorer targets in selection failed (${failures.map((f) => `${f.id}: ${f.reason}`).join("; ")})`);
+      // Per-target failures (download/ABI/upstream) are recorded above and
+      // surface in the release Excluded table; failing the whole batch job
+      // would block publishing for every other app this run. Genuine infra
+      // breakage still fails downstream: publish refuses zero uploaded APKs.
+      console.warn(
+        `warning: all ${batchRecords.length} explorer target(s) in selection failed ` +
+        `(${failures.map((f) => `${f.id}: ${f.reason}`).join("; ")}); ` +
+        `recording exclusions for publish merge instead of failing the batch.`,
+      );
     }
   }
 }
