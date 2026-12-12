@@ -872,6 +872,12 @@ export function resolveSelectedSpecs({ targets = [], batch = "" } = {}) {
   }
   const byId = new Map(pool.map((spec) => [spec.id, spec]));
   const poolBatches = new Set(pool.map((spec) => spec.batch));
+  // When a batch filter is active, batch jobs receive the global changed
+  // list; tokens belonging to other batches are intersected out, while
+  // genuinely unknown tokens still error.
+  const allSpecs = batch && batch !== "all" ? allExploreSpecs() : pool;
+  const allIds = new Set(allSpecs.map((s) => s.id));
+  const allBatches = new Set(allSpecs.map((s) => s.batch));
   const selected = [];
   for (const token of targets) {
     if (poolBatches.has(token)) {
@@ -880,6 +886,7 @@ export function resolveSelectedSpecs({ targets = [], batch = "" } = {}) {
     }
     const found = byId.get(token);
     if (!found) {
+      if (allIds.has(token) || allBatches.has(token)) continue;
       throw new Error(`Unknown explore target "${token}". Valid targets: ${pool.map((s) => s.id).join(", ")}`);
     }
     selected.push(found);
