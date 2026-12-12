@@ -250,15 +250,22 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
         ? "—"
         : builtDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
       const sourceCell = `${[...sourceCells, `✅ ${applied} / ❌ ${failed}<br>App \`${app.version}\` · Built ${builtStr}`].join("<br>")}`;
+      const APP_DESCRIPTIONS = {
+        "google-photos": "Unlimited Storage Saver backup, Magic Editor & AI photo tools.",
+        truecaller: "Caller ID & spam blocker with Premium features unlocked.",
+        inshot: "All-in-one video & photo editor with Pro filters, effects, and HD export.",
+      };
+      const failNote = ok ? "" : ` *(Build failed: ${entry.error ? String(entry.error).split(/\r?\n/)[0] : "error"})*`;
+      const descCell = `${APP_DESCRIPTIONS[iconId] || "Patched non-root Android app."}${failNote}`;
       rows.push(
-        `| ${appCell} | ${presetCell} | ${sourceCell} | ${stats?.sizeMb || "—"} | ${status} |`,
+        `| ${appCell} | ${presetCell} | ${sourceCell} | ${descCell} |`,
       );
     }
   }
 
   if (rows.length) {
-    lines.push("| App | Preset | Patch & Version | Size | Status |");
-    lines.push("| :--- | :--- | :--- | :--- | ---: | :--- |");
+    lines.push("| App | Preset | Patch & Version | Description |");
+    lines.push("| :--- | :--- | :--- | :--- |");
     lines.push(...rows);
     lines.push("");
     lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);
