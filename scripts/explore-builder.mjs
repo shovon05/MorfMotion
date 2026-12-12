@@ -1,0 +1,1208 @@
+#!/usr/bin/env node
+// Community Explorer catalog and modular orchestrator around scripts/morphe.mjs.
+// Targets curated non-root apps across official and active Morphe community
+// patch repositories, always publishing separately from production auto-release.
+
+import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { externalPatchAppConfigs, javaCommand } from "./morphe.mjs";
+import { javacCommand } from "./reddit-dex-fix.mjs";
+
+const __filename = fileURLToPath(import.meta.url);
+const root = resolve(dirname(__filename), "..");
+
+// Curated Community Explorer Showcase (~35 functional non-root apps across 14 upstream repos)
+export const EXPLORE_SPECS = [
+  // Batch 1: hush-meta (Meta ecosystem with side-by-side clone packages enabled)
+  {
+    id: "messenger",
+    label: "Messenger (Hush Clone)",
+    batch: "hush-meta",
+    category: "Social & Messaging",
+    packageName: "com.facebook.orca",
+    patchesRepo: "SysAdminDoc/HushMessenger",
+    apkmirrorOrg: "facebook-2",
+    apkmirrorRepo: "messenger",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "facebook-messenger",
+    clonedPackageName: "com.facebook.orca.hush",
+    clonedAppName: "Messenger Clone",
+    microgRequired: false,
+    notes: "Cloned side-by-side (`com.facebook.orca.hush`); restore screens enabled.",
+    optionOverrides: {
+      enable: [
+        "Clone install under another package name",
+        "Restore screens on re-signed builds",
+        "Skip passkey sign-in",
+      ],
+      options: {
+        "Clone install under another package name": {
+          cloneAppName: "Messenger Clone",
+          packageName: "com.facebook.orca.hush",
+          cloneFacebookPackage: "com.facebook.katana.hush",
+        },
+      },
+    },
+  },
+  {
+    id: "facebook",
+    label: "Facebook (Hush Clone)",
+    batch: "hush-meta",
+    category: "Social & Messaging",
+    packageName: "com.facebook.katana",
+    patchesRepo: "SysAdminDoc/HushFacebook",
+    apkmirrorOrg: "facebook-2",
+    apkmirrorRepo: "facebook",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "facebook",
+    clonedPackageName: "com.facebook.katana.hush",
+    clonedAppName: "Facebook Clone",
+    microgRequired: false,
+    notes: "Cloned side-by-side (`com.facebook.katana.hush`) with AMOLED dark & screen restore.",
+    optionOverrides: {
+      enable: [
+        "Clone install under another package name",
+        "AMOLED black theme",
+        "Restore screens on re-signed builds",
+      ],
+      options: {
+        "Clone install under another package name": {
+          cloneAppName: "Facebook Clone",
+          packageName: "com.facebook.katana.hush",
+        },
+      },
+    },
+  },
+  {
+    id: "instagram",
+    label: "Instagram (HushGram Clone)",
+    batch: "hush-meta",
+    category: "Social & Messaging",
+    packageName: "com.instagram.android",
+    patchesRepo: "SysAdminDoc/HushGram",
+    apkmirrorOrg: "instagram",
+    apkmirrorRepo: "instagram-instagram",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "instagram",
+    clonedPackageName: "com.instagram.android.hush",
+    clonedAppName: "Instagram Clone",
+    microgRequired: false,
+    notes: "Installs next to stock Instagram (`com.instagram.android.hush`) with HushGram badge.",
+    optionOverrides: {
+      enable: [
+        "Install next to Instagram",
+        "Restore trust on re-signed builds",
+        "Run without Play services",
+        "Pure black dark mode",
+      ],
+      options: {
+        "Install next to Instagram": {
+          packageName: "com.instagram.android.hush",
+          appName: "Instagram Clone",
+          markIcon: true,
+        },
+      },
+    },
+  },
+  {
+    id: "threads",
+    label: "Threads (HushThreads Clone)",
+    batch: "hush-meta",
+    category: "Social & Messaging",
+    packageName: "com.instagram.barcelona",
+    patchesRepo: "SysAdminDoc/HushThreads",
+    apkmirrorOrg: "instagram",
+    apkmirrorRepo: "threads-an-instagram-app",
+    apkmirrorSlug: "threads",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "threads-an-instagram-app",
+    clonedPackageName: "com.instagram.barcelona.hushthreads",
+    clonedAppName: "HushThreads",
+    microgRequired: false,
+    notes: "Side-by-side Threads clone (`com.instagram.barcelona.hushthreads`).",
+    optionOverrides: {
+      enable: [
+        "Change package name",
+        "Change app name",
+        "Restore screens on re-signed builds",
+      ],
+      options: {
+        "Change package name": { packageName: "com.instagram.barcelona.hushthreads" },
+        "Change app name": { appName: "HushThreads" },
+      },
+    },
+  },
+
+  // Batch 2: hush-media (HushFeed, HushPinterest, HushTelegram, Twitch, Viber)
+  {
+    id: "tiktok",
+    label: "TikTok (HushFeed)",
+    batch: "hush-media",
+    category: "Social & Messaging",
+    packageName: "com.zhiliaoapp.musically",
+    patchesRepo: "SysAdminDoc/HushFeed",
+    apkmirrorOrg: "tiktok-pte-ltd",
+    apkmirrorRepo: "tik-tok-including-musical-ly",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "tik-tok",
+    microgRequired: false,
+    notes: "AMOLED dark theme, ad-free feed, watermark-free downloads, login fixes.",
+    optionOverrides: {
+      enable: ["AMOLED dark theme", "Fix Google login", "Fix Spotify login", "Disable login requirement"],
+    },
+  },
+  {
+    id: "pinterest",
+    label: "Pinterest (HushPinterest Clone)",
+    batch: "hush-media",
+    category: "Social & Messaging",
+    packageName: "com.pinterest",
+    patchesRepo: "SysAdminDoc/HushPinterest",
+    apkmirrorOrg: "pinterest",
+    apkmirrorRepo: "pinterest-one-destination-for-a-world-of-inspiration",
+    apkmirrorSlug: "pinterest",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "pinterest",
+    clonedPackageName: "com.pinterest.hushpinterest",
+    clonedAppName: "HushPinterest",
+    microgRequired: false,
+    notes: "Side-by-side Pinterest clone (`com.pinterest.hushpinterest`) with spoofed Google sign-in.",
+    optionOverrides: {
+      enable: ["Change package name", "Spoof signature for Google sign-in"],
+      options: {
+        "Change package name": {
+          packageName: "com.pinterest.hushpinterest",
+          appName: "HushPinterest",
+        },
+      },
+    },
+  },
+  {
+    id: "telegram",
+    label: "Telegram (HushTelegram)",
+    batch: "hush-media",
+    category: "Social & Messaging",
+    packageName: "org.telegram.messenger",
+    patchesRepo: "SysAdminDoc/HushTelegram",
+    apkmirrorOrg: "telegram-fz-llc",
+    apkmirrorRepo: "telegram",
+    apkmirrorType: "apk",
+    apkmirrorDpi: "any",
+    uptodownSlug: "telegram",
+    microgRequired: false,
+    notes: "AMOLED black, Bypass integrity check, anti-delete, faster downloads, ad removal.",
+    optionOverrides: {
+      enable: ["AMOLED black", "Bypass integrity check", "Hide ads", "Keep deleted messages"],
+    },
+  },
+  {
+    id: "twitch",
+    label: "Twitch (Hoomans)",
+    batch: "hush-media",
+    category: "Streaming & Video",
+    packageName: "tv.twitch.android.app",
+    patchesRepo: "arandomhooman/hoomans-morphe-patches",
+    apkmirrorOrg: "twitch-interactive-inc",
+    apkmirrorRepo: "twitch",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "twitch",
+    microgRequired: false,
+    notes: "7TV/BTTV emotes, Play Integrity Fix login, live ad proxy, deleted chat spoiler.",
+    optionOverrides: {
+      enable: ["7TV and BTTV emotes", "Block live ads", "Fix login", "Fix notifications", "Hide display ads"],
+    },
+  },
+  {
+    id: "viber",
+    label: "Viber (HXReborn)",
+    batch: "hush-media",
+    category: "Social & Messaging",
+    packageName: "com.viber.voip",
+    patchesRepo: "hxreborn/morphe-patches",
+    apkmirrorOrg: "viber-media-s-a-r-l",
+    apkmirrorRepo: "viber",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "viber",
+    microgRequired: false,
+    notes: "Spoofed signature, hidden promotions/AI/Rakuten bloat, privacy banner removal.",
+    optionOverrides: {
+      enable: ["Spoof signature", "Hide More screen items", "Remove typing privacy banner"],
+    },
+  },
+
+  // Batch 3: social-alt (Discord Venus, X/Twitter Piko, Boost for Reddit)
+  {
+    id: "discord",
+    label: "Discord (Venus Clone)",
+    batch: "social-alt",
+    category: "Social & Messaging",
+    packageName: "com.discord",
+    patchesRepo: "VenusIsJaded/Venus-Patches",
+    apkmirrorOrg: "discord-inc",
+    apkmirrorRepo: "discord-chat-for-gamers",
+    apkmirrorSlug: "discord-talk-chat-hang-out",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "discord-chat-for-gamers",
+    clonedPackageName: "com.discord.venus",
+    clonedAppName: "Venus",
+    microgRequired: false,
+    notes: "Side-by-side Venus Discord (`com.discord.venus`) on 351.11 - Stable; configure in Settings -> Venus.",
+    optionOverrides: {
+      enable: ["Custom branding", "Keep media playing", "Platform spoof"],
+      options: {
+        "Custom branding": { appName: "Venus", packageName: "com.discord.venus" },
+      },
+    },
+  },
+  {
+    id: "x-twitter",
+    label: "X / Twitter (Piko)",
+    batch: "social-alt",
+    category: "Social & Messaging",
+    packageName: "com.twitter.android",
+    patchesRepo: "crimera/piko",
+    apkmirrorOrg: "x-corp",
+    apkmirrorRepo: "twitter",
+    apkmirrorSlug: "x",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "twitter",
+    microgRequired: false,
+    notes: "Ad-free timeline, unlocked media downloads, share tracking cleanup, canonical links.",
+    optionOverrides: {
+      enable: ["NewX: Remove ads", "NewX: Unlock downloads", "NewX: Remove share tracking parameters"],
+    },
+  },
+  {
+    id: "boost-for-reddit",
+    label: "Boost for Reddit (Patcheddit)",
+    batch: "social-alt",
+    category: "Social & Messaging",
+    packageName: "com.rubenmayayo.reddit",
+    patchesRepo: "wchill/patcheddit",
+    apkmirrorOrg: "ruben-mayayo",
+    apkmirrorRepo: "boost-for-reddit",
+    apkmirrorType: "apk",
+    apkmirrorDpi: "any",
+    uptodownSlug: "boost-for-reddit",
+    microgRequired: false,
+    notes: "Patcheddit Reddit API + Redgifs + comment video fixes for classic Boost client.",
+    optionOverrides: {
+      enable: ["Reddit API fixes", "Fix Redgifs API", "Fix random subreddit"],
+    },
+  },
+
+  // Batch 4: google-nav (PixelBoard, microG Maps, Waze, Chrome Morphe)
+  {
+    id: "pixelboard",
+    label: "PixelBoard (Gboard AI/Rambler)",
+    batch: "google-nav",
+    category: "Keyboard & Navigation",
+    packageName: "com.google.android.inputmethod.latin",
+    patchesRepo: "Akshayykadam/PixelBoard",
+    apkmirrorOrg: "google-inc",
+    apkmirrorRepo: "gboard",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "gboard",
+    clonedPackageName: "com.google.android.inputmethod.pixelboard",
+    clonedAppName: "PixelBoard",
+    microgRequired: false,
+    notes: "Installs as PixelBoard alongside stock Gboard; Gemini Rambler + AI Writing Tools + CI cert digest injected.",
+    optionOverrides: {
+      enable: ["AI Writing Tools", "Add Gboard Signature Bypass", "Advanced Voice Typing", "Package Rename"],
+      injectKeystoreSha256Into: { patch: "Package Rename", key: "signing_certificate_sha256" },
+      options: {
+        "Package Rename": { app_display_name: "PixelBoard" },
+      },
+    },
+  },
+  {
+    id: "google-maps",
+    label: "microG Maps (bearinmindcat)",
+    batch: "google-nav",
+    category: "Keyboard & Navigation",
+    packageName: "com.google.android.apps.maps",
+    patchesRepo: "bearinmindcat/morphe-patches",
+    apkmirrorOrg: "google-inc",
+    apkmirrorRepo: "maps",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "google-maps",
+    clonedPackageName: "org.ungoogled.android.apps.maps.microg",
+    clonedAppName: "microG Maps",
+    microgRequired: true,
+    notes: "Side-by-side `org.ungoogled.android.apps.maps.microg`; 120Hz, Black theme, Speed cameras, MicroG-RE.",
+    optionOverrides: {
+      enable: ["Add microG-RE support", "120 refresh rate", "Black theme", "Hide ads and clutter"],
+    },
+  },
+  {
+    id: "waze",
+    label: "Waze (De-Waze)",
+    batch: "google-nav",
+    category: "Keyboard & Navigation",
+    packageName: "com.waze",
+    patchesRepo: "bearinmindcat/morphe-patches",
+    apkmirrorOrg: "waze",
+    apkmirrorRepo: "waze-gps-maps-traffic-alerts-live-navigation",
+    apkmirrorSlug: "waze",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "waze",
+    microgRequired: false,
+    notes: "De-Waze branding, full black map skin, enlarged speedometer & speed camera alerts.",
+    optionOverrides: {
+      enable: ["Change app name", "Full black", "Bigger speedometer", "Speed camera alerts"],
+    },
+  },
+  {
+    id: "chrome",
+    label: "Chrome Morphe",
+    batch: "google-nav",
+    category: "Browsers",
+    packageName: "com.android.chrome",
+    patchesRepo: "matthewclso/chrome-morphe",
+    apkmirrorOrg: "google-inc",
+    apkmirrorRepo: "chrome",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "google-chrome",
+    clonedPackageName: "com.android.chrome.morphe",
+    clonedAppName: "Chrome Morphe",
+    microgRequired: true,
+    notes: "Installs alongside stock Chrome with true bottom address bar, black mode, and MicroG sign-in.",
+    optionOverrides: {
+      enable: ["Chrome customization", "MicroG sign-in", "Separate Chrome Morphe installation"],
+    },
+  },
+
+  // Batch 5: browsers-launchers (Brave, Firefox, Smart Launcher, Niagara Launcher)
+  {
+    id: "brave",
+    label: "Brave Browser (Heval)",
+    batch: "browsers-launchers",
+    category: "Browsers",
+    packageName: "com.brave.browser",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "brave-software",
+    apkmirrorRepo: "brave-browser",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "brave-browser",
+    microgRequired: false,
+    notes: "AMOLED black theme, telemetry & Brave News stripped, tracking URL cleanup, max refresh rate.",
+    optionOverrides: {
+      enable: [
+        "AMOLED black theme",
+        "Disable ads",
+        "Disable telemetry",
+        "Force max refresh rate",
+        "Hide promotional prompts",
+        "Strip tracking parameters",
+        "Turn off Brave News",
+      ],
+    },
+  },
+  {
+    id: "firefox",
+    label: "Firefox (Heval)",
+    batch: "browsers-launchers",
+    category: "Browsers",
+    packageName: "org.mozilla.firefox",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "mozilla",
+    apkmirrorRepo: "firefox",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "firefox",
+    microgRequired: false,
+    notes: "Telemetry disabled, `about:config` unlocked, promo prompts stripped.",
+    optionOverrides: {
+      enable: ["Disable telemetry", "Enable about:config", "Hide promotional prompts"],
+    },
+  },
+  {
+    id: "smart-launcher",
+    label: "Smart Launcher (Heval)",
+    batch: "browsers-launchers",
+    category: "Launchers & Customization",
+    packageName: "ginlemon.flowerfree",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "smart-launcher-team",
+    apkmirrorRepo: "smart-launcher",
+    apkmirrorType: "apk",
+    apkmirrorDpi: "any",
+    uptodownSlug: "smart-launcher",
+    microgRequired: false,
+    notes: "Pro features unlocked with spoofed startup signature & promo cleanup.",
+    optionOverrides: {
+      enable: ["Enable Premium", "Spoof signature", "Hide promotions", "Disable telemetry"],
+    },
+  },
+  {
+    id: "niagara-launcher",
+    label: "Niagara Launcher (Heval)",
+    batch: "browsers-launchers",
+    category: "Launchers & Customization",
+    packageName: "bitpit.launcher",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "peter-huber",
+    apkmirrorRepo: "niagara-launcher",
+    apkmirrorType: "apk",
+    apkmirrorDpi: "any",
+    uptodownSlug: "niagara-launcher",
+    microgRequired: false,
+    notes: "Niagara Pro unlocked, 7-day trial skipped, expanded widget stack.",
+    optionOverrides: {
+      enable: ["Enable Premium", "Disable telemetry", "Raise widget stack limit"],
+    },
+  },
+
+  // Batch 6: media-reading (Spotify, SoundCloud, ReadEra, Shazam, SofaScore, FotMob)
+  {
+    id: "spotify",
+    label: "Spotify (Spicetify)",
+    batch: "media-reading",
+    category: "Music, Reading & Sports",
+    packageName: "com.spotify.music",
+    patchesRepo: "spicetify/morphe-patches",
+    apkmirrorOrg: "spotify-ab",
+    apkmirrorRepo: "spotify",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "spotify",
+    microgRequired: false,
+    notes: "Targets 9.2.4.2644: Spicetify extensions, OLED/Nord themes, Home/Browse/player ad card hiding.",
+    optionOverrides: {
+      enable: ["Hide Home and Browse ads", "Hide Premium tab", "Hide player ad cards", "Spicetify extensions", "Theme colors"],
+    },
+  },
+  {
+    id: "soundcloud",
+    label: "SoundCloud (Kondratjev)",
+    batch: "media-reading",
+    category: "Music, Reading & Sports",
+    packageName: "com.soundcloud.android",
+    patchesRepo: "kondratjev/morphe-patches",
+    apkmirrorOrg: "soundcloud",
+    apkmirrorRepo: "soundcloud-soundcloud",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "soundcloud",
+    microgRequired: false,
+    notes: "SoundCloud Go enabled, device limit ignored, analytics & consent popup stripped.",
+    optionOverrides: {
+      enable: ["Enable SoundCloud Go", "Ignore device limit", "Disable analytics", "Disable consent popup"],
+    },
+  },
+  {
+    id: "readera",
+    label: "ReadEra (HXReborn)",
+    batch: "media-reading",
+    category: "Music, Reading & Sports",
+    packageName: "org.readera",
+    patchesRepo: "hxreborn/morphe-patches",
+    apkmirrorOrg: "readera",
+    apkmirrorRepo: "readera",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "readera",
+    microgRequired: false,
+    notes: "27 patches: Premium library modes, custom fonts, AMOLED theme, background TTS.",
+    optionOverrides: {},
+  },
+  {
+    id: "shazam",
+    label: "Shazam (Heval)",
+    batch: "media-reading",
+    category: "Music, Reading & Sports",
+    packageName: "com.shazam.android",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "apple-inc",
+    apkmirrorRepo: "shazam",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "shazam",
+    microgRequired: false,
+    notes: "Spoofed signature, ad & nag cleanup.",
+    optionOverrides: {
+      enable: ["Spoof signature"],
+    },
+  },
+  {
+    id: "sofascore",
+    label: "SofaScore (Heval)",
+    batch: "media-reading",
+    category: "Music, Reading & Sports",
+    packageName: "com.sofascore.results",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "sofascore",
+    apkmirrorRepo: "soccer-scores-and-sports-livescore-sofascore",
+    apkmirrorSlug: "sofascore-live-sports-results",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "sofascore-live-score",
+    microgRequired: false,
+    notes: "AMOLED black, ads/betting/telemetry removed, Premium enabled, spoofed signature.",
+    optionOverrides: {
+      enable: ["AMOLED black", "Disable ads", "Disable telemetry", "Enable Premium", "Spoof signature"],
+    },
+  },
+  {
+    id: "fotmob",
+    label: "FotMob (Heval)",
+    batch: "media-reading",
+    category: "Music, Reading & Sports",
+    packageName: "com.mobilefootie.wc2010",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "fotmob-as",
+    apkmirrorRepo: "fotmob",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "fotmob",
+    microgRequired: false,
+    notes: "FotMob+ unlocked, AMOLED black, spoiler-free mode & promo cleanup.",
+    optionOverrides: {
+      enable: ["AMOLED black", "Disable ads", "Enable FotMob+", "Spoof signature"],
+    },
+  },
+
+  // Batch 7: creative-learning (Lightroom, Photoshop Express, Duolingo, CamScanner, Strava)
+  {
+    id: "lightroom",
+    label: "Adobe Lightroom (MightyMichs)",
+    batch: "creative-learning",
+    category: "Creative, AI & Fitness",
+    packageName: "com.adobe.lrmobile",
+    patchesRepo: "mich111discord/MightyMichs-Patches",
+    apkmirrorOrg: "adobe",
+    apkmirrorRepo: "lightroom",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "adobe-photoshop-lightroom",
+    microgRequired: false,
+    notes: "Offline Lightroom Premium tools/exports unlocked with Play installer & force-update bypasses.",
+    optionOverrides: {
+      enable: ["Bypass Play installer / integrity check", "Bypass force update (Lightroom)", "Unlock Lightroom Premium"],
+    },
+  },
+  {
+    id: "photoshop-express",
+    label: "Adobe Photoshop Express (MightyMichs)",
+    batch: "creative-learning",
+    category: "Creative, AI & Fitness",
+    packageName: "com.adobe.psmobile",
+    patchesRepo: "mich111discord/MightyMichs-Patches",
+    apkmirrorOrg: "adobe",
+    apkmirrorRepo: "photoshop-express",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "adobe-photoshop-express",
+    microgRequired: false,
+    notes: "Photoshop Express Premium tools & filters unlocked.",
+    optionOverrides: {
+      enable: ["Unlock Photoshop Express Premium"],
+    },
+  },
+  {
+    id: "duolingo",
+    label: "Duolingo (MightyMichs)",
+    batch: "creative-learning",
+    category: "Creative, AI & Fitness",
+    packageName: "com.duolingo",
+    patchesRepo: "mich111discord/MightyMichs-Patches",
+    apkmirrorOrg: "duolingo",
+    apkmirrorRepo: "duolingo-duolingo",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "duolingo",
+    microgRequired: false,
+    notes: "Super + Max + unlimited energy enabled alongside login integrity bypass.",
+    optionOverrides: {
+      enable: ["Disable login integrity", "Unlock Premium"],
+      options: {
+        "Unlock Premium": { unlockSuper: true, unlockMax: true, fullEnergy: true },
+      },
+    },
+  },
+  {
+    id: "camscanner",
+    label: "CamScanner (Heval)",
+    batch: "creative-learning",
+    category: "Creative, AI & Fitness",
+    packageName: "com.intsig.camscanner",
+    patchesRepo: "heval99/Heval-Morphe-Patches",
+    apkmirrorOrg: "intsig-pte",
+    apkmirrorRepo: "camscanner-phone-pdf-creator",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "camscanner",
+    microgRequired: false,
+    notes: "VIP unlocked, PDF watermark removed, cloud sync & piracy dialog fixed.",
+    optionOverrides: {
+      enable: ["Disable ads", "Enable Premium", "Fix cloud sync", "Hide piracy warning", "Remove PDF watermark"],
+    },
+  },
+  {
+    id: "strava",
+    label: "Strava (De-Vanced)",
+    batch: "creative-learning",
+    category: "Creative, AI & Fitness",
+    packageName: "com.strava",
+    patchesRepo: "RookieEnough/De-Vanced",
+    apkmirrorOrg: "strava-inc",
+    apkmirrorRepo: "strava-running-and-cycling-gps",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "strava-run-and-cycling-tracking",
+    microgRequired: false,
+    notes: "Password login enabled, route/activity export, upsells hidden, subscription features unlocked.",
+    optionOverrides: {
+      enable: ["Enable password login", "Hide distractions", "Unlock subscription features"],
+    },
+  },
+
+  // Batch 8: privacy-tools (Proton VPN, Proton Mail, TradingView, MacroDroid, BeReal)
+  {
+    id: "proton-vpn",
+    label: "Proton VPN (HXReborn)",
+    batch: "privacy-tools",
+    category: "Privacy & Power Tools",
+    packageName: "ch.protonvpn.android",
+    patchesRepo: "hxreborn/morphe-patches",
+    apkmirrorOrg: "proton-technologies-ag",
+    apkmirrorRepo: "protonvpn-secure-and-free-vpn",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "protonvpn",
+    microgRequired: false,
+    notes: "NetShield, split tunneling, custom DNS, server change delay removal, AMOLED theme.",
+    optionOverrides: {
+      enable: ["AMOLED dark theme", "Unlock NetShield", "Unlock split tunneling", "Unlock custom DNS", "Remove server change delay"],
+    },
+  },
+  {
+    id: "proton-mail",
+    label: "Proton Mail (HXReborn)",
+    batch: "privacy-tools",
+    category: "Privacy & Power Tools",
+    packageName: "ch.protonmail.android",
+    patchesRepo: "hxreborn/morphe-patches",
+    apkmirrorOrg: "proton-technologies-ag",
+    apkmirrorRepo: "protonmail-encrypted-email",
+    apkmirrorSlug: "proton-mail-encrypted-email",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "protonmail",
+    microgRequired: false,
+    notes: "AMOLED dark theme, promo banners hidden, 'Sent from' signature stripped.",
+    optionOverrides: {
+      enable: ["AMOLED dark theme", "Remove 'Sent from' signature"],
+    },
+  },
+  {
+    id: "tradingview",
+    label: "TradingView (HXReborn)",
+    batch: "privacy-tools",
+    category: "Privacy & Power Tools",
+    packageName: "com.tradingview.tradingviewapp",
+    patchesRepo: "hxreborn/morphe-patches",
+    apkmirrorOrg: "tradingview-inc",
+    apkmirrorRepo: "tradingview-track-all-markets",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "tradingview",
+    microgRequired: false,
+    notes: "Multi-chart layouts, bar replay, custom chart types, ad/promo cleanup, web Google sign-in.",
+    optionOverrides: {
+      enable: ["Fix Google sign-in", "Hide ads", "Hide upgrade promotions", "Unlock chart features"],
+    },
+  },
+  {
+    id: "macrodroid",
+    label: "MacroDroid (RushiforAI)",
+    batch: "privacy-tools",
+    category: "Privacy & Power Tools",
+    packageName: "com.arlosoft.macrodroid",
+    patchesRepo: "rushiforai/morphe-patches",
+    apkmirrorOrg: "arlosoft",
+    apkmirrorRepo: "macrodroid-device-automation-2",
+    apkmirrorSlug: "macrodroid-device-automation",
+    apkmirrorType: "apk",
+    apkmirrorDpi: "any",
+    uptodownSlug: "macrodroid",
+    microgRequired: false,
+    notes: "MacroDroid Pro unlocked.",
+    optionOverrides: {
+      enable: ["Unlock Pro"],
+    },
+  },
+  {
+    id: "bereal",
+    label: "BeReal (HXReborn)",
+    batch: "privacy-tools",
+    category: "Social & Messaging",
+    packageName: "com.bereal.ft",
+    patchesRepo: "hxreborn/morphe-patches",
+    apkmirrorOrg: "voodoo",
+    apkmirrorRepo: "bereal-your-friends-for-real",
+    apkmirrorType: "bundle",
+    apkmirrorDpi: "any",
+    uptodownSlug: "bereal",
+    microgRequired: false,
+    notes: "22 privacy & memory-backup patches for BeReal.",
+    optionOverrides: {},
+  },
+];
+
+export const EXPLORE_BATCHES = [...new Set(EXPLORE_SPECS.map((spec) => spec.batch))];
+export const exploreCatalog = Object.fromEntries(EXPLORE_SPECS.map((spec) => [spec.id, spec]));
+
+export const appConfigs = externalPatchAppConfigs(
+  EXPLORE_SPECS.map((spec) => [
+    spec.id,
+    spec.label,
+    spec.packageName,
+    {
+      apkmirrorOrg: spec.apkmirrorOrg,
+      apkmirrorRepo: spec.apkmirrorRepo,
+      apkmirrorSlug: spec.apkmirrorSlug || "",
+      apkmirrorType: spec.apkmirrorType || "bundle",
+      apkmirrorAllowTypeFallback: true,
+      apkmirrorArch: "arm64-v8a",
+      apkmirrorFallbackArch: "universal",
+      apkmirrorDpi: spec.apkmirrorDpi || "any",
+      uptodownSlug: spec.uptodownSlug || spec.id,
+      divxlandSlug: spec.divxlandSlug || spec.id,
+      patchedPackageName: spec.clonedPackageName || "",
+    },
+  ]),
+);
+
+function parseCliArgs(argv) {
+  const command = argv[0] && !argv[0].startsWith("-") ? argv[0] : "list";
+  const rest = argv[0] && !argv[0].startsWith("-") ? argv.slice(1) : argv;
+  const targets = [];
+  let batch = "";
+  let json = false;
+  let extra = [];
+
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (arg === "--") {
+      extra = rest.slice(i + 1);
+      break;
+    }
+    if ((arg === "--target" || arg === "--targets") && rest[i + 1]) {
+      targets.push(...rest[++i].split(/[,\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean));
+    } else if (arg === "--batch" && rest[i + 1]) {
+      batch = rest[++i].trim().toLowerCase();
+    } else if (arg === "--json") {
+      json = true;
+    } else {
+      extra.push(arg);
+    }
+  }
+  return { command, targets, batch, json, extra };
+}
+
+export function resolveSelectedSpecs({ targets = [], batch = "" } = {}) {
+  let pool = EXPLORE_SPECS;
+  if (batch && batch !== "all") {
+    pool = pool.filter((spec) => spec.batch === batch);
+    if (!pool.length) {
+      throw new Error(`Unknown explore batch "${batch}". Valid batches: ${EXPLORE_BATCHES.join(", ")}`);
+    }
+  }
+  if (!targets.length || targets.includes("all")) {
+    return pool;
+  }
+  const byId = new Map(pool.map((spec) => [spec.id, spec]));
+  const selected = [];
+  for (const token of targets) {
+    if (EXPLORE_BATCHES.includes(token)) {
+      selected.push(...pool.filter((spec) => spec.batch === token));
+      continue;
+    }
+    const found = byId.get(token);
+    if (!found) {
+      throw new Error(`Unknown explore target "${token}". Valid targets: ${EXPLORE_SPECS.map((s) => s.id).join(", ")}`);
+    }
+    selected.push(found);
+  }
+  const seen = new Set();
+  return selected.filter((spec) => (seen.has(spec.id) ? false : (seen.add(spec.id), true)));
+}
+
+export function normalizeHexDigest64(digest) {
+  const clean = String(digest || "").replace(/[^0-9A-Fa-f]/g, "");
+  return /^[0-9A-Fa-f]{64}$/.test(clean) ? clean.toUpperCase() : "";
+}
+
+export function applyExploreOptionOverrides(rawBundles, spec, { certSha256 = "" } = {}) {
+  const bundles = Array.isArray(rawBundles) ? rawBundles : [rawBundles];
+  const consolidated = {};
+  let baseMeta = {};
+  for (const b of bundles) {
+    if (!baseMeta || !Object.keys(baseMeta).length) baseMeta = b?.meta || {};
+    Object.assign(consolidated, b?.patches || {});
+  }
+
+  const overrides = spec.optionOverrides || {};
+  const byLowerName = new Map(Object.keys(consolidated).map((k) => [k.toLowerCase(), k]));
+
+  for (const name of overrides.enable || []) {
+    const key = byLowerName.get(name.toLowerCase()) || name;
+    consolidated[key] ||= { enabled: true, options: {} };
+    consolidated[key].enabled = true;
+  }
+
+  for (const name of overrides.disable || []) {
+    const key = byLowerName.get(name.toLowerCase()) || name;
+    consolidated[key] ||= { enabled: false, options: {} };
+    consolidated[key].enabled = false;
+  }
+
+  for (const [patchName, optMap] of Object.entries(overrides.options || {})) {
+    const key = byLowerName.get(patchName.toLowerCase()) || patchName;
+    consolidated[key] ||= { enabled: true, options: {} };
+    consolidated[key].options = { ...(consolidated[key].options || {}), ...optMap };
+  }
+
+  if (overrides.injectKeystoreSha256Into && certSha256) {
+    const hex64 = normalizeHexDigest64(certSha256);
+    if (hex64) {
+      const { patch, key: optKey } = overrides.injectKeystoreSha256Into;
+      const targetKey = byLowerName.get(patch.toLowerCase()) || patch;
+      consolidated[targetKey] ||= { enabled: true, options: {} };
+      consolidated[targetKey].options = { ...(consolidated[targetKey].options || {}), [optKey]: hex64 };
+    }
+  }
+
+  return [
+    {
+      meta: {
+        ...baseMeta,
+        exploreId: spec.id,
+        packageName: spec.packageName,
+        patchesRepo: spec.patchesRepo,
+      },
+      patches: consolidated,
+    },
+  ];
+}
+
+function generateOptionsForSpec(spec, optionsFile, { cliJar, patchesMpp }) {
+  mkdirSync(dirname(optionsFile), { recursive: true });
+  rmSync(optionsFile, { force: true });
+  const res = spawnSync(
+    javaCommand(),
+    [
+      "-jar",
+      cliJar,
+      "options-create",
+      "--patches",
+      patchesMpp,
+      "--out",
+      optionsFile,
+      "--filter-package-name",
+      spec.packageName,
+    ],
+    { cwd: root, encoding: "utf8" },
+  );
+  if (res.status !== 0 || !existsSync(optionsFile)) {
+    throw new Error(
+      `options-create failed for ${spec.label}: ${(res.stderr || res.stdout || "unknown error").trim()}`,
+    );
+  }
+  const parsed = JSON.parse(readFileSync(optionsFile, "utf8"));
+  const customized = applyExploreOptionOverrides(parsed, spec, {
+    certSha256: process.env.KEYSTORE_CERT_SHA256 || "",
+  });
+  writeFileSync(optionsFile, `${JSON.stringify(customized, null, 2)}\n`);
+}
+
+function childEnvForSpec(spec, optionsFile, { resultFile, outFile }) {
+  const prefix = spec.id.replaceAll("-", "_").toUpperCase();
+  return {
+    ...process.env,
+    MORPHE_BUILDER: "explore",
+    MORPHE_PATCHES_REPO: spec.patchesRepo,
+    MORPHE_PATCHES_VERSION: process.env.EXPLORE_PATCHES_VERSION || "stable",
+    MORPHE_DISABLE_PACKAGE_RENAME_OPTIONS: "1",
+    APK_SOURCE: process.env.APK_SOURCE || "apkmirror,apkpure,uptodown,divxland",
+    APK_VERSION_SOURCE: process.env.APK_VERSION_SOURCE || "recommended",
+    APK_FALLBACK_TO_LATEST: process.env.APK_FALLBACK_TO_LATEST || "false",
+    MORPHE_CONTINUE_ON_ERROR: "true",
+    [`${prefix}_OPTIONS`]: optionsFile,
+    [`${prefix}_RESULT`]: resultFile,
+    [`${prefix}_OUT`]: outFile,
+  };
+}
+
+function runMorpheSync(command, args, env) {
+  const res = spawnSync(process.execPath, [join(root, "scripts/morphe.mjs"), command, ...args], {
+    cwd: root,
+    env,
+    stdio: "inherit",
+  });
+  if (res.error) throw res.error;
+  if (res.status !== 0) {
+    throw new Error(`morphe.mjs ${command} exited with status ${res.status}`);
+  }
+}
+
+export function verifyBuiltApks({ cliJar, certSha256 = "", dir = join(root, "output") } = {}) {
+  if (!existsSync(dir)) return [];
+  const apks = readdirSync(dir)
+    .filter((name) => name.endsWith(".apk"))
+    .sort()
+    .map((name) => join(dir, name));
+  if (!apks.length) return [];
+
+  const verifyDir = join(root, ".cache/explore/verifier");
+  mkdirSync(verifyDir, { recursive: true });
+  const javaSrc = [
+    "import com.android.apksig.ApkVerifier;",
+    "import java.io.File;",
+    "import java.security.MessageDigest;",
+    "import java.security.cert.X509Certificate;",
+    "import java.util.List;",
+    "public final class ExploreApkVerifier {",
+    "  public static void main(String[] args) throws Exception {",
+    "    String expected = System.getenv(\"EXPECTED_CERT_SHA256\");",
+    "    for (String apkPath : args) {",
+    "      File apk = new File(apkPath);",
+    "      ApkVerifier.Result res = new ApkVerifier.Builder(apk).build().verify();",
+    "      if (!res.isVerified()) {",
+    "        throw new IllegalStateException(\"APK signature verification failed for \" + apk.getName() + \": \" + res.getAllErrors());",
+    "      }",
+    "      List<X509Certificate> certs = res.getSignerCertificates();",
+    "      if (certs.isEmpty()) {",
+    "        throw new IllegalStateException(\"No signer certificate found in \" + apk.getName());",
+    "      }",
+    "      byte[] digest = MessageDigest.getInstance(\"SHA-256\").digest(certs.get(0).getEncoded());",
+    "      StringBuilder hex = new StringBuilder();",
+    "      for (int i = 0; i < digest.length; i++) {",
+    "        if (i > 0) hex.append(':');",
+    "        hex.append(String.format(\"%02X\", digest[i]));",
+    "      }",
+    "      String actual = hex.toString();",
+    "      if (expected != null && !expected.isEmpty() && !expected.equalsIgnoreCase(actual)) {",
+    "        throw new IllegalStateException(\"Certificate mismatch for \" + apk.getName() + \": got \" + actual + \", expected \" + expected);",
+    "      }",
+    "      System.out.println(\"Verified \" + apk.getName() + \" (v2=\" + res.isVerifiedUsingV2Scheme() + \", v3=\" + res.isVerifiedUsingV3Scheme() + \", sha256=\" + actual + \")\");",
+    "    }",
+    "  }",
+    "}",
+  ].join("\n");
+
+  const srcPath = join(verifyDir, "ExploreApkVerifier.java");
+  writeFileSync(srcPath, `${javaSrc}\n`);
+  const javaBin = javaCommand();
+  const javacBin = javacCommand(javaBin);
+  const compile = spawnSync(javacBin, ["-cp", cliJar, "-d", verifyDir, srcPath], { encoding: "utf8" });
+  if (compile.status !== 0) {
+    throw new Error(`ExploreApkVerifier compilation failed: ${(compile.stderr || compile.stdout || "").trim()}`);
+  }
+  const classpath = process.platform === "win32" ? `${cliJar};${verifyDir}` : `${cliJar}:${verifyDir}`;
+  const run = spawnSync(javaBin, ["-cp", classpath, "ExploreApkVerifier", ...apks], {
+    env: { ...process.env, EXPECTED_CERT_SHA256: certSha256 },
+    encoding: "utf8",
+  });
+  if (run.stdout) process.stdout.write(run.stdout);
+  if (run.stderr) process.stderr.write(run.stderr);
+  if (run.status !== 0) {
+    throw new Error(`Explorer APK verification failed with exit ${run.status}`);
+  }
+  return apks;
+}
+
+async function main() {
+  const parsed = parseCliArgs(process.argv.slice(2));
+  if (parsed.command === "verify-apks") {
+    const cliJar = join(root, ".cache/tools/morphe-cli.jar");
+    if (!existsSync(cliJar)) {
+      throw new Error("Missing .cache/tools/morphe-cli.jar for APK verification");
+    }
+    const verified = verifyBuiltApks({ cliJar, certSha256: process.env.KEYSTORE_CERT_SHA256 || "" });
+    console.log(`Verified ${verified.length} built Explorer APK(s).`);
+    return;
+  }
+  const selected = resolveSelectedSpecs({ targets: parsed.targets, batch: parsed.batch });
+
+  if (parsed.command === "list") {
+    if (parsed.json) {
+      const payload = {
+        batches: EXPLORE_BATCHES.filter((b) => selected.some((s) => s.batch === b)),
+        targets: selected.map((s) => ({
+          id: s.id,
+          label: s.label,
+          batch: s.batch,
+          category: s.category,
+          packageName: s.packageName,
+          patchesRepo: s.patchesRepo,
+          clonedPackageName: s.clonedPackageName || "",
+          clonedAppName: s.clonedAppName || "",
+          microgRequired: Boolean(s.microgRequired),
+          notes: s.notes || "",
+        })),
+      };
+      console.log(JSON.stringify(payload, null, 2));
+      return;
+    }
+    console.log(`Community Explorer Catalog (${selected.length} targets across ${new Set(selected.map((s) => s.patchesRepo)).size} repos):`);
+    for (const spec of selected) {
+      const pkg = spec.clonedPackageName ? `${spec.packageName} -> ${spec.clonedPackageName}` : spec.packageName;
+      console.log(`  [${spec.batch}] ${spec.id} | ${spec.label} | ${pkg} | ${spec.patchesRepo}`);
+    }
+    return;
+  }
+
+  if (!["build", "download", "options", "release-check"].includes(parsed.command)) {
+    throw new Error(`Unsupported command "${parsed.command}". Valid: list, options, download, build, release-check.`);
+  }
+
+  const optionsDir = join(root, ".cache/explore/options");
+  mkdirSync(optionsDir, { recursive: true });
+  mkdirSync(join(root, "output"), { recursive: true });
+
+  const continueOnError = (process.env.EXPLORE_CONTINUE_ON_ERROR ?? "true").toLowerCase() !== "false";
+  const batchRecords = [];
+  const failures = [];
+
+  for (const spec of selected) {
+    const optionsFile = join(optionsDir, `${spec.id}-options.json`);
+    const resultFile = join(root, "output", `${spec.id}-result.json`);
+    const outFile = join(root, "output", `${spec.id}-patched.apk`);
+    const env = childEnvForSpec(spec, optionsFile, { resultFile, outFile });
+
+    console.log(`\n==================== [${spec.batch}] ${spec.label} (${spec.patchesRepo}) ====================`);
+    try {
+      if (parsed.command === "release-check") {
+        runMorpheSync("release-check", ["--target", spec.id], env);
+        continue;
+      }
+
+      runMorpheSync("tools", [], env);
+      const patchesMeta = existsSync(join(root, ".cache/tools/patches.json"))
+        ? JSON.parse(readFileSync(join(root, ".cache/tools/patches.json"), "utf8"))
+        : {};
+      generateOptionsForSpec(spec, optionsFile, {
+        cliJar: join(root, ".cache/tools/morphe-cli.jar"),
+        patchesMpp: join(root, ".cache/tools/patches.mpp"),
+      });
+
+      if (parsed.command === "options") continue;
+
+      if (parsed.command === "download") {
+        runMorpheSync("download", ["--target", spec.id], env);
+        continue;
+      }
+
+      runMorpheSync("build", ["--target", spec.id], env);
+      runMorpheSync("release-check", ["--target", spec.id], env);
+
+      const resJson = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, "utf8")) : {};
+      const apkPath = resJson.output ? resolve(root, resJson.output) : outFile;
+      const sha256 = existsSync(apkPath) ? createHash("sha256").update(readFileSync(apkPath)).digest("hex") : "";
+      const sizeBytes = existsSync(apkPath) ? statSync(apkPath).size : 0;
+
+      batchRecords.push({
+        id: spec.id,
+        label: spec.label,
+        batch: spec.batch,
+        category: spec.category,
+        packageName: spec.packageName,
+        effectivePackageName: spec.clonedPackageName || spec.packageName,
+        clonedAppName: spec.clonedAppName || "",
+        patchesRepo: spec.patchesRepo,
+        patchesTag: patchesMeta.tag || "stable",
+        patchesUrl: patchesMeta.url || `https://github.com/${spec.patchesRepo}/releases`,
+        appVersion: resJson.packageVersion || "unknown",
+        artifactName: resJson.artifactName || basename(apkPath),
+        appliedCount: Array.isArray(resJson.appliedPatches) ? resJson.appliedPatches.length : 0,
+        failedCount: Array.isArray(resJson.failedPatches) ? resJson.failedPatches.length : 0,
+        sizeMb: sizeBytes ? `${(sizeBytes / 1048576).toFixed(1)} MB` : "—",
+        sha256,
+        microgRequired: Boolean(spec.microgRequired),
+        notes: spec.notes || "",
+        status: "ready",
+      });
+    } catch (err) {
+      const msg = String(err?.message || err).split(/\r?\n/)[0];
+      failures.push({ id: spec.id, label: spec.label, reason: msg });
+      batchRecords.push({
+        id: spec.id,
+        label: spec.label,
+        batch: spec.batch,
+        category: spec.category,
+        packageName: spec.packageName,
+        effectivePackageName: spec.clonedPackageName || spec.packageName,
+        clonedAppName: spec.clonedAppName || "",
+        patchesRepo: spec.patchesRepo,
+        patchesTag: "stable",
+        patchesUrl: `https://github.com/${spec.patchesRepo}/releases`,
+        appVersion: "—",
+        artifactName: "—",
+        appliedCount: 0,
+        failedCount: 0,
+        sizeMb: "—",
+        sha256: "",
+        microgRequired: Boolean(spec.microgRequired),
+        notes: spec.notes || "",
+        status: "failed",
+        error: msg,
+      });
+      console.error(`warning: explorer target ${spec.id} failed: ${msg}`);
+      if (!continueOnError) throw err;
+    }
+  }
+
+  if (parsed.command === "build") {
+    const manifestName = parsed.batch ? `explore-meta-${parsed.batch}.json` : "explore-meta-all.json";
+    writeFileSync(
+      join(root, "output", manifestName),
+      `${JSON.stringify(
+        {
+          batch: parsed.batch || "all",
+          certSha256: process.env.KEYSTORE_CERT_SHA256 || "",
+          builtAt: new Date().toISOString(),
+          records: batchRecords,
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    const succeeded = batchRecords.filter((r) => r.status === "ready").length;
+    console.log(`\nExplore build finished: ${succeeded}/${batchRecords.length} ready.`);
+    if (succeeded === 0) {
+      throw new Error(`All explorer targets in selection failed (${failures.map((f) => `${f.id}: ${f.reason}`).join("; ")})`);
+    }
+  }
+}
+
+const isMain = process.argv[1] && (
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url) ||
+  resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
+);
+
+if (isMain) {
+  main().catch((err) => {
+    console.error(`\nerror: ${err.message}`);
+    process.exit(1);
+  });
+}

@@ -9,6 +9,7 @@
     "check": "node scripts/check.mjs",
     "devanced": "node scripts/devanced-builder.mjs build",
     "download": "node scripts/morphe.mjs download",
+    "explore": "node scripts/explore-builder.mjs",
     "heval": "node scripts/heval-builder.mjs build",
     "inshot": "node scripts/mightymich-builder.mjs build",
     "mightymich": "node scripts/mightymich-builder.mjs build",

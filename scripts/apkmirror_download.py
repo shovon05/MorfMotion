@@ -55,6 +55,7 @@ def main() -> int:
     parser.add_argument("--fallback-arch", default="")
     parser.add_argument("--dpi", default="nodpi")
     parser.add_argument("--type", default="apk", choices=["apk", "bundle"])
+    parser.add_argument("--allow-type-fallback", action="store_true", help="Retry bundle<->apk if requested variant type has no match")
     parser.add_argument("--out-file", default="")
     args = parser.parse_args()
 
@@ -294,13 +295,16 @@ def select_version_page(org: str, repo: str, requested: str, slug: str = "") -> 
             candidate_orgs.append("facebook-2")
         
         dots_to_dashes = requested_clean.replace('.', '-')
+        slugified = re.sub(r'[^a-z0-9]+', '-', requested_clean.lower()).strip('-')
         urls = []
         for c_org in candidate_orgs:
-            urls.extend([
-                f"{BASE_URL}/apk/{c_org}/{repo}/{release_slug}-{requested_clean.replace('.', '-')}-release/",
-                f"{BASE_URL}/apk/{c_org}/{repo}/{release_slug}-{requested_clean.replace('.', '-')}/",
-                f"{BASE_URL}/apk/{c_org}/{repo}/{release_slug}-{dots_to_dashes}/",
-            ])
+            for ver_slug in dict.fromkeys([dots_to_dashes, slugified]):
+                if not ver_slug:
+                    continue
+                urls.extend([
+                    f"{BASE_URL}/apk/{c_org}/{repo}/{release_slug}-{ver_slug}-release/",
+                    f"{BASE_URL}/apk/{c_org}/{repo}/{release_slug}-{ver_slug}/",
+                ])
         
         errors = []
         for url in urls:
@@ -389,7 +393,12 @@ def select_variants(version_page: dict[str, str], args: argparse.Namespace) -> l
                     f"Codes listed for {version_page['name']}: {available_codes or 'none'}"
                 )
 
-        selected = selected_variants_for_arches(candidates, args)
+        selected = selected_variants_for_arches(candidates, args, args.type)
+        if not selected and args.allow_type_fallback:
+            alt_type = "bundle" if args.type == "apk" else "apk"
+            selected = selected_variants_for_arches(candidates, args, alt_type)
+            if selected:
+                args.type = alt_type
         if selected:
             return selected
 
@@ -416,25 +425,26 @@ def select_variants(version_page: dict[str, str], args: argparse.Namespace) -> l
     raise RuntimeError(f"Could not find APKMirror variants at {version_page['url']}")
 
 
-def selected_variants_for_arches(variants: list[dict[str, str]], args: argparse.Namespace) -> list[dict[str, str]]:
+def selected_variants_for_arches(variants: list[dict[str, str]], args: argparse.Namespace, file_type: str | None = None) -> list[dict[str, str]]:
+    active_type = file_type or args.type
     arches = split_values(args.arch) or ["universal"]
     fallback_arches = split_values(args.fallback_arch)
     selected: list[dict[str, str]] = []
 
     if any(arch in {"all", "full"} for arch in arches):
-        candidates = filter_variants(variants, args.dpi, args.type)
+        candidates = filter_variants(variants, args.dpi, active_type)
         for arch in sorted({item["arch"].lower() for item in candidates}):
-            add_unique_variant(selected, find_variant(variants, arch, args.dpi, args.type))
+            add_unique_variant(selected, find_variant(variants, arch, args.dpi, active_type))
         return selected
 
     for arch in arches:
-        add_unique_variant(selected, find_variant(variants, arch, args.dpi, args.type))
+        add_unique_variant(selected, find_variant(variants, arch, args.dpi, active_type))
 
     if selected:
         return selected
 
     for arch in fallback_arches:
-        add_unique_variant(selected, find_variant(variants, arch, args.dpi, args.type))
+        add_unique_variant(selected, find_variant(variants, arch, args.dpi, active_type))
 
     return selected
 

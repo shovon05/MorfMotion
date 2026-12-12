@@ -199,6 +199,11 @@ for (const file of workflowFiles) {
         content.includes('.github/scripts/schedule-guard.mjs'),
         'sync-and-build.yml must validate 15th & last-day-of-month schedule via .github/scripts/schedule-guard.mjs',
       );
+      assert.ok(!/explore-release|explore-builder/i.test(content), 'Production sync-and-build.yml must stay isolated from explore-release');
+    } else if (label === '.github/workflows/explore-build.yml') {
+      assert.ok(!/\bschedule:\s*$/m.test(content), 'explore-build.yml must remain manual workflow_dispatch only');
+      assert.ok(!/auto-release/i.test(content), 'explore-build.yml must never target auto-release');
+      assert.ok(content.includes('explore-release'), 'explore-build.yml must target explore-release');
     }
 
     // Verify all local scripts/ or .github/scripts/ invocations exist on disk
@@ -458,6 +463,70 @@ try {
   assert.ok(tcJava.includes('truecaller.hide_profile_premium_banner'));
   assert.ok(tcJava.includes('truecaller.disable_who_viewed_me'));
   assert.ok(tcJava.includes('ApkVerifier'));
+
+  const detailedParsed = morpheMod.parseCliPatchesDetailed([
+    'INFO: Index: 0',
+    'Name: Chrome customization',
+    'Description: Bottom controls & black mode',
+    'Enabled: true',
+    'Compatible packages:',
+    '\tPackage name: com.android.chrome',
+    '\tCompatible versions:',
+    '\t\t153.0.8010.53',
+    '\tVersion codes:',
+    '\t\t153.0.8010.53: ARM64_V8A=801005304',
+    'Options:',
+    '\tTitle: Sample Option',
+    '\tKey: sampleKey',
+    '\tDescription: Opt desc',
+    '\tDefault: false',
+  ].join('\n'), 'v0.5.1');
+  assert.equal(detailedParsed.version, '0.5.1');
+  assert.equal(detailedParsed.patches.length, 1);
+  assert.equal(detailedParsed.patches[0].compatiblePackages['com.android.chrome'].targets[0].versionCodes.ARM64_V8A, 801005304);
+  assert.deepEqual(detailedParsed.patches[0].options[0], { key: 'sampleKey', title: 'Sample Option', description: 'Opt desc', default: false });
+
+  const exploreMod = await import(pathToFileURL(join(root, 'scripts/explore-builder.mjs')).href);
+  assert.ok(exploreMod.EXPLORE_SPECS.length >= 30, 'Expected rich Community Explorer catalog');
+  const seenIds = new Set();
+  for (const spec of exploreMod.EXPLORE_SPECS) {
+    assert.ok(!seenIds.has(spec.id), `Duplicate explorer id: ${spec.id}`);
+    seenIds.add(spec.id);
+    assert.ok(spec.patchesRepo && spec.patchesRepo.includes('/'), `Invalid patchesRepo for ${spec.id}`);
+    assert.ok(spec.packageName && spec.packageName.includes('.'), `Invalid packageName for ${spec.id}`);
+  }
+  assert.equal(exploreMod.normalizeHexDigest64('B1:66:EC:BB:08:B5:CC:EE:D0:27:12:7F:53:27:50:A2:84:87:F9:3C:0A:CF:E3:E5:77:7B:23:57:74:1B:89:F5').length, 64);
+  const pbCustomized = exploreMod.applyExploreOptionOverrides(
+    [{ patches: { 'Package Rename': { enabled: true, options: { app_display_name: 'PixelBoard', signing_certificate_sha256: null } } } }],
+    exploreMod.exploreCatalog.pixelboard,
+    { certSha256: 'AA:BB:'.repeat(16).slice(0, -1).replace(/AA:BB/g, '01:23') },
+  );
+  assert.equal(pbCustomized[0].patches['Package Rename'].options.signing_certificate_sha256.length, 64);
+
+  const pubExplore = await import(pathToFileURL(join(root, '.github/scripts/publish-explore-release.mjs')).href);
+  const sampleExploreMd = pubExplore.buildExploreReleaseNotes({
+    manifests: [{
+      records: [{
+        id: 'discord',
+        label: 'Discord (Venus Clone)',
+        category: 'Social & Messaging',
+        packageName: 'com.discord',
+        effectivePackageName: 'com.discord.venus',
+        patchesRepo: 'VenusIsJaded/Venus-Patches',
+        patchesTag: 'v1.21.1',
+        patchesUrl: 'https://github.com/VenusIsJaded/Venus-Patches/releases',
+        appVersion: '351.11 - Stable',
+        artifactName: 'discord-351.11-Stable-patched.apk',
+        sizeMb: '120.0 MB',
+        appliedCount: 79,
+        failedCount: 0,
+        sha256: 'abc',
+        status: 'ready',
+      }],
+    }],
+    certSha256: 'B1:66',
+  });
+  assert.ok(sampleExploreMd.includes('Community Explorer Showcase') && sampleExploreMd.includes('com.discord.venus'));
 
   pass('unit:release-and-patch-helpers');
 } catch (err) {

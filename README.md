@@ -84,15 +84,18 @@ flowchart LR
 
 ---
 
-## Planned / Future Targets (Deferred)
+## Community Explorer Showcase (`explore-release` — Separate Showcase)
 
-Researched targets kept ready at the design level for future integration when explicitly enabled (not wired into active workflows yet):
+Alongside the strictly curated bi-monthly production apps on `auto-release`, [`explore-build.yml`](.github/workflows/explore-build.yml) provides a **completely isolated on-demand test release** ([`explore-release`](https://github.com/shovon05/MorfMotion/releases/tag/explore-release)) building **36 curated apps across 21 upstream community patch repositories** organized into 8 parallel batches:
 
-| App | Package Name | Upstream APK Source | Candidate Stable Morphe Patch Repo | Observed Latest Stable | Non-Root Caveats & Notes |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Messenger** | `com.facebook.orca` | **APKMirror** (`facebook-2/messenger`) | [SysAdminDoc/HushMessenger](https://github.com/SysAdminDoc/HushMessenger) *(Hush suite)* | `v0.32.0` (145 patches; APK `588.1.0.66.98`) | Avoids server-flag ban triggers common in aggressive Meta patchers; supports clone package (`com.facebook.orca.hush`) to prevent `INSTALL_FAILED_DUPLICATE_PERMISSION` against stock Meta apps. |
-| **WhatsApp** | `com.whatsapp` | **APKMirror** (`whatsapp-inc/whatsapp`) | [mich111discord/MightyMichs-Patches](https://github.com/mich111discord/MightyMichs-Patches) *(already integrated for InShot)* | `v1.19.0` (13 WhatsApp patches; APK `2.26.47.82`) | Offers `MicroG compatibility`, `Keep deleted messages`, `View once media`, `Remove Meta AI`, and `Enable local backup`. **High non-root caveat:** primary phone verification and cloud Drive backup enforce strict Play Integrity; suited mainly to linked companion usage. |
-| **Discord** | `com.discord` | **APKMirror** (`discord-inc/discord-chat-for-gamers`) | [VenusIsJaded/Venus-Patches](https://github.com/VenusIsJaded/Venus-Patches) *(alt: [jrddupont/discord-patches](https://github.com/jrddupont/discord-patches))* | `v1.21.1` (79 patches; APK `351.11 - Stable`) | Requires normalizing `" - Stable"` version labels in downloader matching and pinning OTA JS bundle updates; supports optional `com.discord.venus` clone/theme patches. |
+- **Zero Production Interference:** `workflow_dispatch` only — never runs on the bi-monthly cron schedule, never alters `config/patch-versions.json`, and never overwrites `auto-release`.
+- **Safe Side-by-Side Co-Existence:** Supported Meta, Google, and chat targets (`HushMessenger`, `HushFacebook`, `HushGram`, `HushThreads`, `HushPinterest`, `Venus Discord`, `PixelBoard`, `microG Maps`, `Chrome Morphe`) ship with **clone package names** enabled so your stock apps and daily chats remain intact.
+- **Included Community Ecosystems:**
+  - **Social & Messaging:** `SysAdminDoc/Hush*` (`Messenger`, `Facebook`, `Instagram`, `Threads`, `TikTok`, `Pinterest`, `Telegram`), `VenusIsJaded/Venus-Patches` (`Discord`), `crimera/piko` (`X / Twitter`), `wchill/patcheddit` (`Boost for Reddit`), `arandomhooman/hoomans-morphe-patches` (`Twitch`), `hxreborn/morphe-patches` (`Viber`, `BeReal`)
+  - **Keyboard, Navigation & Browsers:** `Akshayykadam/PixelBoard` (`Gboard AI & Rambler`), `bearinmindcat/morphe-patches` (`microG Maps`, `De-Waze`), `matthewclso/chrome-morphe` (`Chrome Morphe`), `heval99/Heval-Morphe-Patches` (`Brave`, `Firefox`)
+  - **Music, Sports, Creative & Power Tools:** `spicetify/morphe-patches` (`Spotify`), `kondratjev/morphe-patches` (`SoundCloud`), `mich111discord/MightyMichs-Patches` (`Lightroom`, `Photoshop Express`, `Duolingo`), `heval99/Heval-Morphe-Patches` (`Shazam`, `SofaScore`, `FotMob`, `CamScanner`, `Smart Launcher`, `Niagara Launcher`), `hxreborn/morphe-patches` (`Proton VPN`, `Proton Mail`, `ReadEra`, `TradingView`), `RookieEnough/De-Vanced` (`Strava`), `rushiforai/morphe-patches` (`MacroDroid`)
+
+*(Production bi-monthly targets stay limited to the 6 core apps + `MicroG-RE` unless explicitly promoted.)*
 
 ---
 
@@ -110,6 +113,7 @@ Requires **Node.js ≥ 20**, **Java 21**, and **Python 3** (`pip install -r requ
 | `npm run photos` | Build Google Photos via De-Vanced (`scripts/devanced-builder.mjs`) |
 | `npm run truecaller` | Build Truecaller via Heval (`scripts/heval-builder.mjs`) |
 | `npm run inshot` | Build InShot via MightyMichs (`scripts/mightymich-builder.mjs`) |
+| `npm run explore -- list` | List all 36 curated Community Explorer targets across 8 thematic batches |
 
 Builder-level aliases (`npm run devanced`, `npm run heval`, `npm run mightymich`) also accept `--target <id>` so new apps from those repositories can be tested without duplicating scaffolding.
 
@@ -122,12 +126,14 @@ Builder-level aliases (`npm run devanced`, `npm run heval`, `npm run mightymich`
 ├── .github/
 │   ├── scripts/
 │   │   ├── list-patches.mjs            # Renders per-package GitHub Step Summary tables
+│   │   ├── publish-explore-release.mjs # Aggregates & publishes separate prerelease `explore-release`
 │   │   ├── publish-release.mjs         # Atomic GitHub Release merger & stale-asset pruner
 │   │   ├── release-notes.mjs           # Generates Markdown build tables & SHA-256 checksums
 │   │   ├── restore-morphe-keystore.sh  # Restores & normalizes PKCS12/JKS/BKS keystores to .bks
 │   │   └── schedule-guard.mjs          # Enforces 15th & exact last-day-of-month cron gate (Asia/Dhaka)
 │   └── workflows/
 │       ├── sync-and-build.yml          # Bi-monthly stable orchestrator (15th & month-end, 23:50 BST)
+│       ├── explore-build.yml           # On-demand Community Explorer matrix (`explore-release`)
 │       ├── build.yml                   # Morphe builder (YouTube, YouTube Music, Reddit)
 │       ├── build-devanced.yml          # De-Vanced builder (Google Photos)
 │       ├── build-heval.yml             # Heval builder (Truecaller)
@@ -142,6 +148,7 @@ Builder-level aliases (`npm run devanced`, `npm run heval`, `npm run mightymich`
 ├── scripts/
 │   ├── morphe.mjs                      # Core tool manager, multi-mirror downloader, patcher & ABI stripper
 │   ├── builder-common.mjs              # Shared CLI delegation & release-notes engine
+│   ├── explore-builder.mjs             # Curated 36-app Community Explorer showcase builder (`explore-release`)
 │   ├── devanced-builder.mjs            # De-Vanced adapter
 │   ├── heval-builder.mjs               # Heval adapter
 │   ├── mightymich-builder.mjs          # MightyMichs adapter

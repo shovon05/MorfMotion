@@ -111,7 +111,8 @@ const releaseAssets = {
     repo: env("MORPHE_PATCHES_REPO") || "MorpheApp/morphe-patches",
     provider: env("MORPHE_PATCHES_PROVIDER") || "github",
     versionEnv: "MORPHE_PATCHES_VERSION",
-    assetPattern: /^patches-.+\.mpp$/,
+    assetPattern: /\.mpp$/i,
+    preferredAssetPattern: /^patches-.+\.mpp$/i,
     output: fromRoot(".cache/tools/patches.mpp"),
     meta: fromRoot(".cache/tools/patches.json"),
     prereleaseKeyword: true,
@@ -192,10 +193,12 @@ export function externalPatchAppConfigs(entries) {
       apkmirrorRepo: overrides.apkmirrorRepo || "",
       apkmirrorSlug: overrides.apkmirrorSlug || "",
       apkmirrorType: env(`${envPrefix}_APKMIRROR_TYPE`) || env("APKMIRROR_TYPE") || overrides.apkmirrorType || "apk",
+      apkmirrorAllowTypeFallback: Boolean(overrides.apkmirrorAllowTypeFallback),
       apkmirrorArch: env(`${envPrefix}_APKMIRROR_ARCH`) || env("APKMIRROR_ARCH") || overrides.apkmirrorArch || "arm64-v8a",
       apkmirrorFallbackArch: env(`${envPrefix}_APKMIRROR_FALLBACK_ARCH`) || env("APKMIRROR_FALLBACK_ARCH") || overrides.apkmirrorFallbackArch || "",
       apkmirrorDpi: env(`${envPrefix}_APKMIRROR_DPI`) || env("APKMIRROR_DPI") || overrides.apkmirrorDpi || "nodpi",
       apkpureMinAndroidApi: overrides.apkpureMinAndroidApi || 0,
+      patchedPackageName: packageNameOptionsDisabled ? "" : (env(`${envPrefix}_PATCHED_PACKAGE_NAME`) || overrides.patchedPackageName || ""),
       requestedVersion: env(`${envPrefix}_APK_VERSION`),
       input: envPathValue(env(`${envPrefix}_APK`) || `input/${id}.apk`),
       url: env(`${envPrefix}_APK_URL`) || overrides.url || "",
@@ -438,15 +441,58 @@ function discardReleaseOutput(output, label, app = null) {
 }
 
 
+function archiveHasNativeAbi(filePath, abi) {
+  if (!abi || !existsSync(filePath)) return false;
+  try {
+    const res = spawnSync(
+      pythonCommand(),
+      [
+        "-B",
+        "-c",
+        "import io,sys,zipfile\n" +
+          "prefix=f'lib/{sys.argv[2]}/'\n" +
+          "with zipfile.ZipFile(sys.argv[1]) as z:\n" +
+          "    names=z.namelist()\n" +
+          "    if any(n.startswith(prefix) for n in names):\n" +
+          "        print('1'); sys.exit(0)\n" +
+          "    for n in names:\n" +
+          "        if n.lower().endswith('.apk'):\n" +
+          "            try:\n" +
+          "                with zipfile.ZipFile(io.BytesIO(z.read(n))) as inner:\n" +
+          "                    if any(i.startswith(prefix) for i in inner.namelist()):\n" +
+          "                        print('1'); sys.exit(0)\n" +
+          "            except Exception:\n" +
+          "                pass\n" +
+          "print('0')\n",
+        filePath,
+        abi,
+      ],
+      { encoding: "utf8" },
+    );
+    return res.status === 0 && res.stdout.trim() === "1";
+  } catch {
+    return true;
+  }
+}
+
 function stripLibsForApp(app) {
   const override = env("MORPHE_STRIP_LIBS");
+  let requested = "";
   if (override) {
-    return ["none", "false", "0", "off"].includes(override.toLowerCase()) ? "" : override;
+    requested = ["none", "false", "0", "off"].includes(override.toLowerCase()) ? "" : override;
+  } else if (app?.artifactAbi) {
+    requested = app.artifactAbi;
+  } else {
+    const arches = splitList(app?.apkmirrorArch || "");
+    if (arches.length === 1 && arches[0] === "arm64-v8a") requested = "arm64-v8a";
   }
-  if (app?.artifactAbi) return app.artifactAbi;
-  const arches = splitList(app?.apkmirrorArch || "");
-  if (arches.length === 1 && arches[0] === "arm64-v8a") return "arm64-v8a";
-  return "";
+  if (!requested) return "";
+  const requestedAbis = requested.split(",").map((s) => s.trim()).filter(Boolean);
+  if (requestedAbis.length === 1 && app?.input && existsSync(app.input) && !archiveHasNativeAbi(app.input, requestedAbis[0])) {
+    console.log(`${app.label}: skipping --striplibs ${requested} because input contains no lib/${requestedAbis[0]}/ binaries.`);
+    return "";
+  }
+  return requested;
 }
 
 async function buildApp(app, tools) {
@@ -479,6 +525,7 @@ async function buildApp(app, tools) {
   const isUnsigned = truthy(env("UNSIGNED")) || patchArgs.includes("--unsigned");
   appendSigningArgs(args, { forceUnsigned: needsPostFix });
   const stripLibs = stripLibsForApp(app);
+  const inputHasTargetAbi = stripLibs === "arm64-v8a" && archiveHasNativeAbi(app.input, "arm64-v8a");
   if (stripLibs) {
     args.push("--striplibs", stripLibs);
   }
@@ -493,6 +540,10 @@ async function buildApp(app, tools) {
 
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
+
+  if (inputHasTargetAbi && usableFile(app.output) && !archiveHasNativeAbi(app.output, "arm64-v8a")) {
+    throw new Error(`${app.label}: patched APK lost lib/arm64-v8a/ binaries after --striplibs arm64-v8a.`);
+  }
 
   if (needsPostFix && usableFile(app.output)) {
     const keystoreFile = env("KEYSTORE_FILE") || env("KEYSTORE_PATH");
@@ -626,7 +677,8 @@ async function downloadReleaseAsset(config, force) {
   const release = await releaseForVersion(config, version, {
     prereleaseKeyword: Boolean(config.prereleaseKeyword),
   });
-  const asset = release.assets.find((item) => config.assetPattern.test(item.name));
+  const asset = (config.preferredAssetPattern && release.assets.find((item) => config.preferredAssetPattern.test(item.name)))
+    || release.assets.find((item) => config.assetPattern.test(item.name));
 
   if (!asset) {
     throw new Error(`No matching release asset found for ${config.repo} ${release.tag_name}`);
@@ -786,11 +838,205 @@ async function fetchPatchesList() {
   return patchesListPromise;
 }
 
-async function fetchPatchListForTag(config, tag) {
-  if ((config.provider || "github") === "gitlab") {
-    return gitlabJson(`https://gitlab.com/${config.repo}/-/raw/${encodeURIComponent(tag)}/patches-list.json`);
+export function parseCliPatchesDetailed(out, versionTag = "") {
+  const patches = [];
+  let current = null;
+  let pkgEntry = null;
+  let inCompat = false;
+  let inVersions = false;
+  let inVersionCodes = false;
+  let inOptions = false;
+  let currentOpt = null;
+
+  const flushOpt = () => {
+    if (currentOpt && current) {
+      current.options.push(currentOpt);
+      currentOpt = null;
+    }
+  };
+  const flushPkg = () => {
+    if (pkgEntry && current) {
+      current.compatiblePackages[pkgEntry.packageName] = { targets: pkgEntry.targets };
+      pkgEntry = null;
+    }
+  };
+  const flushPatch = () => {
+    flushOpt();
+    flushPkg();
+    if (current?.name) patches.push(current);
+    current = null;
+  };
+
+  for (const rawLine of String(out || "").split(/\r?\n/)) {
+    const line = rawLine.trimEnd();
+    const idxMatch = line.match(/^(?:INFO:\s*)?Index:\s*(\d+)\s*$/i);
+    if (idxMatch) {
+      flushPatch();
+      current = {
+        index: Number(idxMatch[1]),
+        name: "",
+        description: "",
+        default: true,
+        options: [],
+        compatiblePackages: {},
+      };
+      inCompat = false;
+      inVersions = false;
+      inVersionCodes = false;
+      inOptions = false;
+      continue;
+    }
+    if (!current) continue;
+
+    const topField = line.match(/^(Name|Description|Enabled):\s*(.*)$/i);
+    if (topField) {
+      const key = topField[1].toLowerCase();
+      const val = topField[2].trim();
+      if (key === "name") current.name = val;
+      else if (key === "description") current.description = val === "null" ? "" : val;
+      else if (key === "enabled") current.default = val.toLowerCase() === "true";
+      continue;
+    }
+
+    if (/^Compatible packages:\s*$/i.test(line)) {
+      flushOpt();
+      inCompat = true;
+      inOptions = false;
+      inVersions = false;
+      inVersionCodes = false;
+      continue;
+    }
+    if (/^Options:\s*$/i.test(line)) {
+      flushPkg();
+      inOptions = true;
+      inCompat = false;
+      inVersions = false;
+      inVersionCodes = false;
+      continue;
+    }
+
+    if (inCompat) {
+      const pkgMatch = line.match(/^\tPackage name:\s*(\S+)/i);
+      if (pkgMatch) {
+        flushPkg();
+        pkgEntry = { packageName: pkgMatch[1].trim(), targets: [] };
+        inVersions = false;
+        inVersionCodes = false;
+        continue;
+      }
+      if (!pkgEntry) continue;
+      if (/^\tCompatible versions:\s*$/i.test(line)) {
+        inVersions = true;
+        inVersionCodes = false;
+        continue;
+      }
+      if (/^\tVersion codes:\s*$/i.test(line)) {
+        inVersions = false;
+        inVersionCodes = true;
+        continue;
+      }
+      if (inVersions) {
+        const verMatch = line.match(/^\t{2}(.+)$/);
+        if (verMatch) {
+          const version = verMatch[1].trim();
+          if (version && !pkgEntry.targets.some((t) => t.version === version)) {
+            pkgEntry.targets.push({ version });
+          }
+        }
+        continue;
+      }
+      if (inVersionCodes) {
+        const codeMatch = line.match(/^\t{2}(.+?):\s*([A-Z0-9_]+)\s*=\s*(\d+)/);
+        if (codeMatch) {
+          const [, ver, abiKey, code] = codeMatch;
+          const version = ver.trim();
+          let target = pkgEntry.targets.find((t) => t.version === version);
+          if (!target) {
+            target = { version };
+            pkgEntry.targets.push(target);
+          }
+          target.versionCodes ||= {};
+          target.versionCodes[abiKey] = Number(code) || code;
+        }
+        continue;
+      }
+    }
+
+    if (inOptions) {
+      const titleMatch = line.match(/^\tTitle:\s*(.*)$/i);
+      if (titleMatch) {
+        flushOpt();
+        currentOpt = { key: "", title: titleMatch[1].trim(), description: "", default: null };
+        continue;
+      }
+      if (!currentOpt) continue;
+      const optKey = line.match(/^\t(?:Key|Name):\s*(.+)$/i);
+      if (optKey) {
+        currentOpt.key = optKey[1].trim();
+        continue;
+      }
+      const optDesc = line.match(/^\tDescription:\s*(.*)$/i);
+      if (optDesc) {
+        const val = optDesc[1].trim();
+        currentOpt.description = val === "null" ? "" : val;
+        continue;
+      }
+      const optDef = line.match(/^\tDefault:\s*(.*)$/i);
+      if (optDef) {
+        const raw = optDef[1].trim();
+        if (raw === "null" || raw === "") currentOpt.default = null;
+        else if (raw === "true") currentOpt.default = true;
+        else if (raw === "false") currentOpt.default = false;
+        else if (/^-?\d+(?:\.\d+)?$/.test(raw)) currentOpt.default = Number(raw);
+        else currentOpt.default = raw;
+      }
+    }
   }
-  return githubJson(`https://raw.githubusercontent.com/${config.repo}/${tag}/patches-list.json`);
+
+  flushPatch();
+  for (const p of patches) {
+    if (Object.keys(p.compatiblePackages).length === 0) {
+      p.compatiblePackages = null;
+    }
+  }
+  return { version: String(versionTag || "").replace(/^v/, ""), patches };
+}
+
+async function fetchPatchListForTag(config, tag) {
+  let remote = null;
+  if ((config.provider || "github") === "gitlab") {
+    remote = await gitlabJson(`https://gitlab.com/${config.repo}/-/raw/${encodeURIComponent(tag)}/patches-list.json`).catch(() => null);
+  } else {
+    remote = await githubJson(`https://raw.githubusercontent.com/${config.repo}/${tag}/patches-list.json`).catch(() => null);
+    if (!Array.isArray(remote?.patches)) {
+      const rel = await githubReleaseForVersion(config.repo, tag).catch(() => null);
+      const asset = (rel?.assets || []).find((a) => a.name === "patches-list.json");
+      if (asset?.browser_download_url) {
+        const resp = await fetchWithRetry(asset.browser_download_url, { headers: { "User-Agent": "MorfMotion" } }).catch(() => null);
+        if (resp?.ok) remote = await resp.json().catch(() => null);
+      }
+    }
+  }
+  if (Array.isArray(remote?.patches)) return remote;
+
+  // Fallback for repositories that publish only compiled .mpp bundles (e.g., crimera/piko, chrome-morphe)
+  if (!await cachedReleaseAssetUsable(releaseAssets.cli)) {
+    await downloadReleaseAsset(releaseAssets.cli, false);
+  }
+  if (!await cachedReleaseAssetUsable(releaseAssets.patches)) {
+    await downloadReleaseAsset(releaseAssets.patches, false);
+  }
+  const out = runCapture(javaCommand(), [
+    "-jar",
+    releaseAssets.cli.output,
+    "list-patches",
+    "-p",
+    "-v",
+    "-o",
+    "--patches",
+    releaseAssets.patches.output,
+  ]);
+  return parseCliPatchesDetailed(out, tag);
 }
 
 async function selectedPatchReleaseTag() {
@@ -1718,18 +1964,42 @@ async function downloadWithPythonApkmirror(
 
   const apkmirrorType = (app.apkmirrorType || "apk").toLowerCase();
   const apkmirrorExtension = apkmirrorType === "bundle" ? "apkm" : "apk";
+  const expectedCode = selectedVersion
+    ? expectedVersionCodeFor(app, patchesList || await fetchPatchesList(), selectedVersion)
+    : "";
 
   let metadata;
   try {
-    metadata = downloadApkmirrorVariant(app, {
-      outputDir,
-      requestedLabel,
-      type: apkmirrorType,
-      arch: app.apkmirrorArch,
-      dpi: app.apkmirrorDpi,
-      outFile: `${app.id}-${requestedLabel}.${apkmirrorExtension}`,
-      fallbackArch: app.apkmirrorFallbackArch,
-    });
+    try {
+      metadata = downloadApkmirrorVariant(app, {
+        outputDir,
+        requestedLabel,
+        type: apkmirrorType,
+        arch: app.apkmirrorArch,
+        dpi: app.apkmirrorDpi,
+        outFile: `${app.id}-${requestedLabel}.${apkmirrorExtension}`,
+        fallbackArch: app.apkmirrorFallbackArch,
+        allowTypeFallback: app.apkmirrorAllowTypeFallback,
+        versionCode: expectedCode,
+      });
+    } catch (vcErr) {
+      if (expectedCode && app.apkmirrorAllowTypeFallback && /No APKMirror variant has version code/i.test(vcErr?.message || "")) {
+        console.warn(`${app.label}: ${vcErr.message}; retrying APKMirror without strict versionCode filter.`);
+        metadata = downloadApkmirrorVariant(app, {
+          outputDir,
+          requestedLabel,
+          type: apkmirrorType,
+          arch: app.apkmirrorArch,
+          dpi: app.apkmirrorDpi,
+          outFile: `${app.id}-${requestedLabel}.${apkmirrorExtension}`,
+          fallbackArch: app.apkmirrorFallbackArch,
+          allowTypeFallback: app.apkmirrorAllowTypeFallback,
+          versionCode: "",
+        });
+      } else {
+        throw vcErr;
+      }
+    }
   } catch (error) {
     if (!shouldRetryApkmirrorUniversalApk(app, apkmirrorType, error)) throw error;
 
@@ -2658,7 +2928,7 @@ Environment:
   MORPHE_EXTRA_ARGS_JSON     Optional JSON array of extra patch args.`);
 }
 
-function downloadApkmirrorVariant(app, { outputDir, requestedLabel, type, arch, dpi, outFile, fallbackArch }) {
+function downloadApkmirrorVariant(app, { outputDir, requestedLabel, type, arch, dpi, outFile, fallbackArch, allowTypeFallback = false, versionCode = "" }) {
   console.log(`Downloading APKMirror ${app.label} ${requestedLabel} (${type}, ${arch}/${dpi})`);
   const metadata = runPythonJson([
     fromRoot("scripts/apkmirror_download.py"),
@@ -2675,12 +2945,14 @@ function downloadApkmirrorVariant(app, { outputDir, requestedLabel, type, arch, 
     outputDir,
     "--version",
     requestedLabel,
+    ...(versionCode ? ["--version-code", String(versionCode)] : []),
     "--arch",
     arch,
     "--dpi",
     dpi,
     "--type",
     type,
+    ...(allowTypeFallback ? ["--allow-type-fallback"] : []),
     "--out-file",
     outFile,
     ...(fallbackArch ? ["--fallback-arch", fallbackArch] : []),

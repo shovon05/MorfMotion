@@ -74,7 +74,7 @@ for (const [id, cfg] of Object.entries(morpheMod.morpheAppConfigs || {})) {
 }
 
 for (const file of readdirSync(join(root, 'scripts')).sort()) {
-  if (!file.endsWith('-builder.mjs')) continue;
+  if (!file.endsWith('-builder.mjs') || file === 'explore-builder.mjs') continue;
   const builderName = file.replace(/-builder\.mjs$/, '');
   const mod = await import(pathToFileURL(join(root, 'scripts', file)).href);
   for (const [id, cfg] of Object.entries(mod.appConfigs || {})) {
@@ -122,6 +122,15 @@ console.log('-'.repeat(header.length + 4));
 
 for (const row of rows) {
   console.log(`${pad(row.target, wTarget)}${pad(row.builder, wBuilder)}${pad(row.packageName, wPackage)}${row.patches}`);
+}
+
+const exploreMod = await import(pathToFileURL(join(root, 'scripts/explore-builder.mjs')).href).catch(() => null);
+if (exploreMod?.EXPLORE_SPECS?.length) {
+  const specs = exploreMod.EXPLORE_SPECS;
+  const repos = new Set(specs.map((s) => s.patchesRepo));
+  console.log('');
+  console.log(`Community Explorer Pack (explore-release) : ${specs.length} curated apps across ${repos.size} repos / ${exploreMod.EXPLORE_BATCHES.length} batches`);
+  console.log(`Run locally: npm run explore -- list`);
 }
 
 // Local workspace artifacts & cache
