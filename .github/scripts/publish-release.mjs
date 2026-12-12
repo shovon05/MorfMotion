@@ -148,7 +148,7 @@ function parseAsset(asset) {
   };
 }
 
-export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release' } = {}) {
+export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release', certSha256 = '' } = {}) {
   const ghRepo = repo || process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion';
   const byLabel = new Map();
   for (const asset of assets) {
@@ -177,6 +177,14 @@ export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release'
     '| App | Version | Details |',
     '| :--- | :--- | :--- |',
     ...rows,
+    ...(certSha256 ? [
+      '',
+      '<details><summary>🔐 Signing certificate (SHA-256) — same key for every app below</summary>',
+      '',
+      `\`${certSha256}\``,
+      '',
+      '</details>',
+    ] : []),
   ].join('\n');
 }
 
@@ -236,9 +244,14 @@ function main() {
       ? incomingNotes.trim()
       : mergeSection(existingBody, opts.section, incomingNotes);
     if (!isStandalone) {
+      // Certificate shown once in the summary: from this job's env, or
+      // preserved from the existing body (MicroG job has no keystore env).
+      const preservedCert = existingBody.match(/Signing Cert \(SHA-256\)[^<]*`?([0-9A-Fa-f:]{95})`?/)
+        || existingBody.match(/([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){31})/);
+      const certSha256 = process.env.KEYSTORE_CERT_SHA256 || (preservedCert ? preservedCert[1] : '');
       combinedNotes = upsertSummaryIndex(
         combinedNotes,
-        buildSummaryIndex({ assets: assetsAfterPublish, repo: opts.repo, tag: opts.tag }),
+        buildSummaryIndex({ assets: assetsAfterPublish, repo: opts.repo, tag: opts.tag, certSha256 }),
       );
     }
 
@@ -276,7 +289,7 @@ function main() {
     let tempNotesFile = null;
     if (opts.tag === 'auto-release') {
       tempNotesFile = `.release-notes-merged-${process.pid}.md`;
-      const summary = buildSummaryIndex({ assets: files.map((f) => basename(f)), repo: opts.repo, tag: opts.tag });
+      const summary = buildSummaryIndex({ assets: files.map((f) => basename(f)), repo: opts.repo, tag: opts.tag, certSha256: process.env.KEYSTORE_CERT_SHA256 || '' });
       writeFileSync(tempNotesFile, `${summary}\n\n---\n\n${readFileSync(opts.notesFile, 'utf8').trim()}\n`);
       notesFile = tempNotesFile;
     }

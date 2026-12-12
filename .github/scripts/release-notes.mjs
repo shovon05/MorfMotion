@@ -136,14 +136,7 @@ const ghRepo = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion';
 const lines = [];
 lines.push(`## ${opts.heading}`);
 lines.push('');
-lines.push(`- **Track**: My Favourites (Bi-Monthly Stable)`);
-lines.push(`- **Patches**: [${opts.repo} \`${patchesTag}\`](${patchesUrl})`);
-lines.push(`- **Morphe CLI**: \`${cliVersion}\``);
-lines.push(`- **Architecture**: \`arm64-v8a\``);
-if (process.env.KEYSTORE_CERT_SHA256) {
-  lines.push(`- **Signing Cert (SHA-256)**: \`${process.env.KEYSTORE_CERT_SHA256}\``);
-}
-lines.push(`- **Built**: ${new Date().toUTCString()}`);
+lines.push(`- **Patches**: [${opts.repo} \`${patchesTag}\`](${patchesUrl}) · **CLI**: \`${cliVersion}\` · **Built**: ${fmtShortDate(new Date().toISOString())}`);
 lines.push('');
 
 const entries = [];

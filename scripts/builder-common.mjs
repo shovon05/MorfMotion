@@ -192,12 +192,8 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
   lines.push(`## ${heading}`);
   lines.push("");
   lines.push(...patchLines);
-  lines.push(`- **Morphe CLI**: \`${cliVersion}\``);
-  lines.push("- **Architecture**: `arm64-v8a`");
-  if (process.env.KEYSTORE_CERT_SHA256) {
-    lines.push(`- **Signing Cert (SHA-256)**: \`${process.env.KEYSTORE_CERT_SHA256}\``);
-  }
-  lines.push(`- **Built**: ${new Date().toUTCString()}`);
+  const builtShort = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  lines.push(`- **CLI**: \`${cliVersion}\` · **Built**: ${builtShort}`);
   lines.push("");
 
   const rows = [];

@@ -113,15 +113,17 @@ export function buildExploreReleaseNotes({
   lines.push('# MorfMotion — Community Builds (Track B)');
   lines.push('');
   lines.push('> ⚠️ **Caution — community builds:** These patched apps come from third-party community repositories and are **not equally tested** like the Track A favourites. Use at your own risk, and expect occasional breakage when upstream apps or patches change.');
-  lines.push('> 📦 **Monthly Community Release Track:** Automated monthly builds across Morphe community patch repositories, kept completely separate from Track A (**My Favourites** on `auto-release`). Stripped to English & Bangla (`en`, `bn`) locales where split-packaged.');
   lines.push('');
-  lines.push(`- **Apps Ready**: **${ready.length}**${failed.length ? ` (⚠️ ${failed.length} excluded/skipped — see build notes below)` : ''}`);
-  lines.push('- **Architecture & Locales**: `arm64-v8a` · English & Bangla (`en`, `bn`) locales kept');
+  lines.push(`- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · arm64-v8a · EN/BN locales${failed.length ? ` · ⚠️ ${failed.length} excluded (details below)` : ''}`);
+  lines.push(`- **MicroG-RE**: [Download latest](https://github.com/MorpheApp/MicroG-RE/releases/latest) for Google sign-in in supported apps.`);
   if (certSha256) {
-    lines.push(`- **Signing Cert (SHA-256)**: \`${certSha256}\``);
+    lines.push('');
+    lines.push('<details><summary>🔐 Signing certificate (SHA-256)</summary>');
+    lines.push('');
+    lines.push(`\`${certSha256}\``);
+    lines.push('');
+    lines.push('</details>');
   }
-  lines.push(`- **Built**: ${builtAt}`);
-  lines.push('- **MicroG-RE Note**: Install `MicroG-RE` from [`auto-release`](../releases/tag/auto-release) if signing in with Google inside `microG Maps` or other Google-auth community builds.');
   lines.push('');
 
   if (ready.length) {

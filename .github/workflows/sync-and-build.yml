@@ -641,8 +641,6 @@ jobs:
             const md = [
               "## MicroG-RE Companion APK",
               "",
-              "- **Variant**: `arm64-v8a` (with launcher icon)",
-              "",
               "| App | Patch | Software Version | Description |",
               "| :--- | :--- | :--- | :--- |",
               `| ${appCell} | [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})<br>Official prebuilt APK<br>Built ${builtStr} | \`${process.env.RESOLVED_MICROG_TAG}\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
@@ -673,9 +671,3 @@ jobs:
             --repo "$TARGET_REPO" \
             --asset-pattern '^microg[-_].*\.apk$' \
             --files "$APK_PATH"
-
-  update-site:
-    name: Update Catalog Website
-    needs: [check-and-update-configs, sync-microg-re]
-    if: ${{ always() && !cancelled() && needs.check-and-update-configs.result == 'success' && needs.check-and-update-configs.outputs.should_build == 'true' && (needs.sync-microg-re.result == 'success' || needs.sync-microg-re.result == 'skipped') }}
-    uses: ./.github/workflows/update-site.yml
