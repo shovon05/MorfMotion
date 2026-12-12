@@ -1204,7 +1204,7 @@ async function printVersions() {
   }
 }
 
-async function desiredApkVersions(app, patchesList = null) {
+export async function desiredApkVersions(app, patchesList = null) {
   if (app.requestedVersion) return [app.requestedVersion];
 
   const source = (env("APK_VERSION_SOURCE") || "recommended").toLowerCase();
@@ -1216,11 +1216,16 @@ async function desiredApkVersions(app, patchesList = null) {
   if (source === "recommended") {
     const list = patchesList || await fetchPatchesList();
     const compatible = recommendedVersionsFor(app, list);
+    // Beyond the recommended (default) versions, every other patch-
+    // compatible version stays a candidate: if the recommended build is
+    // unavailable from every mirror (delisted / blocked), an older
+    // compatible version that IS downloadable beats failing the app.
+    const allCompatible = compatibleVersionsFor(app, list);
+    const ordered = [...compatible, ...allCompatible.filter((v) => !compatible.includes(v))];
     // Stable-reference fallback: the last verified-good favourite version
-    // (config/stable-favs.json) stays a downloadable candidate if the
-    // currently recommended version is unavailable from every mirror.
+    // (config/stable-favs.json) stays a downloadable candidate too.
     const stableVersion = await stableVersionFor(app);
-    return stableVersion && !compatible.includes(stableVersion) ? [...compatible, stableVersion] : compatible;
+    return stableVersion && !ordered.includes(stableVersion) ? [...ordered, stableVersion] : ordered;
   }
   if (/^\d+(?:\.\d+)+(?:[-+][A-Za-z0-9._-]+)?$/.test(source)) return [source];
 

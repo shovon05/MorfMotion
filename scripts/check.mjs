@@ -425,6 +425,26 @@ try {
   morpheMod.assertAbiCompatible({ label: 'T', apkmirrorArch: 'arm64-v8a' }, abiPure, 'test input');
   rmSync(abiDir, { recursive: true, force: true });
 
+  // Recommended-version fallback: default versions first, then every other
+  // patch-compatible version (delisted recommended builds must not fail apps).
+  const prevApkSource = process.env.APK_VERSION_SOURCE;
+  process.env.APK_VERSION_SOURCE = 'recommended';
+  try {
+    const wanted = await morpheMod.desiredApkVersions(
+      { id: 'x', packageName: 'com.example.app' },
+      {
+        patches: [
+          { default: true, compatiblePackages: [{ name: 'com.example.app', targets: [{ version: '2.0' }] }] },
+          { default: false, compatiblePackages: [{ name: 'com.example.app', targets: [{ version: '1.5' }] }] },
+        ],
+      },
+    );
+    assert.deepEqual(wanted, ['2.0', '1.5']);
+  } finally {
+    if (prevApkSource === undefined) delete process.env.APK_VERSION_SOURCE;
+    else process.env.APK_VERSION_SOURCE = prevApkSource;
+  }
+
   const morpheReleaseCheck = spawnSync(process.execPath, [join(root, 'scripts/morphe.mjs'), 'release-check'], {
     cwd: root,
     encoding: 'utf8',
