@@ -196,7 +196,10 @@ jobs:
         if: ${{ inputs.create_release }}
         env:
           BUILD_TARGETS: ${{ inputs.targets }}
-        run: node scripts/devanced-builder.mjs release-check
+          KEYSTORE_CERT_SHA256: ${{ env.KEYSTORE_CERT_SHA256 }}
+        run: |
+          node scripts/devanced-builder.mjs release-check
+          node scripts/explore-builder.mjs verify-apks
 
       - name: Prepare release metadata
         if: ${{ inputs.create_release || inputs.upload_artifact }}

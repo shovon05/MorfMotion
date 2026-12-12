@@ -188,19 +188,19 @@ jobs:
           combined_has_heval="false"
           combined_has_mightymich="false"
           combined_has_microg_re="false"
-          if echo "$combined_assets" | grep -qiE '^(youtube|youtube-music|reddit)-.*\.apk$'; then
+          if echo "$combined_assets" | grep -qiE '^(youtube|youtube-music|reddit)[-_].*\.apk$'; then
             combined_has_morphe="true"
           fi
-          if echo "$combined_assets" | grep -qiE '^google-photos-.*\.apk$'; then
+          if echo "$combined_assets" | grep -qiE '^google-photos[-_].*\.apk$'; then
             combined_has_devanced="true"
           fi
-          if echo "$combined_assets" | grep -qiE '^truecaller-.*\.apk$'; then
+          if echo "$combined_assets" | grep -qiE '^truecaller[-_].*\.apk$'; then
             combined_has_heval="true"
           fi
-          if echo "$combined_assets" | grep -qiE '^inshot-.*\.apk$'; then
+          if echo "$combined_assets" | grep -qiE '^inshot[-_].*\.apk$'; then
             combined_has_mightymich="true"
           fi
-          if echo "$combined_assets" | grep -qiE '^microg-.*\.apk$'; then
+          if echo "$combined_assets" | grep -qiE '^microg[-_].*\.apk$'; then
             combined_has_microg_re="true"
           fi
 
@@ -554,13 +554,13 @@ jobs:
             --dir microg-dist \
             --clobber
 
-          APK_PATH="microg-dist/${MICROG_ASSET_NAME}"
-          test -s "$APK_PATH"
-          python3 -m zipfile -t "$APK_PATH"
+          RAW_APK_PATH="microg-dist/${MICROG_ASSET_NAME}"
+          test -s "$RAW_APK_PATH"
+          python3 -m zipfile -t "$RAW_APK_PATH"
 
           if [[ "$MICROG_ASSET_DIGEST" == sha256:* ]]; then
             expected="${MICROG_ASSET_DIGEST#sha256:}"
-            actual="$(sha256sum "$APK_PATH" | awk '{print $1}')"
+            actual="$(sha256sum "$RAW_APK_PATH" | awk '{print $1}')"
             if [ "$actual" != "$expected" ]; then
               echo "::error::SHA-256 mismatch for $MICROG_ASSET_NAME ($actual != $expected)"
               exit 1
@@ -568,24 +568,30 @@ jobs:
             echo "Verified SHA-256: $actual"
           fi
 
+          CLEAN_MICROG_VER="${RESOLVED_MICROG_TAG#v}"
+          MICROG_RENAMED="microg-re_${CLEAN_MICROG_VER}.apk"
+          APK_PATH="microg-dist/${MICROG_RENAMED}"
+          mv -f "$RAW_APK_PATH" "$APK_PATH"
+
           export APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
-          export APK_PATH
+          export APK_PATH MICROG_RENAMED
           node -e '
             const fs = require("node:fs");
             const sizeMb = `${(fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1)} MB`;
+            const iconHtml = `<img src="https://raw.githubusercontent.com/${process.env.TARGET_REPO}/main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`;
             const md = [
               "## MicroG-RE Companion APK",
               "",
               `- **Source**: [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})`,
               "- **Variant**: `arm64-v8a` (with launcher icon)",
               "",
-              "| App | Version | Type | Artifact | Size | Status |",
-              "| :--- | :--- | :--- | :--- | ---: | :--- |",
-              `| **MicroG-RE** | \`${process.env.RESOLVED_MICROG_TAG}\` | Official Companion APK | \`${process.env.MICROG_ASSET_NAME}\` | ${sizeMb} | ✅ Ready |`,
+              "| Icon | App name | Version | Patch version | Short description |",
+              "| :---: | :--- | :--- | :--- | :--- |",
+              `| ${iconHtml} | **MicroG-RE** | \`${process.env.RESOLVED_MICROG_TAG}\` | \`official\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
               "",
               "<details><summary>🔐 SHA-256 Checksum</summary>",
               "",
-              `\`${process.env.APK_SHA256}\` — \`${process.env.MICROG_ASSET_NAME}\``,
+              `\`${process.env.APK_SHA256}\` — \`${process.env.MICROG_RENAMED}\``,
               "",
               "</details>",
               ""
@@ -596,7 +602,7 @@ jobs:
 
           release_date="$(date -u +'%Y-%m-%d')"
           if [ "$RELEASE_TAG" = "auto-release" ]; then
-            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_name="MorfMotion My Favourites (${release_date} #${GITHUB_RUN_NUMBER})"
           else
             release_name="MicroG-RE ${RESOLVED_MICROG_TAG} (${release_date} #${GITHUB_RUN_NUMBER})"
           fi
@@ -607,5 +613,5 @@ jobs:
             --section "MicroG-RE Companion APK" \
             --notes-file microg-notes.md \
             --repo "$TARGET_REPO" \
-            --asset-pattern '^microg-.*\.apk$' \
+            --asset-pattern '^microg[-_].*\.apk$' \
             --files "$APK_PATH"

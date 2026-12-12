@@ -9,14 +9,14 @@ import { fileURLToPath } from 'node:url';
 const DHAKA_OFFSET_MINUTES = 6 * 60;
 const CRON_JITTER_TOLERANCE_MINUTES = 3 * 60;
 
-export function isScheduledBuildDay(now = new Date()) {
+export function isScheduledBuildDay(now = new Date(), { mode = 'bimonthly' } = {}) {
   const timestamp = now instanceof Date ? now.getTime() : new Date(now).getTime();
   if (!Number.isFinite(timestamp)) {
     throw new Error(`Invalid timestamp provided to schedule guard: ${now}`);
   }
 
-  // Cron fires at 17:50 UTC (23:50 Asia/Dhaka). Subtracting a 3h jitter window
-  // keeps runs queued past 00:00 BST mapped to their intended trigger date.
+  // Track A triggers at 17:50 UTC (23:50 Asia/Dhaka); Track B triggers at 08:00 UTC
+  // (14:00 Asia/Dhaka). Subtracting a 3h jitter window keeps both aligned to their date.
   const dhakaNow = new Date(timestamp + DHAKA_OFFSET_MINUTES * 60_000);
   const nominalTrigger = new Date(timestamp + (DHAKA_OFFSET_MINUTES - CRON_JITTER_TOLERANCE_MINUTES) * 60_000);
 
@@ -31,7 +31,11 @@ export function isScheduledBuildDay(now = new Date()) {
   const dhakaTimestamp = `${dhakaNow.toISOString().slice(0, 19)}+06:00`;
 
   let reason;
-  if (isFifteenth) {
+  if (mode === 'month-end') {
+    reason = isLastDayOfMonth
+      ? `last day of month (${evaluatedDate}, Asia/Dhaka)`
+      : `not last day of month (${evaluatedDate}, Asia/Dhaka)`;
+  } else if (isFifteenth) {
     reason = `15th of month (${evaluatedDate}, Asia/Dhaka)`;
   } else if (isLastDayOfMonth) {
     reason = `last day of month (${evaluatedDate}, Asia/Dhaka)`;
@@ -39,8 +43,10 @@ export function isScheduledBuildDay(now = new Date()) {
     reason = `not 15th or last day of month (${evaluatedDate}, Asia/Dhaka)`;
   }
 
+  const due = mode === 'month-end' ? isLastDayOfMonth : (isFifteenth || isLastDayOfMonth);
   return {
-    due: isFifteenth || isLastDayOfMonth,
+    due,
+    mode,
     evaluatedDate,
     dhakaTimestamp,
     isFifteenth,
@@ -55,10 +61,13 @@ const isMain = process.argv[1] && (
 );
 
 if (isMain) {
-  const argDate = process.argv[2];
-  const result = isScheduledBuildDay(argDate ? new Date(argDate) : new Date());
+  const args = process.argv.slice(2);
+  const modeIdx = args.indexOf('--mode');
+  const mode = modeIdx !== -1 && args[modeIdx + 1] ? args[modeIdx + 1] : 'bimonthly';
+  const argDate = args.find((a, idx) => !a.startsWith('-') && (modeIdx === -1 || idx !== modeIdx + 1));
+  const result = isScheduledBuildDay(argDate ? new Date(argDate) : new Date(), { mode });
   console.log(JSON.stringify(result));
-  if (!result.due && process.argv.includes('--exit-nonzero')) {
+  if (!result.due && args.includes('--exit-nonzero')) {
     process.exit(1);
   }
 }

@@ -204,7 +204,10 @@ jobs:
         env:
           BUILD_TARGETS: ${{ inputs.targets }}
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
-        run: node scripts/morphe.mjs release-check
+          KEYSTORE_CERT_SHA256: ${{ env.KEYSTORE_CERT_SHA256 }}
+        run: |
+          node scripts/morphe.mjs release-check
+          node scripts/explore-builder.mjs verify-apks
 
       - name: Prepare release metadata
         if: ${{ inputs.create_release || inputs.upload_artifact }}

@@ -778,11 +778,36 @@ export const EXPLORE_SPECS = [
   },
 ];
 
-export const EXPLORE_BATCHES = [...new Set(EXPLORE_SPECS.map((spec) => spec.batch))];
-export const exploreCatalog = Object.fromEntries(EXPLORE_SPECS.map((spec) => [spec.id, spec]));
+function loadDiscoveredSpecs() {
+  const file = join(root, "config/community-discovered.json");
+  if (!existsSync(file)) return [];
+  try {
+    const parsed = JSON.parse(readFileSync(file, "utf8"));
+    return Array.isArray(parsed?.targets) ? parsed.targets : [];
+  } catch {
+    return [];
+  }
+}
+
+const ALL_EXPLORE_SPECS = (() => {
+  const base = [...EXPLORE_SPECS];
+  const seenIds = new Set(base.map((s) => s.id));
+  const seenPkgs = new Set(base.map((s) => s.packageName));
+  for (const extra of loadDiscoveredSpecs()) {
+    if (!extra?.id || !extra?.packageName || !extra?.patchesRepo) continue;
+    if (seenIds.has(extra.id) || seenPkgs.has(extra.packageName)) continue;
+    seenIds.add(extra.id);
+    seenPkgs.add(extra.packageName);
+    base.push(extra);
+  }
+  return base;
+})();
+
+export const EXPLORE_BATCHES = [...new Set(ALL_EXPLORE_SPECS.map((spec) => spec.batch))];
+export const exploreCatalog = Object.fromEntries(ALL_EXPLORE_SPECS.map((spec) => [spec.id, spec]));
 
 export const appConfigs = externalPatchAppConfigs(
-  EXPLORE_SPECS.map((spec) => [
+  ALL_EXPLORE_SPECS.map((spec) => [
     spec.id,
     spec.label,
     spec.packageName,
@@ -830,7 +855,7 @@ function parseCliArgs(argv) {
 }
 
 export function resolveSelectedSpecs({ targets = [], batch = "" } = {}) {
-  let pool = EXPLORE_SPECS;
+  let pool = ALL_EXPLORE_SPECS;
   if (batch && batch !== "all") {
     pool = pool.filter((spec) => spec.batch === batch);
     if (!pool.length) {
@@ -849,7 +874,7 @@ export function resolveSelectedSpecs({ targets = [], batch = "" } = {}) {
     }
     const found = byId.get(token);
     if (!found) {
-      throw new Error(`Unknown explore target "${token}". Valid targets: ${EXPLORE_SPECS.map((s) => s.id).join(", ")}`);
+      throw new Error(`Unknown explore target "${token}". Valid targets: ${ALL_EXPLORE_SPECS.map((s) => s.id).join(", ")}`);
     }
     selected.push(found);
   }
@@ -949,6 +974,8 @@ function childEnvForSpec(spec, optionsFile, { resultFile, outFile }) {
     MORPHE_PATCHES_REPO: spec.patchesRepo,
     MORPHE_PATCHES_VERSION: process.env.EXPLORE_PATCHES_VERSION || "stable",
     MORPHE_DISABLE_PACKAGE_RENAME_OPTIONS: "1",
+    MORPHE_STRIP_NON_EN_BN_LOCALES: "1",
+    MORPHE_EXTRACT_ICON_DIR: "output/icons",
     APK_SOURCE: process.env.APK_SOURCE || "apkmirror,apkpure,uptodown,divxland",
     APK_VERSION_SOURCE: process.env.APK_VERSION_SOURCE || "recommended",
     APK_FALLBACK_TO_LATEST: process.env.APK_FALLBACK_TO_LATEST || "false",

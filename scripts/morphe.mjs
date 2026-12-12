@@ -498,6 +498,23 @@ function stripLibsForApp(app) {
 
 async function buildApp(app, tools) {
   await ensureInput(app);
+  if (truthy(env("MORPHE_STRIP_NON_EN_BN_LOCALES")) && usableFile(app.input)) {
+    try {
+      const stripInfo = runPythonJson([
+        fromRoot("scripts/apk_utils.py"),
+        "strip-locales",
+        "--input",
+        app.input,
+        "--keep",
+        "en,bn",
+      ]);
+      if (stripInfo?.stripped > 0) {
+        console.log(`${app.label}: stripped ${stripInfo.stripped} non-EN/BN locale split(s) from bundle.`);
+      }
+    } catch (err) {
+      console.warn(`${app.label}: locale stripping skipped (${err.message}).`);
+    }
+  }
   await ensurePatchOptions(app, tools);
   const patchArgs = patchArgsFor(app);
   const temporaryFilesPath = fromRoot(`.cache/tmp/${app.id}`);
@@ -566,6 +583,23 @@ async function buildApp(app, tools) {
   }
 
   await renameVersionedBuildOutput(app);
+
+  const iconDir = env("MORPHE_EXTRACT_ICON_DIR");
+  if (iconDir && usableFile(app.output)) {
+    const iconId = app.baseId || app.id;
+    try {
+      runPythonJson([
+        fromRoot("scripts/apk_utils.py"),
+        "extract-icon",
+        "--apk",
+        app.output,
+        "--out",
+        resolveMaybeRoot(join(iconDir, `${iconId}.png`)),
+      ]);
+    } catch {
+      // Best-effort icon extraction; never fail a patched APK build.
+    }
+  }
 }
 
 async function writeBuildFailure(app, error) {
@@ -599,7 +633,8 @@ async function renameVersionedBuildOutput(app, variant = "patched") {
 
   const appVersion = await appVersionFor(app);
   const safeVersion = safeVersionForFile(appVersion);
-  const destination = join(dirname(app.output), `${app.id}-${safeVersion}-${variant}.apk`);
+  const assetBase = app.baseId || app.id;
+  const destination = join(dirname(app.output), `${assetBase}_${safeVersion}.apk`);
 
   if (resolve(destination) !== resolve(app.output)) {
     rmSync(destination, { force: true });

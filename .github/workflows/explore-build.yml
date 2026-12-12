@@ -1,8 +1,17 @@
-name: Community Explorer Showcase (Separate Test Release)
+name: Community Builds (Track B - Monthly)
 
 on:
+  schedule:
+    # Triggers once monthly on the exact last calendar day at 2:00 PM Asia/Dhaka (08:00 UTC).
+    # Candidate days 28-31 are filtered in Asia/Dhaka via .github/scripts/schedule-guard.mjs.
+    - cron: '0 8 28,29,30,31 * *'
   workflow_dispatch:
     inputs:
+      force_run:
+        description: "Force rebuild all Track B targets even if upstream patches are unchanged"
+        required: true
+        type: boolean
+        default: false
       targets:
         description: "Targets to build ('all', batch name like 'hush-meta', or comma-separated IDs)"
         required: true
@@ -13,7 +22,7 @@ on:
         type: boolean
         default: false
       create_release:
-        description: "Publish all built Explorer APKs to separate prerelease tag 'explore-release'"
+        description: "Publish all built Track B Community APKs to 'explore-release'"
         required: true
         type: boolean
         default: true
@@ -28,10 +37,12 @@ permissions:
 
 jobs:
   plan:
-    name: Resolve Explorer Batch Matrix
+    name: Resolve Community Update Plan
     runs-on: ubuntu-latest
     outputs:
-      batches: ${{ steps.plan.outputs.batches }}
+      should_build: ${{ steps.plan.outputs.should_build || 'false' }}
+      batches: ${{ steps.plan.outputs.batches || '[]' }}
+      targets_arg: ${{ steps.plan.outputs.targets_arg || 'all' }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -41,31 +52,67 @@ jobs:
         with:
           node-version: "20"
 
-      - name: Compute batch matrix
+      - name: Check month-end Asia/Dhaka schedule & upstream changes
         id: plan
         env:
-          INPUT_TARGETS: ${{ inputs.targets }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TARGETS: ${{ inputs.targets || 'all' }}
+          FORCE_RUN: ${{ inputs.force_run || 'false' }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module <<'NODE'
           import fs from "node:fs";
-          import { resolveSelectedSpecs } from "./scripts/explore-builder.mjs";
+          import { isScheduledBuildDay } from "./.github/scripts/schedule-guard.mjs";
+          import { discoverCommunityUpdates, saveDiscoveryState } from "./scripts/discover-community.mjs";
+          import { EXPLORE_SPECS, resolveSelectedSpecs } from "./scripts/explore-builder.mjs";
+          import { execFileSync } from "node:child_process";
 
-          const tokens = (process.env.INPUT_TARGETS || "all")
-            .split(/[,\s]+/)
-            .map((s) => s.trim().toLowerCase())
-            .filter(Boolean);
-          const selected = resolveSelectedSpecs({ targets: tokens });
-          const batches = [...new Set(selected.map((s) => s.batch))];
-
-          console.log(`Selected ${selected.length} explorer target(s) across ${batches.length} batch(es): ${batches.join(", ")}`);
-          if (process.env.GITHUB_OUTPUT) {
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `batches=${JSON.stringify(batches)}\n`);
+          const isSchedule = process.env.EVENT_NAME === "schedule";
+          if (isSchedule) {
+            const sched = isScheduledBuildDay(new Date(), { mode: "month-end" });
+            console.log(`Month-end schedule check (${sched.dhakaTimestamp}): ${sched.reason} -> due=${sched.due}`);
+            if (!sched.due) {
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, "should_build=false\nbatches=[]\ntargets_arg=all\n");
+              process.exit(0);
+            }
           }
+
+          let existingAssets = [];
+          try {
+            existingAssets = execFileSync("gh", ["release", "view", "explore-release", "--json", "assets", "--jq", ".assets[].name"], {
+              encoding: "utf8",
+              stdio: ["ignore", "pipe", "ignore"],
+            }).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          } catch {}
+
+          const tokens = (process.env.INPUT_TARGETS || "all").split(/[,\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
+          const force = process.env.FORCE_RUN === "true" || (tokens.length > 0 && !tokens.includes("all"));
+
+          const plan = await discoverCommunityUpdates({
+            specs: EXPLORE_SPECS,
+            existingAssets,
+            force,
+          });
+          if (plan.newlyDiscovered.length) {
+            saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered });
+          }
+
+          const selected = force
+            ? resolveSelectedSpecs({ targets: tokens })
+            : resolveSelectedSpecs({ targets: plan.changedTargets });
+          const batches = [...new Set(selected.map((s) => s.batch))];
+          const shouldBuild = selected.length > 0;
+          const targetsArg = force ? (process.env.INPUT_TARGETS || "all") : plan.changedTargets.join(",");
+
+          console.log(`Community Track B plan: shouldBuild=${shouldBuild}, targets=${selected.length}, batches=${batches.join(", ")}`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_build=${shouldBuild}\nbatches=${JSON.stringify(batches)}\ntargets_arg=${targetsArg || "all"}\n`);
           NODE
 
   build-batch:
-    name: Build Explorer [${{ matrix.batch }}]
+    name: Build Community [${{ matrix.batch }}]
     needs: plan
+    if: needs.plan.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -117,18 +164,18 @@ jobs:
           REQUIRE_KEYSTORE: ${{ github.repository == 'shovon05/MorfMotion' && '1' || '0' }}
         run: bash .github/scripts/restore-morphe-keystore.sh
 
-      - name: Build Explorer batch targets
+      - name: Build Community batch targets (EN/BN locales only)
         env:
           EXPLORE_CONTINUE_ON_ERROR: "true"
           APK_SOURCE: apkmirror,apkpure,uptodown,divxland
           APK_VERSION_SOURCE: recommended
-          APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
+          APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest || false }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
           KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS || secrets.APK_KEYSTORE_ALIAS || env.RESOLVED_KEYSTORE_ALIAS }}
           KEYSTORE_ENTRY_PASSWORD: ${{ secrets.KEYSTORE_ENTRY_PASSWORD || secrets.APK_KEYSTORE_ENTRY_PASSWORD || secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}
           SIGNER_NAME: ${{ secrets.SIGNER_NAME || 'MorfMotion' }}
           GITHUB_TOKEN: ${{ github.token }}
-          INPUT_TARGETS: ${{ inputs.targets }}
+          INPUT_TARGETS: ${{ needs.plan.outputs.targets_arg }}
         run: |
           if [ "$INPUT_TARGETS" = "all" ] || [ -z "$INPUT_TARGETS" ]; then
             node scripts/explore-builder.mjs build --batch "${{ matrix.batch }}"
@@ -151,37 +198,65 @@ jobs:
             output/*.apk
             output/explore-meta-*.json
             output/*-result.json
+            output/icons/*.png
           if-no-files-found: warn
           retention-days: 1
 
   publish-explore:
-    name: Publish Separate Explorer Release (explore-release)
-    needs: build-batch
-    if: always() && !cancelled()
+    name: Publish Community Builds (explore-release)
+    needs: [plan, build-batch]
+    if: always() && !cancelled() && needs.plan.outputs.should_build == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Check out release helper scripts
+      - name: Check out repository
         uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
 
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: "20"
 
-      - name: Download all Explorer batch artifacts
+      - name: Download all Community batch artifacts
         uses: actions/download-artifact@v8
         with:
           pattern: explore-batch-*
           path: explore-artifacts
 
-      - name: Publish aggregated Explorer Showcase to explore-release
+      - name: Sync extracted app icons and Community build state
+        run: |
+          mkdir -p assets/icons
+          find explore-artifacts -path '*/icons/*.png' -exec cp -f {} assets/icons/ \;
+          node --input-type=module <<'NODE'
+          import { readdirSync, readFileSync } from "node:fs";
+          import { join } from "node:path";
+          import { saveDiscoveryState } from "./scripts/discover-community.mjs";
+
+          const manifests = [];
+          for (const dir of readdirSync("explore-artifacts", { withFileTypes: true })) {
+            if (!dir.isDirectory()) continue;
+            const sub = join("explore-artifacts", dir.name);
+            for (const f of readdirSync(sub)) {
+              if (/^explore-meta-.*\.json$/i.test(f)) {
+                manifests.push(JSON.parse(readFileSync(join(sub, f), "utf8")));
+              }
+            }
+          }
+          saveDiscoveryState({ manifests });
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/icons config/community-state.json config/community-discovered.json || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(community): sync icons and incremental build state"
+            git push
+          fi
+
+      - name: Publish aggregated Community Builds to explore-release
         env:
           GH_TOKEN: ${{ github.token }}
-          CREATE_RELEASE: ${{ inputs.create_release }}
+          CREATE_RELEASE: ${{ inputs.create_release || 'true' }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           if [ "$CREATE_RELEASE" = "true" ]; then

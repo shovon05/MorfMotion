@@ -201,7 +201,8 @@ for (const file of workflowFiles) {
       );
       assert.ok(!/explore-release|explore-builder/i.test(content), 'Production sync-and-build.yml must stay isolated from explore-release');
     } else if (label === '.github/workflows/explore-build.yml') {
-      assert.ok(!/\bschedule:\s*$/m.test(content), 'explore-build.yml must remain manual workflow_dispatch only');
+      assert.ok(content.includes("cron: '0 8 28,29,30,31 * *'"), 'explore-build.yml must schedule month-end 14:00 Asia/Dhaka (08:00 UTC)');
+      assert.ok(content.includes('.github/scripts/schedule-guard.mjs'), 'explore-build.yml must guard month-end runs via schedule-guard.mjs');
       assert.ok(!/auto-release/i.test(content), 'explore-build.yml must never target auto-release');
       assert.ok(content.includes('explore-release'), 'explore-build.yml must target explore-release');
     }
@@ -508,27 +509,65 @@ try {
   const pubExplore = await import(pathToFileURL(join(root, '.github/scripts/publish-explore-release.mjs')).href);
   const sampleExploreMd = pubExplore.buildExploreReleaseNotes({
     manifests: [{
-      records: [{
-        id: 'discord',
-        label: 'Discord (Venus Clone)',
-        category: 'Social & Messaging',
-        packageName: 'com.discord',
-        effectivePackageName: 'com.discord.venus',
-        patchesRepo: 'VenusIsJaded/Venus-Patches',
-        patchesTag: 'v1.21.1',
-        patchesUrl: 'https://github.com/VenusIsJaded/Venus-Patches/releases',
-        appVersion: '351.11 - Stable',
-        artifactName: 'discord-351.11-Stable-patched.apk',
-        sizeMb: '120.0 MB',
-        appliedCount: 79,
-        failedCount: 0,
-        sha256: 'abc',
-        status: 'ready',
-      }],
+      records: [
+        {
+          id: 'zapp',
+          label: 'Zeta App',
+          packageName: 'com.zeta',
+          patchesRepo: 'test/zeta-patches',
+          patchesTag: 'v1.0.0',
+          patchesUrl: 'https://github.com/test/zeta-patches/releases',
+          appVersion: '2.0.0',
+          artifactName: 'zapp_2.0.0.apk',
+          sizeMb: '10.0 MB',
+          sha256: 'def',
+          notes: 'Zeta short desc.',
+          status: 'ready',
+        },
+        {
+          id: 'discord',
+          label: 'Discord (Venus Clone)',
+          packageName: 'com.discord',
+          effectivePackageName: 'com.discord.venus',
+          patchesRepo: 'VenusIsJaded/Venus-Patches',
+          patchesTag: 'v1.21.1',
+          patchesUrl: 'https://github.com/VenusIsJaded/Venus-Patches/releases',
+          appVersion: '351.11 - Stable',
+          artifactName: 'discord_351.11---Stable.apk',
+          sizeMb: '120.0 MB',
+          appliedCount: 79,
+          failedCount: 0,
+          sha256: 'abc',
+          notes: 'Side-by-side cloned Discord client.',
+          status: 'ready',
+        },
+      ],
     }],
     certSha256: 'B1:66',
   });
-  assert.ok(sampleExploreMd.includes('Community Explorer Showcase') && sampleExploreMd.includes('com.discord.venus'));
+  assert.ok(sampleExploreMd.includes('| Icon | App name | Version | Patch version | Short description |'));
+  assert.ok(sampleExploreMd.includes('⚠️ Community builds are not equally tested. Use at your own risk.'));
+  assert.ok(sampleExploreMd.indexOf('Discord (Venus Clone)') < sampleExploreMd.indexOf('Zeta App'));
+
+  const schedGuard = await import(pathToFileURL(join(root, '.github/scripts/schedule-guard.mjs')).href);
+  assert.equal(schedGuard.isScheduledBuildDay('2026-02-28T08:00:00Z', { mode: 'month-end' }).due, true);
+  assert.equal(schedGuard.isScheduledBuildDay('2026-02-15T08:00:00Z', { mode: 'month-end' }).due, false);
+  assert.equal(schedGuard.isScheduledBuildDay('2026-02-15T17:50:00Z', { mode: 'bimonthly' }).due, true);
+
+  const discoverMod = await import(pathToFileURL(join(root, 'scripts/discover-community.mjs')).href);
+  assert.ok(discoverMod.TRACK_A_PACKAGES.has('com.google.android.youtube'));
+  assert.equal(discoverMod.slugifyAppId('com.example.coolplayer'), 'example-coolplayer');
+  const reposFound = discoverMod.extractPatchReposFromAwesomeReadme('https://github.com/hxreborn/morphe-patches https://github.com/MorpheApp/morphe-cli');
+  assert.deepEqual(reposFound, ['hxreborn/morphe-patches']);
+
+  const checkPyBin = detectPython();
+  if (checkPyBin) {
+    const localeCheck = spawnSync(checkPyBin, [
+      '-c',
+      'import sys; sys.path.insert(0, "scripts"); import apk_utils as u; assert u.is_kept_locale_split("config.en.apk", {"en","bn"}); assert u.is_kept_locale_split("config.bn.apk", {"en","bn"}); assert u.is_kept_locale_split("config.arm64_v8a.apk", {"en","bn"}); assert not u.is_kept_locale_split("config.de.apk", {"en","bn"}); assert not u.is_kept_locale_split("split_config.fr.apk", {"en","bn"})',
+    ], { cwd: root, encoding: 'utf8' });
+    assert.equal(localeCheck.status, 0, localeCheck.stderr || 'apk_utils locale test failed');
+  }
 
   pass('unit:release-and-patch-helpers');
 } catch (err) {
