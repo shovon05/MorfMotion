@@ -31,6 +31,9 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
     if (!labelM) continue;
     const spec = byLabel.get(labelM[1]);
     if (!spec || records.some((r) => r.id === spec.id)) continue;
+    // Only preserve rows whose APK still exists on the release; stale rows
+    // for removed/unavailable apps must not resurrect as unlinked rows.
+    if (!assetById.has(String(spec.id).toLowerCase())) continue;
     const links = [...line.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)/g)];
     const patchLink = links.find((l) => /`[^`]+`/.test(l[1]) && !l[2].includes('/releases/download/'));
     const versionM = line.match(/\|\s*`([^`]+)`/);
