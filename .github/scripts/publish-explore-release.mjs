@@ -52,7 +52,7 @@ export function buildExploreReleaseNotes({
     lines.push('| :---: | :--- | :--- | :--- | :--- |');
     for (const item of ready) {
       const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
-        ? `<img src="https://raw.githubusercontent.com/${repoSlug}/main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
+        ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
         : '📱';
       const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
       lines.push(

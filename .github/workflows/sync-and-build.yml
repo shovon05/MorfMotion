@@ -609,7 +609,7 @@ jobs:
             const fs = require("node:fs");
             const sizeMb = `${(fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1)} MB`;
             const iconHtml = fs.existsSync("assets/icons/microg-re.png")
-              ? `<img src="https://raw.githubusercontent.com/${process.env.TARGET_REPO}/main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`
+              ? `<img src="https://cdn.jsdelivr.net/gh/${process.env.TARGET_REPO}@main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`
               : "📱";
             const md = [
               "## MicroG-RE Companion APK",

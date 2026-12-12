@@ -132,9 +132,11 @@ if (existsSync('output')) {
       checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
     }
 
+    // jsDelivr instead of raw.githubusercontent.com: the latter negative-
+    // caches 404s, so icons added after a release was first viewed stay broken.
     const iconFile = join('assets', 'icons', `${iconId}.png`);
     const iconHtml = existsSync(iconFile)
-      ? `<img src="https://raw.githubusercontent.com/${ghRepo}/main/assets/icons/${iconId}.png" width="32" height="32" alt="${appName}" />`
+      ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${appName}" />`
       : '📱';
     const desc = APP_DESCRIPTIONS[res.baseApp] || APP_DESCRIPTIONS[res.app] || APP_DESCRIPTIONS[iconId] || 'Patched non-root Android app.';
     const statusNote = ok ? '' : ` *(Build failed: ${res.error ? String(res.error).split(/\r?\n/)[0] : 'error'})*`;
