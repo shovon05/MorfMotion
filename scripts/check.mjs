@@ -434,8 +434,8 @@ try {
       { id: 'x', packageName: 'com.example.app' },
       {
         patches: [
-          { default: true, compatiblePackages: [{ name: 'com.example.app', targets: [{ version: '2.0' }] }] },
-          { default: false, compatiblePackages: [{ name: 'com.example.app', targets: [{ version: '1.5' }] }] },
+          { default: true, compatiblePackages: [{ packageName: 'com.example.app', targets: [{ version: '2.0' }] }] },
+          { default: false, compatiblePackages: [{ packageName: 'com.example.app', targets: [{ version: '1.5' }] }] },
         ],
       },
     );
