@@ -219,15 +219,22 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       if (stats) {
         checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
       }
+      // Same icon treatment as .github/scripts/release-notes.mjs: jsDelivr
+      // (raw.githubusercontent.com negative-caches 404s), placeholder if absent.
+      const iconId = String(entry.baseApp || entry.app || app.id || "app").replace(/-arm64-v8a$/i, "");
+      const ghRepo = process.env.GITHUB_REPOSITORY || "shovon05/MorfMotion";
+      const iconHtml = fs.existsSync(join(root, "assets", "icons", `${iconId}.png`))
+        ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${app.label}" />`
+        : "📱";
       rows.push(
-        `| **${app.label}** | \`${app.version}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || "—"} | ✅ ${applied} / ❌ ${failed} | ${status} |`,
+        `| ${iconHtml} | **${app.label}** | \`${app.version}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || "—"} | ✅ ${applied} / ❌ ${failed} | ${status} |`,
       );
     }
   }
 
   if (rows.length) {
-    lines.push("| App | Version | Type | Artifact | Size | Patches | Status |");
-    lines.push("| :--- | :--- | :--- | :--- | ---: | :---: | :--- |");
+    lines.push("| Icon | App | Version | Type | Artifact | Size | Patches | Status |");
+    lines.push("| :---: | :--- | :--- | :--- | :--- | ---: | :---: | :--- |");
     lines.push(...rows);
     lines.push("");
     lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);
