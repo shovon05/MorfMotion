@@ -283,6 +283,16 @@ def safe_filename(value: str) -> str:
     return re.sub(r"[^A-Za-z0-9._-]+", "_", value).strip("._-") or "variant"
 
 
+def _channel_mismatch(requested: str, candidate: str) -> bool:
+    req_l = (requested or "").lower()
+    cand_l = (candidate or "").lower()
+    if not req_l or not cand_l:
+        return False
+    req_beta = bool(re.search(r"\b(beta|alpha)\b", req_l))
+    cand_beta = bool(re.search(r"\b(beta|alpha)\b", cand_l))
+    return req_beta != cand_beta
+
+
 def select_version_page(org: str, repo: str, requested: str, slug: str = "") -> dict[str, str]:
     if requested and requested not in {"latest", "stable"}:
         # Clean architecture suffixes from the requested version name for APKMirror URL lookup
@@ -332,6 +342,8 @@ def select_version_page(org: str, repo: str, requested: str, slug: str = "") -> 
                     name = link.get_text(" ", strip=True)
                     href = link.get("href")
                     if name and href:
+                        if _channel_mismatch(requested_clean, name):
+                            continue
                         def clean(v: str) -> str:
                             v = v.lower().strip()
                             v = re.sub(r'[-_]', '.', v)
@@ -389,8 +401,16 @@ def select_variants(version_page: dict[str, str], args: argparse.Namespace) -> l
     variants = parse_variants(soup)
     if variants:
         candidates = variants
+        if args.version and args.version not in {"latest", "stable"}:
+            channel_ok = [item for item in candidates if not _channel_mismatch(args.version, item.get("version", ""))]
+            if not channel_ok:
+                found = ", ".join(sorted({item.get("version", "unknown") for item in candidates}))
+                raise RuntimeError(
+                    f"APKMirror page {version_page['url']} only offers mismatched release channels ({found}) for requested {args.version}."
+                )
+            candidates = channel_ok
         if args.version_code:
-            candidates = [item for item in variants if item.get("versionCode") == args.version_code]
+            candidates = [item for item in candidates if item.get("versionCode") == args.version_code]
             if not candidates:
                 available_codes = ", ".join(sorted({item.get("versionCode", "") for item in variants if item.get("versionCode")}))
                 raise RuntimeError(
@@ -409,6 +429,12 @@ def select_variants(version_page: dict[str, str], args: argparse.Namespace) -> l
 
     direct = direct_download_button(soup)
     if direct and not args.version_code:
+        heading = soup.select_one("h1")
+        heading_text = heading.get_text(" ", strip=True) if heading else version_page["name"]
+        if args.version and args.version not in {"latest", "stable"} and _channel_mismatch(args.version, heading_text):
+            raise RuntimeError(
+                f"APKMirror direct page {version_page['url']} ({heading_text}) mismatches requested release channel {args.version}."
+            )
         return [{
             "version": version_page["name"],
             "type": args.type,

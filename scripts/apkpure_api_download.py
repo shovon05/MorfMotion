@@ -391,7 +391,9 @@ def download_file(url: str, user_agent: str, dest: Path, max_attempts: int = 2) 
                         downloaded += len(chunk)
                 if total and downloaded != total:
                     raise IOError(f"incomplete download: {downloaded}/{total} bytes")
-                final = dest.with_name(name) if name else dest
+                # Never overwrite a valid {pkg}_{code}.ext destination with a
+                # stemless dotfile like ".xapk" (extname in Node treats it as "").
+                final = dest.with_name(name) if (name and not name.startswith(".") and Path(name).suffix) else dest
                 final.parent.mkdir(parents=True, exist_ok=True)
                 if final.exists():
                     final.unlink()
@@ -470,9 +472,42 @@ def _norm_ver(v: str) -> str:
     return re.sub(r"[^a-z0-9]+", ".", (v or "").lower()).strip(".")
 
 
-def pick_variant_by_version(variants: list[dict], wanted_version: str, expect_abi: str = "") -> dict | None:
+def bundle_version_from_file(path: Path) -> str:
+    """Read version_name from an XAPK's manifest.json if present."""
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            if "manifest.json" in zf.namelist():
+                meta = json.loads(zf.read("manifest.json").decode("utf-8", "replace"))
+                return str(meta.get("version_name") or "").strip()
+    except Exception:  # noqa: BLE001
+        return ""
+    return ""
+
+
+def bundle_has_multidex(path: Path) -> bool:
+    """Return True if the base APK inside path has >1 dex file (e.g. Android 11+ Meta builds vs .spo stubs)."""
+    try:
+        with zipfile.ZipFile(path, "r") as zf:
+            names = zf.namelist()
+            if "classes2.dex" in names:
+                return True
+            for entry in names:
+                if entry.endswith(".apk") and not entry.startswith("config."):
+                    try:
+                        with zf.open(entry) as raw:
+                            with zipfile.ZipFile(io.BytesIO(raw.read()), "r") as inner:
+                                if "classes2.dex" in inner.namelist():
+                                    return True
+                    except Exception:  # noqa: BLE001
+                        continue
+    except Exception:  # noqa: BLE001
+        return True
+    return False
+
+
+def pick_variants_by_version(variants: list[dict], wanted_version: str, expect_abi: str = "") -> list[dict]:
     if not wanted_version or not variants:
-        return None
+        return []
     wl = wanted_version.strip().lower()
     wn = _norm_ver(wanted_version)
     matches = []
@@ -482,14 +517,21 @@ def pick_variant_by_version(variants: list[dict], wanted_version: str, expect_ab
         if vv == wl or (wn and vn == wn):
             matches.append(v)
     if not matches:
-        return None
+        return []
     if expect_abi:
         abi_l = expect_abi.lower()
-        for v in matches:
-            abis = [a.lower() for a in (v.get("abis") or [])]
-            if not abis or abi_l in abis:
-                return v
-    return matches[0]
+        abi_matches = [
+            v for v in matches
+            if not (v.get("abis") or []) or abi_l in [a.lower() for a in (v.get("abis") or [])]
+        ]
+        if abi_matches:
+            return abi_matches
+    return matches
+
+
+def pick_variant_by_version(variants: list[dict], wanted_version: str, expect_abi: str = "") -> dict | None:
+    matches = pick_variants_by_version(variants, wanted_version, expect_abi)
+    return matches[0] if matches else None
 
 
 def main() -> int:
@@ -542,6 +584,11 @@ def main() -> int:
                 variant = pick_variant_by_version(tapi_variants, args.version, args.expect_abi or args.expect_arch)
                 if variant:
                     args.version_code = variant["code"]
+            if variant is None and args.version and args.allow_nearby_codes:
+                tapi_matches = pick_variants_by_version(tapi_variants, args.version, args.expect_abi or args.expect_arch)
+                if tapi_matches:
+                    variant = tapi_matches[0]
+                    args.version_code = str(variant["code"])
             if variant:
                 print(
                     f"{args.app_name}: found exact variant {variant['code']} ({variant['fileType']}) in APKPure tapi API.",
@@ -556,6 +603,11 @@ def main() -> int:
             return 2
 
         if variant is None:
+            tapi_ver_by_code = {
+                str(v.get("code")): str(v.get("version") or "").strip()
+                for v in tapi_variants
+                if v.get("code") and v.get("version")
+            }
             print(f"Querying APKPure catalog API for {args.package_name}...", file=sys.stderr)
             variants: list[dict] = []
             catalog_ok = False
@@ -575,13 +627,25 @@ def main() -> int:
             if variant is None and catalog_ok:
                 requested = int(args.version_code)
                 nearby = [v for v in variants if 0 < abs(int(v["code"]) - requested) <= 10_000]
+                if args.version and nearby:
+                    filtered_nearby = []
+                    for v in nearby:
+                        known_ver = tapi_ver_by_code.get(str(v["code"]), "")
+                        if known_ver and _norm_ver(known_ver) != _norm_ver(args.version):
+                            print(
+                                f"{args.app_name}: skipping delivery code {v['code']} (known version {known_ver} != {args.version}).",
+                                file=sys.stderr,
+                            )
+                            continue
+                        filtered_nearby.append(v)
+                    nearby = filtered_nearby
                 if args.allow_nearby_codes and args.expect_abi and nearby:
                     # APKPure republishes Play bundles with its own delivery
                     # codes, so the patches' exact code may be absent while the
                     # same version's ABI variants are all there. The ABIs only
                     # show inside each member apk, so try candidates download-
                     # first (closest code first), check what they ship, and
-                    # delete anything that doesn't match the wanted ABI.
+                    # delete anything that doesn't match the wanted ABI or version.
                     nearby.sort(key=lambda v: int(v["code"]), reverse=True)
                     tried: list[str] = []
                     for candidate in nearby:
@@ -595,8 +659,23 @@ def main() -> int:
                         except Exception as error:  # noqa: BLE001 - try the next candidate
                             tried.append(f"{candidate['code']}: download failed ({error})")
                             continue
+                        xapk_ver = bundle_version_from_file(path)
+                        if args.version and xapk_ver and _norm_ver(xapk_ver) != _norm_ver(args.version):
+                            tried.append(f"{candidate['code']}: version {xapk_ver} != {args.version}")
+                            try:
+                                path.unlink()
+                            except OSError:
+                                pass
+                            continue
                         abis = bundle_abis_from_file(path)
                         if args.expect_abi in abis:
+                            if args.package_name.startswith("com.facebook.") and not bundle_has_multidex(path):
+                                tried.append(f"{candidate['code']}: single-dex stub (no classes2.dex)")
+                                try:
+                                    path.unlink()
+                                except OSError:
+                                    pass
+                                continue
                             variant = candidate
                             print(
                                 f"{args.app_name}: delivery code {candidate['code']} "

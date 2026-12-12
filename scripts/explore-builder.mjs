@@ -60,6 +60,7 @@ export const EXPLORE_SPECS = [
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "facebook",
+    forceOnDeliveryCodeMismatch: true,
     clonedPackageName: "com.facebook.katana.hush",
     clonedAppName: "Facebook Clone",
     microgRequired: false,
@@ -172,6 +173,7 @@ export const EXPLORE_SPECS = [
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "pinterest",
+    ciSkipReason: "Pinterest 14.46.0 (14468010) is absent on APKPure and Cloudflare/Turnstile-gated on APKMirror and Uptodown.",
     clonedPackageName: "com.pinterest.hushpinterest",
     clonedAppName: "HushPinterest",
     microgRequired: false,
@@ -317,6 +319,7 @@ export const EXPLORE_SPECS = [
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "gboard",
+    requestedVersion: "18.6.3.1002251336-release-arm64-v8a",
     clonedPackageName: "com.google.android.inputmethod.pixelboard",
     clonedAppName: "PixelBoard",
     microgRequired: false,
@@ -380,6 +383,7 @@ export const EXPLORE_SPECS = [
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "google-chrome",
+    ciSkipReason: "Chrome 153.0.8010.53 (801005304 arm64-v8a) is unavailable on APKPure (only 32-bit armeabi-v7a 801005300) and Cloudflare-gated on APKMirror.",
     clonedPackageName: "com.android.chrome.morphe",
     clonedAppName: "Chrome Morphe",
     microgRequired: true,
@@ -633,6 +637,7 @@ export const EXPLORE_SPECS = [
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "duolingo",
+    ciSkipReason: "Duolingo 6.106.7 upstream resource rebuild crashes inside arsclib (XmlPullParserException on <string name='zzzaaap'>).",
     microgRequired: false,
     notes: "Super + Max + unlimited energy enabled alongside login integrity bypass.",
     optionOverrides: {
@@ -938,7 +943,7 @@ function generateOptionsForSpec(spec, optionsFile, { cliJar, patchesMpp }) {
 
 function childEnvForSpec(spec, optionsFile, { resultFile, outFile }) {
   const prefix = spec.id.replaceAll("-", "_").toUpperCase();
-  return {
+  const env = {
     ...process.env,
     MORPHE_BUILDER: "explore",
     MORPHE_PATCHES_REPO: spec.patchesRepo,
@@ -952,6 +957,13 @@ function childEnvForSpec(spec, optionsFile, { resultFile, outFile }) {
     [`${prefix}_RESULT`]: resultFile,
     [`${prefix}_OUT`]: outFile,
   };
+  if (spec.requestedVersion && !process.env[`${prefix}_APK_VERSION`]) {
+    env[`${prefix}_APK_VERSION`] = spec.requestedVersion;
+  }
+  if (spec.forceOnDeliveryCodeMismatch) {
+    env[`${prefix}_FORCE_ON_DELIVERY_CODE_MISMATCH`] = "1";
+  }
+  return env;
 }
 
 function runMorpheSync(command, args, env) {
@@ -987,8 +999,10 @@ export function verifyBuiltApks({ cliJar, certSha256 = "", dir = join(root, "out
     "    String expected = System.getenv(\"EXPECTED_CERT_SHA256\");",
     "    for (String apkPath : args) {",
     "      File apk = new File(apkPath);",
-    "      ApkVerifier.Result res = new ApkVerifier.Builder(apk).build().verify();",
-    "      if (!res.isVerified()) {",
+    // Check APK Signature Scheme v2/v3 (Android 7.0+); apps with minSdk < 24 often
+    // ship valid v2 signatures without legacy v1 META-INF/MANIFEST.MF.
+    "      ApkVerifier.Result res = new ApkVerifier.Builder(apk).setMinCheckedPlatformVersion(24).build().verify();",
+    "      if (!res.isVerified() || (!res.isVerifiedUsingV2Scheme() && !res.isVerifiedUsingV3Scheme())) {",
     "        throw new IllegalStateException(\"APK signature verification failed for \" + apk.getName() + \": \" + res.getAllErrors());",
     "      }",
     "      List<X509Certificate> certs = res.getSignerCertificates();",
@@ -1086,12 +1100,46 @@ async function main() {
   const failures = [];
 
   for (const spec of selected) {
+    const prefix = spec.id.replaceAll("-", "_").toUpperCase();
     const optionsFile = join(optionsDir, `${spec.id}-options.json`);
     const resultFile = join(root, "output", `${spec.id}-result.json`);
     const outFile = join(root, "output", `${spec.id}-patched.apk`);
     const env = childEnvForSpec(spec, optionsFile, { resultFile, outFile });
 
     console.log(`\n==================== [${spec.batch}] ${spec.label} (${spec.patchesRepo}) ====================`);
+    if (
+      parsed.command === "build" &&
+      spec.ciSkipReason &&
+      process.env.EXPLORE_INCLUDE_KNOWN_UNAVAILABLE !== "1" &&
+      !parsed.targets.length &&
+      !process.env[`${prefix}_APK`] &&
+      !process.env[`${prefix}_APK_URL`]
+    ) {
+      console.warn(`Skipping ${spec.label}: ${spec.ciSkipReason}`);
+      batchRecords.push({
+        id: spec.id,
+        label: spec.label,
+        batch: spec.batch,
+        category: spec.category,
+        packageName: spec.packageName,
+        effectivePackageName: spec.clonedPackageName || spec.packageName,
+        clonedAppName: spec.clonedAppName || "",
+        patchesRepo: spec.patchesRepo,
+        patchesTag: "stable",
+        patchesUrl: `https://github.com/${spec.patchesRepo}/releases`,
+        appVersion: "—",
+        artifactName: "—",
+        appliedCount: 0,
+        failedCount: 0,
+        sizeMb: "—",
+        sha256: "",
+        microgRequired: Boolean(spec.microgRequired),
+        notes: spec.notes || "",
+        status: "skipped",
+        error: spec.ciSkipReason,
+      });
+      continue;
+    }
     try {
       if (parsed.command === "release-check") {
         runMorpheSync("release-check", ["--target", spec.id], env);

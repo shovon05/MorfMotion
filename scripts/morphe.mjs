@@ -198,6 +198,7 @@ export function externalPatchAppConfigs(entries) {
       apkmirrorFallbackArch: env(`${envPrefix}_APKMIRROR_FALLBACK_ARCH`) || env("APKMIRROR_FALLBACK_ARCH") || overrides.apkmirrorFallbackArch || "",
       apkmirrorDpi: env(`${envPrefix}_APKMIRROR_DPI`) || env("APKMIRROR_DPI") || overrides.apkmirrorDpi || "nodpi",
       apkpureMinAndroidApi: overrides.apkpureMinAndroidApi || 0,
+      forceOnDeliveryCodeMismatch: env(`${envPrefix}_FORCE_ON_DELIVERY_CODE_MISMATCH`) === "1" || env("MORPHE_FORCE_ON_DELIVERY_CODE_MISMATCH") === "1" || Boolean(overrides.forceOnDeliveryCodeMismatch),
       patchedPackageName: packageNameOptionsDisabled ? "" : (env(`${envPrefix}_PATCHED_PACKAGE_NAME`) || overrides.patchedPackageName || ""),
       requestedVersion: env(`${envPrefix}_APK_VERSION`),
       input: envPathValue(env(`${envPrefix}_APK`) || `input/${id}.apk`),
@@ -2132,13 +2133,29 @@ async function downloadWithPythonApkpureApi(
     throw new Error(`${app.label}: APKPure catalog API reported a missing downloaded file: ${metadata.path}`);
   }
 
-  const extension = extname(downloaded).toLowerCase() || ".apk";
+  const baseDownloaded = basename(downloaded);
+  const rawExt = baseDownloaded.startsWith(".") ? baseDownloaded.toLowerCase() : extname(downloaded).toLowerCase();
+  const extension = rawExt || (String(metadata.fileType || "").toUpperCase() === "XAPK" ? ".xapk" : ".apk");
   const destination = replaceExtension(app.input, extension);
   for (const ext of [".apk", ".apkm", ".xapk", ".apks"]) {
     rmSync(replaceExtension(app.input, ext), { force: true });
   }
   renameSync(downloaded, destination);
   app.input = destination;
+
+  const forceOnDeliveryCodeMismatch = Boolean(
+    app.forceOnDeliveryCodeMismatch &&
+    metadata.version &&
+    selectedVersion &&
+    metadata.version === selectedVersion &&
+    requestedVersionCode &&
+    metadata.versionCode &&
+    String(metadata.versionCode) !== String(requestedVersionCode),
+  );
+  if (forceOnDeliveryCodeMismatch) {
+    app.forcePatch = true;
+    console.log(`${app.label}: enabling --force because delivery code ${metadata.versionCode} differs for matching version ${selectedVersion}.`);
+  }
 
   const topRecommendedVersion = recommendedVersionFor(app, list);
   const compatible = compatibleVersionsFor(app, list);
@@ -2157,6 +2174,7 @@ async function downloadWithPythonApkpureApi(
     requestedVersionCode,
     fileType: metadata.fileType,
     desiredVersion,
+    forcePatchRequired: forceOnDeliveryCodeMismatch,
     morpheTopRecommendedVersion: topRecommendedVersion,
     availableCompatibleVersions: compatible.filter((version) => version === metadata.version),
     filename: basename(destination),

@@ -496,6 +496,8 @@ try {
     assert.ok(spec.packageName && spec.packageName.includes('.'), `Invalid packageName for ${spec.id}`);
   }
   assert.equal(exploreMod.normalizeHexDigest64('B1:66:EC:BB:08:B5:CC:EE:D0:27:12:7F:53:27:50:A2:84:87:F9:3C:0A:CF:E3:E5:77:7B:23:57:74:1B:89:F5').length, 64);
+  assert.equal(exploreMod.exploreCatalog.facebook.forceOnDeliveryCodeMismatch, true);
+  assert.equal(exploreMod.exploreCatalog.pixelboard.requestedVersion, '18.6.3.1002251336-release-arm64-v8a');
   const pbCustomized = exploreMod.applyExploreOptionOverrides(
     [{ patches: { 'Package Rename': { enabled: true, options: { app_display_name: 'PixelBoard', signing_certificate_sha256: null } } } }],
     exploreMod.exploreCatalog.pixelboard,
