@@ -225,8 +225,15 @@ async function main() {
   }
   walk(artifactsDir);
 
-  if (!manifests.length || apkFiles.size === 0) {
-    throw new Error(`No Community APKs or manifests found inside ${artifactsDir}`);
+  if (!manifests.length) {
+    throw new Error(`No Community manifests found inside ${artifactsDir}`);
+  }
+  if (apkFiles.size === 0) {
+    // Every target this run was excluded (e.g. download/ABI unavailable):
+    // the live release already shows the preserved table, so there is
+    // nothing to publish. Succeed quietly instead of failing the run.
+    console.warn('No APKs produced this run (all targets excluded); leaving the live release unchanged.');
+    return;
   }
 
   const certSha256 = manifests.map((m) => m.certSha256).find(Boolean) || process.env.KEYSTORE_CERT_SHA256 || '';
