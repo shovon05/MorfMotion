@@ -73,9 +73,16 @@ export function buildExploreReleaseNotes({
     }
   }
   // Preserve rows for apps not rebuilt in this run (incremental publishing
-  // must never truncate the release table).
+  // must never truncate the release table). If this run's rebuild failed
+  // but the previous APK is still live, keep that working row (noted).
   for (const r of existingRecords) {
-    if (r?.id && !byId.has(r.id)) byId.set(r.id, r);
+    if (!r?.id) continue;
+    const current = byId.get(r.id);
+    if (!current) {
+      byId.set(r.id, r);
+    } else if (current.status !== 'ready') {
+      byId.set(r.id, { ...r, notes: `${r.notes || ''} ⚠️ Latest rebuild failed — showing last working build.`.trim() });
+    }
   }
   const fmtDate = (value) => {
     if (value === null) return '—';

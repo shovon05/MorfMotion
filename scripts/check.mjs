@@ -623,6 +623,14 @@ try {
   assert.ok(mergedMd.includes('**Brave**'));
   assert.ok(mergedMd.includes('**Discord (Venus Clone)**'));
   assert.ok(mergedMd.includes('/releases/download/explore-release/discord_351.11.apk'));
+  // A failed rebuild must not drop the last working row from the table.
+  const preservedOnFailureMd = pubExplore.buildExploreReleaseNotes({
+    manifests: [{ records: [{ id: 'discord', label: 'Discord (Venus Clone)', packageName: 'com.discord', status: 'failed', appVersion: '—', patchesRepo: 'VenusIsJaded/Venus-Patches', patchesTag: 'v2', patchesUrl: 'https://x', artifactName: 'discord_2.apk', sha256: '', notes: '', error: 'boom' }] }],
+    existingRecords: preserved,
+  });
+  assert.ok(preservedOnFailureMd.includes('**Discord (Venus Clone)**'));
+  assert.ok(preservedOnFailureMd.includes('Latest rebuild failed — showing last working build.'));
+  assert.ok(preservedOnFailureMd.includes('/releases/download/explore-release/discord_351.11.apk'));
 
   const checkPyBin = detectPython();
   if (checkPyBin) {
