@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+from __future__ import annotations
 """Download an exact APKPure variant by version code.
 
 The apkpure.com website is IP-blocked from datacenter IPs (GitHub runners get
@@ -465,13 +466,39 @@ def download_exact(
     raise RuntimeError("all download endpoint combinations failed: " + "; ".join(failures))
 
 
+def _norm_ver(v: str) -> str:
+    return re.sub(r"[^a-z0-9]+", ".", (v or "").lower()).strip(".")
+
+
+def pick_variant_by_version(variants: list[dict], wanted_version: str, expect_abi: str = "") -> dict | None:
+    if not wanted_version or not variants:
+        return None
+    wl = wanted_version.strip().lower()
+    wn = _norm_ver(wanted_version)
+    matches = []
+    for v in variants:
+        vv = (v.get("version") or "").strip().lower()
+        vn = _norm_ver(vv)
+        if vv == wl or (wn and vn == wn):
+            matches.append(v)
+    if not matches:
+        return None
+    if expect_abi:
+        abi_l = expect_abi.lower()
+        for v in matches:
+            abis = [a.lower() for a in (v.get("abis") or [])]
+            if not abis or abi_l in abis:
+                return v
+    return matches[0]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--app-name", required=True)
     parser.add_argument("--package-name", required=True)
     parser.add_argument("--out-dir", required=True)
     parser.add_argument("--version", default="")
-    parser.add_argument("--version-code", required=True, help="exact variant version code to download")
+    parser.add_argument("--version-code", default="", help="exact variant version code to download (optional when --version matches tapi)")
     parser.add_argument(
         "--abis",
         default="arm64-v8a,armeabi-v7a,x86_64",
@@ -509,12 +536,24 @@ def main() -> int:
         tapi_variants = fetch_tapi_variants(args.package_name, args.abis)
         if tapi_variants:
             print(f"APKPure tapi API returned {len(tapi_variants)} variants.", file=sys.stderr)
-            variant = pick_variant(tapi_variants, args.version_code)
+            if args.version_code:
+                variant = pick_variant(tapi_variants, args.version_code)
+            elif args.version:
+                variant = pick_variant_by_version(tapi_variants, args.version, args.expect_abi or args.expect_arch)
+                if variant:
+                    args.version_code = variant["code"]
             if variant:
                 print(
                     f"{args.app_name}: found exact variant {variant['code']} ({variant['fileType']}) in APKPure tapi API.",
                     file=sys.stderr,
                 )
+
+        if not args.version_code:
+            print(
+                f"{args.app_name}: no version code provided and APKPure tapi API has no version '{args.version}'.",
+                file=sys.stderr,
+            )
+            return 2
 
         if variant is None:
             print(f"Querying APKPure catalog API for {args.package_name}...", file=sys.stderr)

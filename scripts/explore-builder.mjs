@@ -286,21 +286,21 @@ export const EXPLORE_SPECS = [
     },
   },
   {
-    id: "boost-for-reddit",
-    label: "Boost for Reddit (Patcheddit)",
+    id: "sync-for-reddit",
+    label: "Sync for Reddit (Patcheddit)",
     batch: "social-alt",
     category: "Social & Messaging",
-    packageName: "com.rubenmayayo.reddit",
+    packageName: "com.laurencedawson.reddit_sync",
     patchesRepo: "wchill/patcheddit",
-    apkmirrorOrg: "ruben-mayayo",
-    apkmirrorRepo: "boost-for-reddit",
-    apkmirrorType: "apk",
+    apkmirrorOrg: "laurence-dawson",
+    apkmirrorRepo: "sync-for-reddit",
+    apkmirrorType: "bundle",
     apkmirrorDpi: "any",
-    uptodownSlug: "boost-for-reddit",
+    uptodownSlug: "reddit-sync",
     microgRequired: false,
-    notes: "Patcheddit Reddit API + Redgifs + comment video fixes for classic Boost client.",
+    notes: "Patcheddit Reddit API + Redgifs + embedded YouTube + toolbar fixes for classic Sync client.",
     optionOverrides: {
-      enable: ["Reddit API fixes", "Fix Redgifs API", "Fix random subreddit"],
+      enable: ["Reddit API fixes", "Fix Redgifs API", "Fix embedded YouTube playback", "Fix random subreddit"],
     },
   },
 
@@ -399,6 +399,7 @@ export const EXPLORE_SPECS = [
     patchesRepo: "heval99/Heval-Morphe-Patches",
     apkmirrorOrg: "brave-software",
     apkmirrorRepo: "brave-browser",
+    apkmirrorSlug: "brave-private-web-browser-vpn",
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "brave-browser",
@@ -480,7 +481,8 @@ export const EXPLORE_SPECS = [
     packageName: "com.spotify.music",
     patchesRepo: "spicetify/morphe-patches",
     apkmirrorOrg: "spotify-ab",
-    apkmirrorRepo: "spotify",
+    apkmirrorRepo: "spotify-music-podcasts",
+    apkmirrorSlug: "spotify-music-and-podcasts",
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "spotify",
@@ -533,6 +535,7 @@ export const EXPLORE_SPECS = [
     patchesRepo: "heval99/Heval-Morphe-Patches",
     apkmirrorOrg: "apple-inc",
     apkmirrorRepo: "shazam",
+    apkmirrorSlug: "shazam-find-music-concerts",
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "shazam",
@@ -551,7 +554,7 @@ export const EXPLORE_SPECS = [
     patchesRepo: "heval99/Heval-Morphe-Patches",
     apkmirrorOrg: "sofascore",
     apkmirrorRepo: "soccer-scores-and-sports-livescore-sofascore",
-    apkmirrorSlug: "sofascore-live-sports-results",
+    apkmirrorSlug: "sofascore-live-sports-scores",
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "sofascore-live-score",
@@ -590,6 +593,7 @@ export const EXPLORE_SPECS = [
     patchesRepo: "mich111discord/MightyMichs-Patches",
     apkmirrorOrg: "adobe",
     apkmirrorRepo: "lightroom",
+    apkmirrorSlug: "lightroom-photo-editor-video",
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "adobe-photoshop-lightroom",
@@ -685,6 +689,7 @@ export const EXPLORE_SPECS = [
     patchesRepo: "hxreborn/morphe-patches",
     apkmirrorOrg: "proton-technologies-ag",
     apkmirrorRepo: "protonvpn-secure-and-free-vpn",
+    apkmirrorSlug: "proton-vpn-fast-secure-vpn",
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "protonvpn",
@@ -892,14 +897,10 @@ export function applyExploreOptionOverrides(rawBundles, spec, { certSha256 = "" 
     }
   }
 
+  // Preserve exact meta schema expected by morphe-cli's strict JSON decoder.
   return [
     {
-      meta: {
-        ...baseMeta,
-        exploreId: spec.id,
-        packageName: spec.packageName,
-        patchesRepo: spec.patchesRepo,
-      },
+      meta: baseMeta,
       patches: consolidated,
     },
   ];

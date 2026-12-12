@@ -2028,7 +2028,9 @@ async function downloadWithPythonApkmirror(
 
   const extension = extname(downloaded).toLowerCase() || ".apk";
   const destination = replaceExtension(app.input, extension);
-  rmSync(destination, { force: true });
+  for (const ext of [".apk", ".apkm", ".xapk", ".apks"]) {
+    rmSync(replaceExtension(app.input, ext), { force: true });
+  }
   renameSync(downloaded, destination);
   app.input = destination;
 
@@ -2089,7 +2091,7 @@ async function downloadWithPythonApkpureApi(
 
   const list = patchesList || await fetchPatchesList();
   const requestedVersionCode = expectedVersionCodeFor(app, list, selectedVersion);
-  if (!requestedVersionCode) {
+  if (!requestedVersionCode && !app.apkmirrorAllowTypeFallback && !selectedVersion) {
     throw new Error(`${app.label}: patches list publishes no versionCode for the ${app.apkmirrorArch || "selected"} variant of ${selectedVersion}.`);
   }
 
@@ -2098,7 +2100,7 @@ async function downloadWithPythonApkpureApi(
   mkdirSync(outputDir, { recursive: true });
 
   const arch = splitList(app.apkmirrorArch)[0] || "";
-  console.log(`Downloading APKPure catalog variant ${app.label} ${selectedVersion} (versionCode ${requestedVersionCode}${arch ? `, ${arch}` : ""})`);
+  console.log(`Downloading APKPure tapi/catalog ${app.label} ${selectedVersion}${requestedVersionCode ? ` (versionCode ${requestedVersionCode}` : " ("}${arch ? `${requestedVersionCode ? ", " : ""}${arch}` : ""})`);
   const metadata = runPythonJson([
     fromRoot("scripts/apkpure_api_download.py"),
     "--app-name",
@@ -2109,8 +2111,7 @@ async function downloadWithPythonApkpureApi(
     outputDir,
     "--version",
     selectedVersion,
-    "--version-code",
-    requestedVersionCode,
+    ...(requestedVersionCode ? ["--version-code", requestedVersionCode] : []),
     ...(arch
       ? ["--allow-nearby-codes", "--expect-abi", arch, "--expect-arch", arch]
       : []),
@@ -2133,7 +2134,9 @@ async function downloadWithPythonApkpureApi(
 
   const extension = extname(downloaded).toLowerCase() || ".apk";
   const destination = replaceExtension(app.input, extension);
-  rmSync(destination, { force: true });
+  for (const ext of [".apk", ".apkm", ".xapk", ".apks"]) {
+    rmSync(replaceExtension(app.input, ext), { force: true });
+  }
   renameSync(downloaded, destination);
   app.input = destination;
 
@@ -2215,10 +2218,9 @@ async function downloadWithPythonApkpure(
   } catch (error) {
     if (!selectedVersion) throw error;
 
-    if (app.apkpureMinAndroidApi) {
-      // Variant-sensitive apps must get the exact build the patch fingerprints
-      // were written against, so try the versionCode-addressed catalog API
-      // before the unfiltered apkeep fallback.
+    if (app.apkpureMinAndroidApi || app.apkmirrorAllowTypeFallback) {
+      // Try APKPure's native tapi/catalog API (no Cloudflare challenge) before
+      // falling back to apkeep web scraping.
       try {
         return await downloadWithPythonApkpureApi(app, {
           selectedVersion,
@@ -2229,7 +2231,7 @@ async function downloadWithPythonApkpure(
           desiredVersion,
         });
       } catch (apiError) {
-        console.warn(`${app.label}: APKPure catalog API download for versionCode failed: ${apiError.message}`);
+        console.warn(`${app.label}: APKPure catalog/tapi API download failed: ${apiError.message}`);
       }
     }
 
@@ -2259,7 +2261,9 @@ async function downloadWithPythonApkpure(
 
   const extension = extname(downloaded).toLowerCase() || ".apk";
   const destination = replaceExtension(app.input, extension);
-  rmSync(destination, { force: true });
+  for (const ext of [".apk", ".apkm", ".xapk", ".apks"]) {
+    rmSync(replaceExtension(app.input, ext), { force: true });
+  }
   renameSync(downloaded, destination);
   app.input = destination;
 

@@ -68,7 +68,12 @@ def main() -> int:
     if len(variants) == 1:
         variant = variants[0]
         download_page, download_url = resolve_download_url(variant["url"])
-        filename = args.out_file or filename_from_url(download_url) or f"{args.repo}-{variant['version']}.apk"
+        expected_ext = ".apkm" if variant["type"] == "bundle" else ".apk"
+        if args.out_file:
+            stem = args.out_file[:-5] if args.out_file.lower().endswith((".apkm", ".xapk", ".apks")) else (args.out_file[:-4] if args.out_file.lower().endswith(".apk") else args.out_file)
+            filename = f"{stem}{expected_ext}"
+        else:
+            filename = filename_from_url(download_url) or f"{args.repo}-{variant['version']}{expected_ext}"
         path = out_dir / filename
         download_binary(args.app_name, download_url, download_page, path)
 
@@ -299,7 +304,7 @@ def select_version_page(org: str, repo: str, requested: str, slug: str = "") -> 
         urls = []
         for c_org in candidate_orgs:
             for ver_slug in dict.fromkeys([dots_to_dashes, slugified]):
-                if not ver_slug:
+                if not ver_slug or any(ch.isspace() for ch in ver_slug):
                     continue
                 urls.extend([
                     f"{BASE_URL}/apk/{c_org}/{repo}/{release_slug}-{ver_slug}-release/",
