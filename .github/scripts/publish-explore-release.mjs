@@ -13,18 +13,84 @@ function cleanShortDescription(record) {
   return raw.replace(/\|/g, '/');
 }
 
+export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
+  const byLabel = new Map();
+  for (const s of specs) {
+    if (s?.label) byLabel.set(s.label, s);
+    if (s?.clonedAppName) byLabel.set(s.clonedAppName, s);
+  }
+  const assetById = new Map();
+  for (const a of existingAssets) {
+    const m = String(a).match(/^([a-z0-9-]+)[-_]/i);
+    if (m) assetById.set(m[1].toLowerCase(), a);
+  }
+  const records = [];
+  for (const line of String(body || '').split('\n')) {
+    if (!line.startsWith('|')) continue;
+    const labelM = line.match(/\*\*([^*]+)\*\*/);
+    if (!labelM) continue;
+    const spec = byLabel.get(labelM[1]);
+    if (!spec || records.some((r) => r.id === spec.id)) continue;
+    const links = [...line.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)/g)];
+    const patchLink = links.find((l) => /`[^`]+`/.test(l[1]) && !l[2].includes('/releases/download/'));
+    const versionM = line.match(/\|\s*`([^`]+)`/);
+    const cells = line.split('|');
+    const desc = (cells[cells.length - 2] || '').trim();
+    const tagM = patchLink?.[1]?.match(/`([^`]+)`/);
+    records.push({
+      id: spec.id,
+      label: spec.label,
+      packageName: spec.packageName,
+      effectivePackageName: spec.clonedPackageName || spec.packageName,
+      patchesRepo: spec.patchesRepo,
+      patchesTag: tagM ? tagM[1] : 'stable',
+      patchesUrl: patchLink ? patchLink[2] : `https://github.com/${spec.patchesRepo}/releases`,
+      appVersion: versionM ? versionM[1] : '—',
+      artifactName: assetById.get(String(spec.id).toLowerCase()) || '—',
+      appliedCount: undefined,
+      failedCount: undefined,
+      microgRequired: Boolean(spec.microgRequired),
+      notes: desc,
+      status: 'ready',
+      builtAt: null,
+    });
+  }
+  return records;
+}
+
 export function buildExploreReleaseNotes({
   manifests = [],
+  existingRecords = [],
   certSha256 = '',
   builtAt = new Date().toUTCString(),
   repoSlug = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion',
+  tag = 'explore-release',
 } = {}) {
   const byId = new Map();
   for (const manifest of manifests) {
     for (const r of manifest?.records || []) {
-      if (r?.id) byId.set(r.id, r);
+      if (r?.id) byId.set(r.id, r.builtAt ? r : { ...r, builtAt: manifest.builtAt });
     }
   }
+  // Preserve rows for apps not rebuilt in this run (incremental publishing
+  // must never truncate the release table).
+  for (const r of existingRecords) {
+    if (r?.id && !byId.has(r.id)) byId.set(r.id, r);
+  }
+  const fmtDate = (value) => {
+    if (value === null) return '—';
+    const d = value ? new Date(value) : new Date(builtAt);
+    return Number.isNaN(d.getTime())
+      ? '—'
+      : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  };
+  const presetCellFor = (id) => {
+    if (!existsSync('presets')) return '—';
+    const file = readdirSync('presets').find((f) => f.toLowerCase() === `${String(id).toLowerCase()}.txt`);
+    return file
+      ? `[📋 ${file.replace(/\.txt$/i, '')} preset](https://github.com/${repoSlug}/blob/main/presets/${encodeURIComponent(file)})`
+      : '—';
+  };
   const records = [...byId.values()];
   const ready = records
     .filter((r) => r.status === 'ready')
@@ -49,16 +115,23 @@ export function buildExploreReleaseNotes({
   lines.push('');
 
   if (ready.length) {
-    lines.push('| Icon | App name | Version | Patch version | Short description |');
-    lines.push('| :---: | :--- | :--- | :--- | :--- |');
+    lines.push('| App | Preset | Patch & Version | MicroG | Description |');
+    lines.push('| :--- | :--- | :--- | :--- | :--- |');
     for (const item of ready) {
       const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
         ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
         : '📱';
       const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
       const pkg = item.effectivePackageName || item.packageName;
+      const appInner = `${iconHtml}<br>**${item.label}**${pkg ? `<br><code>${pkg}</code>` : ''}`;
+      const downloadUrl = item.artifactName && item.artifactName !== '—'
+        ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
+        : '';
+      const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
+      const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
+      const patchCell = `${patchLink}${usage}<br>App \`${item.appVersion}\` · Built ${fmtDate(item.builtAt)}`;
       lines.push(
-        `| ${iconHtml} | **${item.label}**${pkg ? `<br><code>${pkg}</code>` : ''} | \`${item.appVersion}\` | ${patchLink} | ${cleanShortDescription(item)} |`,
+        `| ${appCell} | ${presetCellFor(item.id)} | ${patchCell} | ${item.microgRequired ? 'Required' : '—'} | ${cleanShortDescription(item)} |`,
       );
     }
     lines.push('');
@@ -105,7 +178,7 @@ function gh(args, { allowFailure = false } = {}) {
   }
 }
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
   let artifactsDir = 'explore-artifacts';
   let releaseTag = 'explore-release';
@@ -147,7 +220,23 @@ function main() {
   }
 
   const certSha256 = manifests.map((m) => m.certSha256).find(Boolean) || process.env.KEYSTORE_CERT_SHA256 || '';
-  const notes = buildExploreReleaseNotes({ manifests, certSha256, repoSlug: repo || 'shovon05/MorfMotion' });
+
+  const repoArgs = repo ? ['--repo', repo] : [];
+  const existingJson = gh(['release', 'view', releaseTag, ...repoArgs, '--json', 'body,assets'], { allowFailure: true });
+  let existingRecords = [];
+  let existingAssets = [];
+  if (existingJson !== null) {
+    const existing = JSON.parse(existingJson);
+    existingAssets = (existing.assets || []).map((a) => a.name).filter(Boolean);
+    try {
+      const { allExploreSpecs } = await import('../../scripts/explore-builder.mjs');
+      existingRecords = parseExistingReadyRows(existing.body || '', allExploreSpecs(), existingAssets);
+    } catch {
+      existingRecords = [];
+    }
+  }
+
+  const notes = buildExploreReleaseNotes({ manifests, existingRecords, certSha256, repoSlug: repo || 'shovon05/MorfMotion', tag: releaseTag });
   const notesPath = 'explore-release-notes.md';
   writeFileSync(notesPath, notes);
 
@@ -160,7 +249,6 @@ function main() {
     return;
   }
 
-  const repoArgs = repo ? ['--repo', repo] : [];
   const releaseDate = new Date().toISOString().slice(0, 10);
   const runNum = process.env.GITHUB_RUN_NUMBER || 'local';
   const title = `MorfMotion Community Builds (${releaseDate} #${runNum})`;
@@ -170,11 +258,12 @@ function main() {
     .filter((r) => r.status === 'ready' && r.id)
     .map((r) => r.id.toLowerCase());
 
-  const existingJson = gh(['release', 'view', releaseTag, ...repoArgs, '--json', 'assets'], { allowFailure: true });
   if (existingJson !== null) {
-    const existing = JSON.parse(existingJson);
-    const oldAssets = (existing.assets || []).map((a) => a.name).filter(Boolean);
-    for (const oldAsset of oldAssets) {
+    // Upload first, then prune replaced assets (never the ones just uploaded).
+    gh(['release', 'edit', releaseTag, ...repoArgs, '--title', title, '--notes-file', notesPath, '--prerelease']);
+    gh(['release', 'upload', releaseTag, ...repoArgs, ...filesToUpload, '--clobber']);
+    for (const oldAsset of existingAssets) {
+      if (apkFiles.has(oldAsset)) continue;
       const low = oldAsset.toLowerCase();
       const shouldReplace = rebuiltIds.some((id) => low.startsWith(`${id}_`) || low.startsWith(`${id}-`));
       if (shouldReplace) {
@@ -182,8 +271,6 @@ function main() {
         gh(['release', 'delete-asset', releaseTag, ...repoArgs, oldAsset, '--yes'], { allowFailure: true });
       }
     }
-    gh(['release', 'edit', releaseTag, ...repoArgs, '--title', title, '--notes-file', notesPath, '--prerelease']);
-    gh(['release', 'upload', releaseTag, ...repoArgs, ...filesToUpload, '--clobber']);
   } else {
     gh(['release', 'create', releaseTag, ...repoArgs, ...filesToUpload, '--title', title, '--notes-file', notesPath, '--prerelease']);
   }
@@ -197,5 +284,8 @@ const isMain = process.argv[1] && (
 );
 
 if (isMain) {
-  main();
+  main().catch((err) => {
+    console.error(err?.stack || err?.message || String(err));
+    process.exit(1);
+  });
 }

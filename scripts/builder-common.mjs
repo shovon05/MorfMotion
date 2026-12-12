@@ -139,6 +139,7 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
   }
 
   const patchLines = [];
+  const sourceCells = [];
   let patchVersionsConfig = {};
   try {
     patchVersionsConfig = JSON.parse(fs.readFileSync(join(root, "config/patch-versions.json"), "utf8"));
@@ -165,6 +166,7 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
         }
       }
       patchLines.push(`- **${source.label || "Patches"}**: [${source.repo} \`${tag}\`](${url})`);
+      sourceCells.push(`[${source.repo} \`${tag}\`](${url})`);
     }
   } else {
     let patchesTag = process.env.PATCHES_VERSION || "stable";
@@ -177,6 +179,7 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       }
     } catch {}
     patchLines.push(`- **Patches**: [${patchesRepo} \`${patchesTag}\`](${patchesUrl})`);
+    sourceCells.push(`[${patchesRepo} \`${patchesTag}\`](${patchesUrl})`);
   }
 
   let cliVersion = process.env.MORPHE_CLI_VERSION || "latest";
@@ -226,15 +229,35 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
       const iconHtml = fs.existsSync(join(root, "assets", "icons", `${iconId}.png`))
         ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${app.label}" />`
         : "📱";
+      const appInner = `${iconHtml}<br>**${app.label}**${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""}`;
+      const releaseTag = process.env.RELEASE_TAG || "auto-release";
+      const downloadUrl = ok && artifact !== "N/A"
+        ? `https://github.com/${ghRepo}/releases/download/${releaseTag}/${encodeURIComponent(artifact)}`
+        : "";
+      const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
+      const presetsDir = join(root, "presets");
+      const presetFile = fs.existsSync(presetsDir)
+        ? fs.readdirSync(presetsDir).find((f) => f.toLowerCase() === `${iconId.toLowerCase()}.txt`)
+        : null;
+      const presetCell = presetFile
+        ? `[📋 ${presetFile.replace(/\.txt$/i, "")} preset](https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(presetFile)})`
+        : "—";
+      const microgMap = { "google-photos": true, truecaller: true, inshot: false };
+      const microgRequired = typeof entry.microgRequired === "boolean" ? entry.microgRequired : Boolean(microgMap[iconId]);
+      const builtDate = new Date(entry.builtAt || Date.now());
+      const builtStr = Number.isNaN(builtDate.getTime())
+        ? "—"
+        : builtDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+      const sourceCell = `${[...sourceCells, `✅ ${applied} / ❌ ${failed}<br>App \`${app.version}\` · Built ${builtStr}`].join("<br>")}`;
       rows.push(
-        `| ${iconHtml} | **${app.label}**${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""} | \`${app.version}\` | Patched APK | \`${artifact}\` | ${stats?.sizeMb || "—"} | ✅ ${applied} / ❌ ${failed} | ${status} |`,
+        `| ${appCell} | ${presetCell} | ${sourceCell} | ${microgRequired ? "Required" : "—"} | ${stats?.sizeMb || "—"} | ${status} |`,
       );
     }
   }
 
   if (rows.length) {
-    lines.push("| Icon | App | Version | Type | Artifact | Size | Patches | Status |");
-    lines.push("| :---: | :--- | :--- | :--- | :--- | ---: | :---: | :--- |");
+    lines.push("| App | Preset | Patch & Version | MicroG | Size | Status |");
+    lines.push("| :--- | :--- | :--- | :--- | ---: | :--- |");
     lines.push(...rows);
     lines.push("");
     lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);

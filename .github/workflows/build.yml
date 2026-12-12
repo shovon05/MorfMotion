@@ -275,6 +275,7 @@ jobs:
           fi
 
           echo "RELEASE_TAG=${tag}" >> "$GITHUB_ENV"
+          export RELEASE_TAG="${tag}"
           echo "RELEASE_NAME=${release_name}" >> "$GITHUB_ENV"
 
           node .github/scripts/release-notes.mjs \

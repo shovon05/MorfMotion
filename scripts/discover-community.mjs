@@ -87,7 +87,13 @@ export function extractPatchReposFromAwesomeReadme(markdown) {
   return [...repos].sort();
 }
 
-function parsePackagesFromPatchListJson(payload) {
+const PACKAGE_ID_RE = /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/;
+
+export function isValidPackageId(value) {
+  return typeof value === "string" && PACKAGE_ID_RE.test(value);
+}
+
+export function parsePackagesFromPatchListJson(payload) {
   const list = Array.isArray(payload) ? payload : Array.isArray(payload?.patches) ? payload.patches : [];
   const counts = new Map();
   for (const patch of list) {
@@ -95,12 +101,15 @@ function parsePackagesFromPatchListJson(payload) {
     if (!cp) continue;
     if (Array.isArray(cp)) {
       for (const item of cp) {
-        const name = item?.name || item?.packageName;
-        if (name) counts.set(name, (counts.get(name) || 0) + 1);
+        // Entries carry both packageName (the real ID) and name (display
+        // label, e.g. "Eyecon"). Prefer packageName, and only accept
+        // values that actually look like package IDs.
+        const candidate = typeof item === "string" ? item : (item?.packageName || item?.name);
+        if (isValidPackageId(candidate)) counts.set(candidate, (counts.get(candidate) || 0) + 1);
       }
     } else if (typeof cp === "object") {
       for (const name of Object.keys(cp)) {
-        if (name) counts.set(name, (counts.get(name) || 0) + 1);
+        if (isValidPackageId(name)) counts.set(name, (counts.get(name) || 0) + 1);
       }
     }
   }
@@ -167,7 +176,7 @@ export async function discoverCommunityUpdates({
           newlyDiscovered.push({
             id,
             label: `${id.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())} (${repo.split("/")[0]})`,
-            batch: "community-auto",
+            batch: `community-auto-${repo.split("/")[0].toLowerCase()}`,
             category: "Auto-Discovered Community",
             packageName: pkg,
             patchesRepo: repo,
@@ -188,6 +197,11 @@ export async function discoverCommunityUpdates({
   const assetSet = new Set(existingAssets.map((a) => String(a).toLowerCase()));
   const changedTargets = [];
   const reasons = {};
+  // Bound how many brand-new auto-discovered apps enter the build queue in
+  // one run. The rest stay queued (no state recorded yet) for later runs,
+  // so a repo adding hundreds of apps cannot stall monthly publishing.
+  const MAX_NEW_AUTO_PER_RUN = 24;
+  let newAutoQueued = 0;
 
   for (const spec of [...specs, ...newlyDiscovered]) {
     if (spec.ciSkipReason) continue;
@@ -196,13 +210,17 @@ export async function discoverCommunityUpdates({
     const hasLiveAsset = targetState?.artifactName
       ? assetSet.has(String(targetState.artifactName).toLowerCase())
       : [...assetSet].some((a) => a.startsWith(`${spec.id}_`) || a.startsWith(`${spec.id}-`));
+    const isNewAutoTarget = !targetState && !!spec.autoDiscovered;
 
     if (force) {
       changedTargets.push(spec.id);
       reasons[spec.id] = "forced run";
+    } else if (isNewAutoTarget && newAutoQueued >= MAX_NEW_AUTO_PER_RUN) {
+      reasons[spec.id] = "queued for a later run (auto-discovery rollout cap)";
     } else if (!targetState) {
       changedTargets.push(spec.id);
       reasons[spec.id] = "new target";
+      if (isNewAutoTarget) newAutoQueued += 1;
     } else if (repoTag && targetState.patchesTag !== repoTag) {
       changedTargets.push(spec.id);
       reasons[spec.id] = `patch update ${targetState.patchesTag || "none"} -> ${repoTag}`;
@@ -289,7 +307,7 @@ async function main() {
       force,
     });
     if (plan.newlyDiscovered.length) {
-      saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered });
+      saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered, latestByRepo: plan.latestByRepo });
     }
     if (jsonFlag) {
       console.log(JSON.stringify(plan, null, 2));

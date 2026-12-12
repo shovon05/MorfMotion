@@ -98,7 +98,7 @@ jobs:
             force,
           });
           if (plan.newlyDiscovered.length) {
-            saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered });
+            saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered, latestByRepo: plan.latestByRepo });
           }
 
           const selected = force

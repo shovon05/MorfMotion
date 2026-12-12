@@ -615,15 +615,20 @@ jobs:
             const iconHtml = fs.existsSync("assets/icons/microg-re.png")
               ? `<img src="https://cdn.jsdelivr.net/gh/${process.env.TARGET_REPO}@main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`
               : "📱";
+            const appInner = `${iconHtml}<br>**MicroG-RE**<br><code>app.revanced.android.gms</code>`;
+            const downloadUrl = process.env.RELEASE_TAG
+              ? `https://github.com/${process.env.TARGET_REPO}/releases/download/${process.env.RELEASE_TAG}/${encodeURIComponent(process.env.MICROG_RENAMED)}`
+              : "";
+            const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
+            const builtStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
             const md = [
               "## MicroG-RE Companion APK",
               "",
-              `- **Source**: [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})`,
               "- **Variant**: `arm64-v8a` (with launcher icon)",
               "",
-              "| Icon | App name | Version | Patch version | Short description |",
-              "| :---: | :--- | :--- | :--- | :--- |",
-              `| ${iconHtml} | **MicroG-RE**<br><code>app.revanced.android.gms</code> | \`${process.env.RESOLVED_MICROG_TAG}\` | \`official\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
+              "| App | Preset | Patch & Version | MicroG | Description |",
+              "| :--- | :--- | :--- | :--- | :--- |",
+              `| ${appCell} | — | [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})<br>Official prebuilt APK<br>App \`${process.env.RESOLVED_MICROG_TAG}\` · Built ${builtStr} | — | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
               "",
               "<details><summary>🔐 SHA-256 Checksum</summary>",
               "",

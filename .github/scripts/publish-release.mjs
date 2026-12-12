@@ -79,7 +79,12 @@ function targetAssetMatcher(prefix) {
 }
 
 export function selectAssetsToDelete({ existingAssets, isStandalone, targetsRaw, files, assetPattern }) {
-  if (isStandalone) return existingAssets;
+  // Assets being uploaded right now are never stale (upload uses --clobber,
+  // and deletion runs after upload, so this also avoids a missing-APK window).
+  const incomingNames = new Set(files.map((f) => basename(f).toLowerCase()));
+  if (isStandalone) {
+    return existingAssets.filter((a) => !incomingNames.has(basename(a).toLowerCase()));
+  }
 
   const pattern = assetPattern ? new RegExp(assetPattern, 'i') : null;
   const targetMatchers = String(targetsRaw || '')
@@ -95,12 +100,93 @@ export function selectAssetsToDelete({ existingAssets, isStandalone, targetsRaw,
 
   return existingAssets.filter((asset) => {
     const name = asset.toLowerCase();
+    if (incomingNames.has(name)) return false;
     if (pattern && pattern.test(name)) return true;
 
     const matchesTarget = targetMatchers.some((re) => re.test(name));
     const matchesUploadPrefix = uploadMatchers.some((re) => re.test(name));
     return matchesTarget || matchesUploadPrefix;
   });
+}
+
+export const SUMMARY_HEADING = '📋 All Apps — Latest Builds';
+
+// Known production assets, longest prefix first (youtube-music before youtube).
+const ASSET_APPS = [
+  { prefix: 'youtube-music_', label: 'YouTube Music', pkg: 'com.google.android.apps.youtube.music', icon: 'youtube-music', section: 'Morphe Build Summary' },
+  { prefix: 'youtube_', label: 'YouTube', pkg: 'com.google.android.youtube', icon: 'youtube', section: 'Morphe Build Summary' },
+  { prefix: 'reddit_', label: 'Reddit', pkg: 'com.reddit.frontpage', icon: 'reddit', section: 'Morphe Build Summary' },
+  { prefix: 'google-photos_', label: 'Google Photos', pkg: 'com.google.android.apps.photos', icon: 'google-photos', section: 'De-Vanced Patched Release' },
+  { prefix: 'truecaller_', label: 'Truecaller', pkg: 'com.truecaller', icon: 'truecaller', section: 'Heval Truecaller Patched Release' },
+  { prefix: 'inshot_', label: 'InShot', pkg: 'com.camerasideas.instashot', icon: 'inshot', section: 'MightyMichs InShot Patched Release' },
+  { prefix: 'microg-re_', label: 'MicroG-RE', pkg: 'app.revanced.android.gms', icon: 'microg-re', section: 'MicroG-RE Companion APK' },
+  { prefix: 'microg-', label: 'MicroG-RE', pkg: 'app.revanced.android.gms', icon: 'microg-re', section: 'MicroG-RE Companion APK' },
+];
+
+function slugifyHeading(heading) {
+  return heading.toLowerCase().replace(/[^a-z0-9 _-]/g, '').trim().replace(/\s+/g, '-');
+}
+
+function parseAsset(asset) {
+  const lower = asset.toLowerCase();
+  for (const app of ASSET_APPS) {
+    const altPrefix = app.prefix.endsWith('_') ? `${app.prefix.slice(0, -1)}-` : app.prefix;
+    const matched = lower.startsWith(app.prefix) ? app.prefix : (lower.startsWith(altPrefix) ? altPrefix : null);
+    if (matched) {
+      const version = asset.slice(matched.length).replace(/\.apk$/i, '').replace(/-(patched|icon-arm64-v8a|arm64-v8a)$/i, '');
+      return { ...app, asset, version: version || 'unknown' };
+    }
+  }
+  const generic = asset.replace(/\.apk$/i, '');
+  return {
+    label: generic.split(/[-_]/)[0].replace(/\b\w/g, (c) => c.toUpperCase()) || generic,
+    pkg: '—',
+    icon: null,
+    section: null,
+    asset,
+    version: '—',
+  };
+}
+
+export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release' } = {}) {
+  const ghRepo = repo || process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion';
+  const byLabel = new Map();
+  for (const asset of assets) {
+    const parsed = parseAsset(asset);
+    if (!byLabel.has(parsed.label)) byLabel.set(parsed.label, parsed);
+  }
+  const rows = [...byLabel.values()]
+    .sort((a, b) => a.label.localeCompare(b.label))
+    .map((entry) => {
+      const iconHtml = entry.icon
+        ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${entry.icon}.png" width="32" height="32" alt="${entry.label}" />`
+        : '📱';
+      const pkgCell = entry.pkg && entry.pkg !== '—' ? `<br><code>${entry.pkg}</code>` : '';
+      const downloadUrl = `https://github.com/${ghRepo}/releases/download/${tag}/${encodeURIComponent(entry.asset)}`;
+      const details = entry.section ? `[Details ↓](#${slugifyHeading(entry.section)})` : '—';
+      return `| [${iconHtml}<br>**${entry.label}**${pkgCell}](${downloadUrl}) | \`${entry.version}\` | ${details} |`;
+    });
+  return [
+    `## ${SUMMARY_HEADING}`,
+    '',
+    '> Always up to date: this index is regenerated on every publish from the actual release assets. Click an app to download its latest patched APK.',
+    '',
+    '| App | Version | Details |',
+    '| :--- | :--- | :--- |',
+    ...rows,
+  ].join('\n');
+}
+
+export function upsertSummaryIndex(body, summary) {
+  const escaped = escapeRegExp(SUMMARY_HEADING);
+  const pattern = new RegExp(`(?:^|\\n)##[ \\t]+${escaped}[\\s\\S]*?(?=\\n---|\\n##[ \\t]+|$)`, 'i');
+  if (pattern.test(body)) {
+    return body
+      .replace(pattern, (match) => (match.startsWith('\n') ? `\n${summary}` : summary))
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+  return `${summary}\n\n---\n\n${body}`.trim();
 }
 
 function main() {
@@ -131,9 +217,27 @@ function main() {
     const hasOtherSections = /##[ \t]+(?:Morphe Build Summary|De-Vanced|Heval|MightyMich|MicroG-RE)/i.test(existingBody);
     const isStandalone = isDedicated || (!isCombined && !hasOtherSections);
 
-    const combinedNotes = isStandalone
+    const toDelete = selectAssetsToDelete({
+      existingAssets,
+      isStandalone,
+      targetsRaw: opts.targets,
+      files,
+      assetPattern: opts.assetPattern,
+    });
+    const assetsAfterPublish = [
+      ...existingAssets.filter((a) => !toDelete.includes(a)),
+      ...files.map((f) => basename(f)).filter((f) => !existingAssets.includes(f)),
+    ];
+
+    let combinedNotes = isStandalone
       ? incomingNotes.trim()
       : mergeSection(existingBody, opts.section, incomingNotes);
+    if (!isStandalone) {
+      combinedNotes = upsertSummaryIndex(
+        combinedNotes,
+        buildSummaryIndex({ assets: assetsAfterPublish, repo: opts.repo, tag: opts.tag }),
+      );
+    }
 
     const tempNotesFile = `.release-notes-merged-${process.pid}.md`;
     writeFileSync(tempNotesFile, `${combinedNotes}\n`);
@@ -144,13 +248,10 @@ function main() {
       if (opts.title) editArgs.push('--title', opts.title);
       gh(editArgs);
 
-      const toDelete = selectAssetsToDelete({
-        existingAssets,
-        isStandalone,
-        targetsRaw: opts.targets,
-        files,
-        assetPattern: opts.assetPattern,
-      });
+      // Upload first (clobbering same-name assets), then prune stale ones,
+      // so a failed upload never leaves the release without a working APK.
+      console.log(`Uploading ${files.length} asset(s) to "${opts.tag}"...`);
+      gh(['release', 'upload', opts.tag, ...repoArgs, ...files, '--clobber']);
 
       if (toDelete.length) {
         console.log(`Removing ${toDelete.length} stale asset(s) from "${opts.tag}"...`);
@@ -161,9 +262,6 @@ function main() {
       } else {
         console.log(`No stale assets to remove from "${opts.tag}".`);
       }
-
-      console.log(`Uploading ${files.length} asset(s) to "${opts.tag}"...`);
-      gh(['release', 'upload', opts.tag, ...repoArgs, ...files, '--clobber']);
     } finally {
       try {
         unlinkSync(tempNotesFile);
@@ -171,18 +269,34 @@ function main() {
     }
   } else {
     console.log(`Creating new release "${opts.tag}"...`);
-    const createArgs = [
-      'release',
-      'create',
-      opts.tag,
-      ...repoArgs,
-      ...files,
-      '--notes-file',
-      opts.notesFile,
-    ];
-    if (opts.title) createArgs.push('--title', opts.title);
-    if (opts.prerelease) createArgs.push('--prerelease');
-    gh(createArgs);
+    let notesFile = opts.notesFile;
+    let tempNotesFile = null;
+    if (opts.tag === 'auto-release') {
+      tempNotesFile = `.release-notes-merged-${process.pid}.md`;
+      const summary = buildSummaryIndex({ assets: files.map((f) => basename(f)), repo: opts.repo, tag: opts.tag });
+      writeFileSync(tempNotesFile, `${summary}\n\n---\n\n${readFileSync(opts.notesFile, 'utf8').trim()}\n`);
+      notesFile = tempNotesFile;
+    }
+    try {
+      const createArgs = [
+        'release',
+        'create',
+        opts.tag,
+        ...repoArgs,
+        ...files,
+        '--notes-file',
+        notesFile,
+      ];
+      if (opts.title) createArgs.push('--title', opts.title);
+      if (opts.prerelease) createArgs.push('--prerelease');
+      gh(createArgs);
+    } finally {
+      if (tempNotesFile) {
+        try {
+          unlinkSync(tempNotesFile);
+        } catch {}
+      }
+    }
   }
 
   console.log(`Release "${opts.tag}" published successfully.`);

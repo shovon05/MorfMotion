@@ -348,6 +348,37 @@ try {
   });
   assert.deepEqual(staleForMicrog, ['microg-7.3.0-icon-arm64-v8a.apk']);
 
+  // Assets being uploaded now are never stale (upload-then-delete ordering).
+  const staleExcludingIncoming = pub.selectAssetsToDelete({
+    existingAssets: ['youtube-1.0-patched.apk', 'youtube-2.0-patched.apk'],
+    isStandalone: false,
+    targetsRaw: 'youtube',
+    files: ['output/youtube-2.0-patched.apk'],
+    assetPattern: '',
+  });
+  assert.deepEqual(staleExcludingIncoming, ['youtube-1.0-patched.apk']);
+  const staleStandalone = pub.selectAssetsToDelete({
+    existingAssets: ['reddit_1.0.apk', 'reddit_2.0.apk'],
+    isStandalone: true,
+    targetsRaw: '',
+    files: ['output/reddit_2.0.apk'],
+    assetPattern: '',
+  });
+  assert.deepEqual(staleStandalone, ['reddit_1.0.apk']);
+
+  // Self-updating summary index: alphabetical, download links, section anchors.
+  const summary = pub.buildSummaryIndex({
+    assets: ['youtube-music_9.35.54.apk', 'youtube_21.35.448.apk', 'reddit_2026.40.0.apk', 'google-photos_7.92.0.977185651.apk'],
+    repo: 'shovon05/MorfMotion',
+    tag: 'auto-release',
+  });
+  assert.ok(summary.includes('## 📋 All Apps — Latest Builds'));
+  assert.ok(summary.includes('/releases/download/auto-release/youtube_21.35.448.apk'));
+  assert.ok(summary.includes('(#morphe-build-summary)'));
+  assert.ok(summary.indexOf('**Google Photos**') < summary.indexOf('**Reddit**'));
+  assert.ok(summary.indexOf('**Reddit**') < summary.indexOf('**YouTube**'));
+  assert.ok(summary.indexOf('**YouTube**') < summary.indexOf('**YouTube Music**'));
+
   const morpheMod = await import(pathToFileURL(join(root, 'scripts/morphe.mjs')).href);
   const parsed = morpheMod.parseCliPatchesOutput([
     'INFO: Index: 3',
@@ -545,7 +576,7 @@ try {
     }],
     certSha256: 'B1:66',
   });
-  assert.ok(sampleExploreMd.includes('| Icon | App name | Version | Patch version | Short description |'));
+  assert.ok(sampleExploreMd.includes('| App | Preset | Patch & Version | MicroG | Description |'));
   assert.ok(sampleExploreMd.includes('⚠️ Community builds are not equally tested. Use at your own risk.'));
   assert.ok(sampleExploreMd.indexOf('Discord (Venus Clone)') < sampleExploreMd.indexOf('Zeta App'));
 
@@ -565,6 +596,33 @@ try {
   assert.equal(discoverMod.slugifyAppId('com.example.coolplayer'), 'example-coolplayer');
   const reposFound = discoverMod.extractPatchReposFromAwesomeReadme('https://github.com/hxreborn/morphe-patches https://github.com/MorpheApp/morphe-cli');
   assert.deepEqual(reposFound, ['hxreborn/morphe-patches']);
+  // patches-list entries carry both packageName (real ID) and name (display
+  // label like "Eyecon"); only real package IDs may be discovered.
+  const pkgCounts = discoverMod.parsePackagesFromPatchListJson([
+    { compatiblePackages: [{ packageName: 'com.eyecon.global', name: 'Eyecon' }, { name: 'Display Only' }] },
+    { compatiblePackages: [{ name: 'com.example.valid' }] },
+  ]);
+  assert.equal(pkgCounts.get('com.eyecon.global'), 1);
+  assert.equal(pkgCounts.get('com.example.valid'), 1);
+  assert.equal(pkgCounts.has('Eyecon'), false);
+  assert.equal(pkgCounts.has('Display Only'), false);
+
+  // Incremental publish must preserve rows for apps not rebuilt this run.
+  const preserved = pubExplore.parseExistingReadyRows(
+    '| <img src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/discord.png" width="32" height="32" alt="Discord (Venus Clone)" /> | **Discord (Venus Clone)**<br><code>com.discord.venus</code> | `351.11` | [VenusIsJaded/Venus-Patches `v1.21.1`](https://github.com/VenusIsJaded/Venus-Patches/releases) | Chat app. |',
+    [{ id: 'discord', label: 'Discord (Venus Clone)', packageName: 'com.discord', clonedPackageName: 'com.discord.venus', patchesRepo: 'VenusIsJaded/Venus-Patches', microgRequired: false }],
+    ['discord_351.11.apk'],
+  );
+  assert.equal(preserved.length, 1);
+  assert.equal(preserved[0].artifactName, 'discord_351.11.apk');
+  assert.equal(preserved[0].builtAt, null);
+  const mergedMd = pubExplore.buildExploreReleaseNotes({
+    manifests: [{ records: [{ id: 'brave', label: 'Brave', packageName: 'com.brave.browser', status: 'ready', appVersion: '2', patchesRepo: 'heval99/Heval-Morphe-Patches', patchesTag: 'v3', patchesUrl: 'https://y', artifactName: 'b.apk', sha256: 'def', appliedCount: 5, failedCount: 0, microgRequired: false, notes: 'Browser.' }] }],
+    existingRecords: preserved,
+  });
+  assert.ok(mergedMd.includes('**Brave**'));
+  assert.ok(mergedMd.includes('**Discord (Venus Clone)**'));
+  assert.ok(mergedMd.includes('/releases/download/explore-release/discord_351.11.apk'));
 
   const checkPyBin = detectPython();
   if (checkPyBin) {

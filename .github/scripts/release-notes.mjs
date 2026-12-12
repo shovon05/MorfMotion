@@ -2,6 +2,40 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
+const MICROG_REQUIRED = {
+  youtube: true,
+  'youtube-music': true,
+  reddit: false,
+  'google-photos': true,
+  truecaller: true,
+  inshot: false,
+  'microg-re': false,
+};
+
+// Personal patch-option presets uploaded as presets/*.txt (see repo).
+const PRESET_FILES = {
+  youtube: 'YouTube.txt',
+  'youtube-music': 'Music.txt',
+  reddit: 'Reddit.txt',
+};
+
+function presetCellFor(iconId, ghRepo) {
+  const mapped = PRESET_FILES[iconId];
+  let file = mapped && existsSync(join('presets', mapped)) ? mapped : null;
+  if (!file && existsSync('presets')) {
+    file = readdirSync('presets').find((f) => f.toLowerCase() === `${iconId.toLowerCase()}.txt`) || null;
+  }
+  if (!file) return '—';
+  const label = file.replace(/\.txt$/i, '');
+  return `[📋 ${label} preset](https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(file)})`;
+}
+
+function fmtShortDate(value) {
+  const d = value ? new Date(value) : new Date();
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
 const APP_DESCRIPTIONS = {
   'google-photos': 'Unlimited Storage Saver backup, Magic Editor & AI photo tools.',
   inshot: 'All-in-one video & photo editor with Pro filters, effects, and HD export.',
@@ -22,6 +56,7 @@ function parseArgs(argv) {
     cliMeta: '.cache/tools/morphe-cli.json',
     patchesVersion: process.env.PATCHES_VERSION || 'stable',
     cliVersion: process.env.MORPHE_CLI_VERSION || 'latest',
+    tag: process.env.RELEASE_TAG || 'auto-release',
   };
 
   for (let i = 0; i < argv.length; i += 1) {
@@ -32,6 +67,7 @@ function parseArgs(argv) {
     else if (arg === '--cli-meta' && argv[i + 1]) opts.cliMeta = argv[++i];
     else if (arg === '--patches-version' && argv[i + 1]) opts.patchesVersion = argv[++i];
     else if (arg === '--cli-version' && argv[i + 1]) opts.cliVersion = argv[++i];
+    else if (arg === '--tag' && argv[i + 1]) opts.tag = argv[++i];
   }
   return opts;
 }
@@ -141,9 +177,17 @@ if (existsSync('output')) {
     const desc = APP_DESCRIPTIONS[res.baseApp] || APP_DESCRIPTIONS[res.app] || APP_DESCRIPTIONS[iconId] || 'Patched non-root Android app.';
     const statusNote = ok ? '' : ` *(Build failed: ${res.error ? String(res.error).split(/\r?\n/)[0] : 'error'})*`;
 
+    const appInner = `${iconHtml}<br>**${appName}**${res.packageName ? `<br><code>${res.packageName}</code>` : ''}`;
+    const downloadUrl = ok && artifact !== 'N/A'
+      ? `https://github.com/${ghRepo}/releases/download/${opts.tag}/${encodeURIComponent(artifact)}`
+      : '';
+    const appCell = downloadUrl ? `[${appInner}](${downloadUrl})` : appInner;
+    const microg = MICROG_REQUIRED[iconId] ? 'Required' : '—';
+    const patchCell = `[${opts.repo} \`${patchesTag}\`](${patchesUrl})<br>✅ ${succeeded} / ❌ ${failed}<br>App \`${res.packageVersion || 'unknown'}\` · Built ${fmtShortDate(res.builtAt)}`;
+
     entries.push({
       appName,
-      row: `| ${iconHtml} | **${appName}**${res.packageName ? `<br><code>${res.packageName}</code>` : ''} | \`${res.packageVersion || 'unknown'}\` | [${opts.repo} \`${patchesTag}\`](${patchesUrl}) | ${desc}${statusNote} |`,
+      row: `| ${appCell} | ${presetCellFor(iconId, ghRepo)} | ${patchCell} | ${microg} | ${desc}${statusNote} |`,
     });
   }
 }
@@ -151,8 +195,8 @@ if (existsSync('output')) {
 entries.sort((a, b) => a.appName.localeCompare(b.appName));
 
 if (entries.length) {
-  lines.push('| Icon | App name | Version | Patch version | Short description |');
-  lines.push('| :---: | :--- | :--- | :--- | :--- |');
+  lines.push('| App | Preset | Patch & Version | MicroG | Description |');
+  lines.push('| :--- | :--- | :--- | :--- | :--- |');
   lines.push(...entries.map((e) => e.row));
   lines.push('');
   lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);

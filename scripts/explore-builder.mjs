@@ -796,7 +796,7 @@ export function allExploreSpecs() {
   const seenIds = new Set(base.map((s) => s.id));
   const seenPkgs = new Set(base.map((s) => s.packageName));
   for (const extra of loadDiscoveredSpecs()) {
-    if (!extra?.id || !extra?.packageName || !extra?.patchesRepo) continue;
+    if (!extra?.id || !extra?.patchesRepo || !/^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$/.test(String(extra.packageName || ""))) continue;
     if (seenIds.has(extra.id) || seenPkgs.has(extra.packageName)) continue;
     seenIds.add(extra.id);
     seenPkgs.add(extra.packageName);
