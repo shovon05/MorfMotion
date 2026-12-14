@@ -160,9 +160,9 @@
     {
         "meta": {
             "created_at": "2026-06-27T13:53:26.727410800Z",
-            "updated_at": "2026-12-12T13:18:06.550247942Z",
+            "updated_at": "2026-12-14T19:07:52.273749669Z",
             "source": "patches.mpp",
-            "sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412"
+            "sha256": "9851d33e2d7ef7845db3eb647b7d64d41ceeb74253981246391901eb540bdd77"
         },
         "patches": {
             "Clone app": {
@@ -197,6 +197,9 @@
             "No automatic mix": {
                 "enabled": true
             },
+            "Casting": {
+                "enabled": true
+            },
             "Crossfade": {
                 "enabled": true
             },
@@ -210,6 +213,9 @@
                 "enabled": true
             },
             "Downloads": {
+                "enabled": true
+            },
+            "Smart downloads": {
                 "enabled": true
             },
             "Jam queue sharing": {
@@ -230,14 +236,14 @@
             "Remember repeat state": {
                 "enabled": true
             },
+            "Shuffle only unplayed album tracks": {
+                "enabled": true
+            },
             "Remember shuffle state": {
                 "enabled": true
             },
             "Scrobbling": {
                 "enabled": false
-            },
-            "Sonos Cast": {
-                "enabled": true
             },
             "SoundProof": {
                 "enabled": true
@@ -245,7 +251,7 @@
             "Disable swipe to change track": {
                 "enabled": true
             },
-            "Apple Music animated artwork": {
+            "Animated artwork": {
                 "enabled": true
             },
             "Custom branding": {
@@ -275,6 +281,9 @@
                 "enabled": true
             },
             "Glass menus": {
+                "enabled": true
+            },
+            "Gradient effects": {
                 "enabled": true
             },
             "Hide flyout menu components": {
@@ -329,6 +338,9 @@
                 "enabled": true
             },
             "Android Auto third-party apps": {
+                "enabled": true
+            },
+            "Settings assistant": {
                 "enabled": true
             },
             "Enable exclusive audio playback": {
