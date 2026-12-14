@@ -44,13 +44,13 @@ function githubHeaders() {
 }
 
 async function fetchJson(url) {
-  const res = await fetch(url, { headers: githubHeaders() });
+  const res = await fetch(url, { headers: githubHeaders(), signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res.json();
 }
 
 async function fetchText(url) {
-  const res = await fetch(url, { headers: { "User-Agent": "MorfMotion-Community-Discovery" } });
+  const res = await fetch(url, { headers: { "User-Agent": "MorfMotion-Community-Discovery" }, signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res.text();
 }
@@ -171,7 +171,10 @@ export async function discoverCommunityUpdates({
           if (count < 1 || TRACK_A_PACKAGES.has(pkg) || knownPackages.has(pkg)) continue;
           if (discovered.targets.some((t) => t.packageName === pkg)) continue;
           const id = slugifyAppId(pkg);
-          if (specs.some((s) => s.id === id) || newlyDiscovered.some((s) => s.id === id)) continue;
+          if (specs.some((s) => s.id === id) || newlyDiscovered.some((s) => s.id === id)) {
+            console.warn(`discover: slug collision for ${pkg} (id "${id}"); skipping duplicate slug.`);
+            continue;
+          }
           knownPackages.add(pkg);
           newlyDiscovered.push({
             id,
@@ -306,9 +309,7 @@ async function main() {
       existingAssets,
       force,
     });
-    if (plan.newlyDiscovered.length) {
-      saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered, latestByRepo: plan.latestByRepo });
-    }
+    saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered, latestByRepo: plan.latestByRepo });
     if (jsonFlag) {
       console.log(JSON.stringify(plan, null, 2));
     } else {

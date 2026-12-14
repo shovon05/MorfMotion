@@ -61,6 +61,7 @@ jobs:
   check-and-update-configs:
     name: Check Stable Releases & Update Configs
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     outputs:
       should_build: ${{ steps.check.outputs.should_build || 'false' }}
       release_tag: ${{ steps.check.outputs.release_tag }}
@@ -85,6 +86,7 @@ jobs:
       run_mightymich: ${{ steps.check.outputs.run_mightymich }}
       run_microg_re: ${{ steps.check.outputs.run_microg_re }}
       youtube_abis: ${{ steps.check.outputs.youtube_abis }}
+      devanced_google_photos_apk: ${{ steps.options.outputs.devanced_google_photos_apk }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -309,22 +311,7 @@ jobs:
             console.log("Build policy: stable patches + recommended stable compatible APKs (arm64-v8a, non-root only).");
 
             if (shouldBuild) {
-              const anyRunningChanged =
-                (runMorphe && morpheChanged) ||
-                (runDevanced && devancedChanged) ||
-                (runHeval && hevalChanged) ||
-                (runMightymich && mightymichChanged) ||
-                (runMicrogRe && microgReChanged);
-              const newState = {
-                morphe: runMorphe ? morphe : (state.morphe || morphe),
-                devanced: runDevanced ? devanced : (state.devanced || devanced),
-                devanced_google_photos_apk: state.devanced_google_photos_apk || "recommended",
-                heval: runHeval ? heval : (state.heval || heval),
-                mightymich: runMightymich ? mightymich : (state.mightymich || mightymich),
-                microg_re: runMicrogRe ? microgRe : (state.microg_re || microgRe),
-                updated_at: anyRunningChanged ? new Date().toISOString() : (state.updated_at || new Date().toISOString())
-              };
-              fs.writeFileSync("config/patch-versions.json", JSON.stringify(newState, null, 2) + "\n");
+              console.log("Tag state will be recorded post-build by the record-state job (only for successful builders).");
             }
 
             const outputFile = process.env.GITHUB_OUTPUT;
@@ -356,15 +343,16 @@ jobs:
           '
 
       - name: Update Patch Options in Config Folder
+        id: options
         if: steps.schedule.outputs.is_due == 'true' && steps.check.outputs.should_build == 'true'
         run: |
           if [ "${{ steps.check.outputs.run_morphe }}" = "true" ] || ( [ "${{ inputs.run_morphe }}" != "false" ] && [ "${{ steps.check.outputs.morphe_changed }}" = "true" ] ); then
             echo "Updating Morphe options..."
-            MORPHE_PATCHES_VERSION="${{ steps.check.outputs.morphe_tag || 'stable' }}" node scripts/morphe.mjs options --refresh-tools || true
+            MORPHE_PATCHES_VERSION="${{ steps.check.outputs.morphe_tag || 'stable' }}" node scripts/morphe.mjs options --refresh-tools
           fi
           if [ "${{ steps.check.outputs.run_devanced }}" = "true" ] || ( [ "${{ inputs.run_devanced }}" != "false" ] && [ "${{ steps.check.outputs.devanced_changed }}" = "true" ] ); then
             echo "Updating De-Vanced options..."
-            DEVANCED_PATCHES_VERSION="${{ steps.check.outputs.devanced_tag || 'stable' }}" node scripts/devanced-builder.mjs options --refresh-tools || true
+            DEVANCED_PATCHES_VERSION="${{ steps.check.outputs.devanced_tag || 'stable' }}" node scripts/devanced-builder.mjs options --refresh-tools
             node -e '
               const fs = require("node:fs");
               try {
@@ -382,20 +370,18 @@ jobs:
                 }
                 const recommended = [...versions].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))[0];
                 if (recommended) {
-                  const cfg = JSON.parse(fs.readFileSync("config/patch-versions.json", "utf8"));
-                  cfg.devanced_google_photos_apk = recommended;
-                  fs.writeFileSync("config/patch-versions.json", JSON.stringify(cfg, null, 2) + "\n");
+                  fs.appendFileSync(process.env.GITHUB_OUTPUT, `devanced_google_photos_apk=${recommended}\n`);
                 }
               } catch {}
             '
           fi
           if [ "${{ steps.check.outputs.run_heval }}" = "true" ] || ( [ "${{ inputs.run_heval }}" != "false" ] && [ "${{ steps.check.outputs.heval_changed }}" = "true" ] ); then
             echo "Updating Heval Truecaller options..."
-            HEVAL_PATCHES_VERSION="${{ steps.check.outputs.heval_tag || 'stable' }}" node scripts/heval-builder.mjs options --refresh-tools || true
+            HEVAL_PATCHES_VERSION="${{ steps.check.outputs.heval_tag || 'stable' }}" node scripts/heval-builder.mjs options --refresh-tools
           fi
           if [ "${{ steps.check.outputs.run_mightymich }}" = "true" ] || ( [ "${{ inputs.run_mightymich }}" != "false" ] && [ "${{ steps.check.outputs.mightymich_changed }}" = "true" ] ); then
             echo "Updating MightyMichs InShot options..."
-            MIGHTYMICH_PATCHES_VERSION="${{ steps.check.outputs.mightymich_tag || 'stable' }}" node scripts/mightymich-builder.mjs options --refresh-tools || true
+            MIGHTYMICH_PATCHES_VERSION="${{ steps.check.outputs.mightymich_tag || 'stable' }}" node scripts/mightymich-builder.mjs options --refresh-tools
           fi
 
       - name: Commit and Push Updated Config Files
@@ -501,6 +487,10 @@ jobs:
       needs.check-and-update-configs.outputs.should_build == 'true' &&
       needs.check-and-update-configs.outputs.run_microg_re == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
+    concurrency:
+      group: morfmotion-publish-race-guard
+      cancel-in-progress: false
     permissions:
       contents: write
     steps:
@@ -607,22 +597,6 @@ jobs:
             echo "::warning::Could not extract MicroG-RE icon; release notes will fall back to a placeholder."
           fi
 
-          node scripts/record-stable.mjs --microg "$RESOLVED_MICROG_TAG" "$MICROG_RENAMED"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/stable-favs.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(config): record stable MicroG-RE build"
-            for attempt in 1 2 3; do
-              if git push origin HEAD:main; then
-                break
-              fi
-              echo "Stable-record push attempt $attempt failed; rebasing onto latest main..."
-              git pull --rebase origin main || git rebase --abort
-              sleep 3
-            done
-          fi
-
           export APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
           export APK_PATH MICROG_RENAMED
           node -e '
@@ -671,3 +645,89 @@ jobs:
             --repo "$TARGET_REPO" \
             --asset-pattern '^microg[-_].*\.apk$' \
             --files "$APK_PATH"
+          node scripts/record-stable.mjs --microg "$RESOLVED_MICROG_TAG" "$MICROG_RENAMED"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/stable-favs.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(config): record stable MicroG-RE build"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              echo "Stable-record push attempt $attempt failed; rebasing onto latest main..."
+              git pull --rebase origin main || git rebase --abort
+              sleep 3
+            done
+          fi
+
+  record-state:
+    name: Record Successful Build State
+    needs: [check-and-update-configs, build-morphe, build-devanced, build-heval, build-mightymich, sync-microg-re]
+    if: ${{ always() && !cancelled() && needs.check-and-update-configs.result == 'success' && needs.check-and-update-configs.outputs.should_build == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Record tags of successful builds only
+        env:
+          MORPHE_RESULT: ${{ needs.build-morphe.result }}
+          DEVANCED_RESULT: ${{ needs.build-devanced.result }}
+          HEVAL_RESULT: ${{ needs.build-heval.result }}
+          MIGHTYMICH_RESULT: ${{ needs.build-mightymich.result }}
+          MICROG_RESULT: ${{ needs.sync-microg-re.result }}
+          MORPHE_TAG: ${{ needs.check-and-update-configs.outputs.morphe_tag }}
+          DEVANCED_TAG: ${{ needs.check-and-update-configs.outputs.devanced_tag }}
+          HEVAL_TAG: ${{ needs.check-and-update-configs.outputs.heval_tag }}
+          MIGHTYMICH_TAG: ${{ needs.check-and-update-configs.outputs.mightymich_tag }}
+          MICROG_TAG: ${{ needs.check-and-update-configs.outputs.microg_re_tag }}
+          DEVANCED_APK: ${{ needs.check-and-update-configs.outputs.devanced_google_photos_apk }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "config/patch-versions.json";
+          const state = JSON.parse(fs.readFileSync(path, "utf8"));
+          let recorded = 0;
+          const record = (result, apply) => {
+            if (result === "success") { apply(); recorded++; }
+          };
+          record(process.env.MORPHE_RESULT, () => { if (process.env.MORPHE_TAG) state.morphe = process.env.MORPHE_TAG; });
+          record(process.env.DEVANCED_RESULT, () => {
+            if (process.env.DEVANCED_TAG) state.devanced = process.env.DEVANCED_TAG;
+            if (process.env.DEVANCED_APK) state.devanced_google_photos_apk = process.env.DEVANCED_APK;
+          });
+          record(process.env.HEVAL_RESULT, () => { if (process.env.HEVAL_TAG) state.heval = process.env.HEVAL_TAG; });
+          record(process.env.MIGHTYMICH_RESULT, () => { if (process.env.MIGHTYMICH_TAG) state.mightymich = process.env.MIGHTYMICH_TAG; });
+          record(process.env.MICROG_RESULT, () => { if (process.env.MICROG_TAG) state.microg_re = process.env.MICROG_TAG; });
+          if (recorded > 0) state.updated_at = new Date().toISOString();
+          fs.writeFileSync(path, JSON.stringify(state, null, 2) + "\n");
+          console.log(`record-state: recorded ${recorded} successful builder group(s).`);
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/patch-versions.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(config): record successful build state"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              echo "Record-state push attempt $attempt failed; rebasing onto latest main..."
+              git pull --rebase origin main || git rebase --abort
+              sleep 3
+            done
+          else
+            echo "No state changes to record."
+          fi
+

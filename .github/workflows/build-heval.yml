@@ -112,6 +112,10 @@ jobs:
   build:
     name: Build Heval Truecaller APK
     runs-on: ubuntu-latest
+    timeout-minutes: 180
+    concurrency:
+      group: morfmotion-publish-race-guard
+      cancel-in-progress: false
     permissions:
       contents: write
 
@@ -234,25 +238,6 @@ jobs:
           done
           echo "::warning::Could not push synced app icons after 3 attempts; continuing without them."
 
-      - name: Record stable build reference
-        if: ${{ inputs.create_release && github.ref_name == 'main' }}
-        run: |
-          node scripts/record-stable.mjs
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/stable-favs.json
-          if ! git diff --cached --quiet; then
-            git commit -m "chore(config): record stable favourite builds"
-            for attempt in 1 2 3; do
-              if git push origin HEAD:main; then
-                break
-              fi
-              echo "Stable-record push attempt $attempt failed; rebasing onto latest main..."
-              git pull --rebase origin main || git rebase --abort
-              sleep 3
-            done
-          fi
-
       - name: Validate release outputs
         if: ${{ inputs.create_release }}
         env:
@@ -316,6 +301,25 @@ jobs:
             --repo "${{ github.repository }}" \
             --targets "${{ inputs.targets }}" \
             --files "${files_to_upload[@]}"
+
+      - name: Record stable build reference
+        if: ${{ inputs.create_release && github.ref_name == 'main' }}
+        run: |
+          node scripts/record-stable.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/stable-favs.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(config): record stable favourite builds"
+            for attempt in 1 2 3; do
+              if git push origin HEAD:main; then
+                break
+              fi
+              echo "Stable-record push attempt $attempt failed; rebasing onto latest main..."
+              git pull --rebase origin main || git rebase --abort
+              sleep 3
+            done
+          fi
 
       - name: Upload Heval patched APKs
         if: ${{ inputs.upload_artifact }}

@@ -319,13 +319,41 @@ async function build() {
   mkdirSync(paths.tmp, { recursive: true });
 
   for (const app of selectedApps()) {
-    try {
-      await buildApp(app, tools);
-    } catch (error) {
-      await writeBuildFailure(app, error);
-      if (!continueOnError) throw error;
-      failures.push(`${app.label}: ${error.message}`);
-      console.warn(`warning: ${app.label} failed: ${error.message}`);
+    let lastError = null;
+    // Download fallbacks already walk every desired version; patch-stage
+    // failures (incompatible patches, post-fix patterns) retry with the
+    // next desired version (other compatible builds, then the stable
+    // reference) before the app is given up on.
+    const versions = app.requestedVersion ? [app.requestedVersion] : await desiredApkVersions(app).catch(() => []);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        await buildApp(app, tools);
+        lastError = null;
+        break;
+      } catch (error) {
+        lastError = error;
+        const message = String(error?.message || error);
+        if (/could not be downloaded|download failed|no exact compatible|latest APK could not be downloaded/i.test(message)) break;
+        if (app.requestedVersion || versions.length < 2) break;
+        const meta = await readApkMetadata(app).catch(() => null);
+        const currentIdx = versions.indexOf(String(meta?.version || ""));
+        const next = currentIdx >= 0 ? versions[currentIdx + 1] : versions.find((v) => v !== app.requestedVersion);
+        if (!next) break;
+        console.warn(
+          `${app.label}: patch attempt failed (${message.split("\n")[0]}); ` +
+          `retrying with compatible version ${next}.`,
+        );
+        app.requestedVersion = next;
+        for (const candidate of [app.input, replaceExtension(app.input, ".xapk"), replaceExtension(app.input, ".apkm"), replaceExtension(app.input, ".apks")]) {
+          try { rmSync(candidate, { force: true }); } catch {}
+        }
+      }
+    }
+    if (lastError) {
+      await writeBuildFailure(app, lastError);
+      if (!continueOnError) throw lastError;
+      failures.push(`${app.label}: ${lastError.message}`);
+      console.warn(`warning: ${app.label} failed: ${lastError.message}`);
     }
   }
 
@@ -2957,7 +2985,9 @@ async function fetchWithRetry(url, options = {}, attempts = 4) {
 
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     try {
-      const response = await fetch(url, options);
+      // Per-attempt deadline so a hung mirror cannot stall the pipeline
+      // forever; 15 min is generous for even very large APK downloads.
+      const response = await fetch(url, { ...options, signal: options.signal || AbortSignal.timeout(900_000) });
       if (![408, 425, 429, 500, 502, 503, 504].includes(response.status) || attempt === attempts) {
         return response;
       }
