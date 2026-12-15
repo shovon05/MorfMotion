@@ -1,5 +1,5 @@
 {
-  "recordedAt": "2026-12-14",
+  "recordedAt": "2026-12-15",
   "apps": {
     "youtube": {
       "appVersion": "21.35.448",
@@ -26,10 +26,10 @@
       "artifact": "google-photos_7.92.0.977185651.apk"
     },
     "truecaller": {
-      "appVersion": "26.46.7",
+      "appVersion": "26.48.7",
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.3.0",
-      "artifact": "truecaller_26.46.7.apk"
+      "patchesTag": "v3.4.0",
+      "artifact": "truecaller_26.48.7.apk"
     },
     "inshot": {
       "appVersion": "2.243.1555",
