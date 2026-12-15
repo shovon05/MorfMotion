@@ -38,10 +38,10 @@
       "artifact": "inshot_2.243.1555.apk"
     },
     "microg-re": {
-      "appVersion": "7.6.1",
+      "appVersion": "7.6.2",
       "patchesRepo": "MorpheApp/MicroG-RE",
-      "patchesTag": "7.6.1",
-      "artifact": "microg-re_7.6.1.apk"
+      "patchesTag": "7.6.2",
+      "artifact": "microg-re_7.6.2.apk"
     }
   }
 }
