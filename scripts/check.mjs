@@ -641,6 +641,15 @@ try {
   assert.equal(schedGuard.isScheduledBuildDay('2026-04-29T08:00:00Z', { mode: 'month-end' }).due, false);
   assert.equal(schedGuard.isScheduledBuildDay('2026-04-28T17:50:00Z', { mode: 'bimonthly' }).due, false);
 
+  const watchdogMod = await import(pathToFileURL(join(root, 'scripts/schedule-watchdog.mjs')).href);
+  const dueKeys = (iso, lastRuns = {}) => watchdogMod.planDispatches(new Date(iso), lastRuns).map((a) => a.key);
+  assert.deepEqual(dueKeys('2026-12-15T18:00:00Z'), ['trackA']); // 15th, after 17:50Z instant
+  assert.deepEqual(dueKeys('2026-12-15T17:00:00Z'), []); // before instant-30m window
+  assert.deepEqual(dueKeys('2026-12-15T18:00:00Z', { trackA: '2026-12-15T17:50:00Z' }), []); // recent run dedupes
+  assert.deepEqual(dueKeys('2026-12-31T09:00:00Z'), ['trackB']); // month-end 08:00Z instant passed
+  assert.deepEqual(dueKeys('2026-12-16T10:00:00Z'), []); // window passed, nothing due
+  assert.deepEqual(dueKeys('2026-02-28T18:30:00Z').sort(), ['trackA', 'trackB']); // leap-year-aware month end
+
   const discoverMod = await import(pathToFileURL(join(root, 'scripts/discover-community.mjs')).href);
   assert.ok(discoverMod.TRACK_A_PACKAGES.has('com.google.android.youtube'));
   assert.equal(discoverMod.slugifyAppId('com.example.coolplayer'), 'example-coolplayer');

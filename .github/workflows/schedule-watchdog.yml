@@ -1,0 +1,51 @@
+name: Schedule Watchdog
+
+# GitHub scheduled runs are best-effort and are occasionally dropped.
+# This watchdog fires every 3 hours and dispatches any due build whose
+# scheduled run never landed (see scripts/schedule-watchdog.mjs).
+# Native schedules stay enabled; the watchdog dedupes against recent runs.
+
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      now_iso:
+        description: "Simulated evaluation time ISO timestamp (leave empty for real now)"
+        required: false
+        type: string
+        default: ""
+      dry_run:
+        description: "Log decisions without actually dispatching"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: schedule-watchdog
+  cancel-in-progress: false
+
+jobs:
+  watchdog:
+    name: Dispatch due builds if missing
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Evaluate due builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WATCHDOG_NOW_ISO: ${{ inputs.now_iso }}
+          WATCHDOG_DRY_RUN: ${{ inputs.dry_run }}
+        run: node scripts/schedule-watchdog.mjs

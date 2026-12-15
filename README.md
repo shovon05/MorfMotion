@@ -141,6 +141,9 @@ Because standard POSIX cron lacks a portable last-day-of-month specifier, GitHub
 candidate days (`50 17 15,28,29,30,31 * *`) and evaluates
 [`schedule-guard.mjs`](.github/scripts/schedule-guard.mjs) in **`Asia/Dhaka` (`UTC+6`)**, accepting runs
 delayed by runner queue jitter up to 6 hours past the scheduled instant, before querying any upstream APIs.
+GitHub occasionally drops scheduled runs entirely, so a **schedule watchdog**
+([`schedule-watchdog.yml`](.github/workflows/schedule-watchdog.yml), every 3 hours) dispatches any due
+build whose scheduled run never landed (deduped against recent runs).
 
 ```mermaid
 flowchart LR
