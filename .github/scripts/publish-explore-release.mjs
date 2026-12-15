@@ -114,8 +114,7 @@ export function buildExploreReleaseNotes({
   lines.push('');
   lines.push('> ⚠️ **Caution — community builds:** These patched apps come from third-party community repositories and are **not equally tested** like the Track A favourites. Use at your own risk, and expect occasional breakage when upstream apps or patches change.');
   lines.push('');
-  lines.push(`- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · arm64-v8a · EN/BN locales${failed.length ? ` · ⚠️ ${failed.length} excluded (details below)` : ''}`);
-  lines.push(`- **MicroG-RE**: [Download latest](https://github.com/MorpheApp/MicroG-RE/releases/latest) for Google sign-in in supported apps.`);
+  lines.push(`- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · arm64-v8a · EN/BN · [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases/latest)${failed.length ? ` · ⚠️ ${failed.length} excluded (details below)` : ''}`);
   if (certSha256) {
     lines.push('');
     lines.push('<details><summary>🔐 Signing certificate (SHA-256)</summary>');

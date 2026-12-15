@@ -209,9 +209,6 @@ if (entries.length) {
   lines.push('| :--- | :--- | :--- | :--- |');
   lines.push(...entries.map((e) => e.row));
   lines.push('');
-  lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);
-  lines.push('');
-  lines.push('✅ These apps are tested, safe to use, and fully functional.');
 } else {
   lines.push('_No artifacts were built._');
 }

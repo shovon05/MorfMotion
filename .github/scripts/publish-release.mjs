@@ -172,7 +172,7 @@ export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release'
   return [
     `## ${SUMMARY_HEADING}`,
     '',
-    '> Always up to date: this index is regenerated on every publish from the actual release assets. Click an app to download its latest patched APK.',
+    '> Click an app to download its latest build. This index auto-updates on every publish.',
     '',
     '| App | Version | Details |',
     '| :--- | :--- | :--- |',

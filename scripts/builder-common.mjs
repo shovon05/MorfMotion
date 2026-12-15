@@ -193,7 +193,9 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
   lines.push("");
   lines.push(...patchLines);
   const builtShort = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-  lines.push(`- **CLI**: \`${cliVersion}\` · **Built**: ${builtShort}`);
+  const cliBuilt = `**CLI**: \`${cliVersion}\` · **Built**: ${builtShort}`;
+  if (lines.length > 2) lines[lines.length - 1] += ` · ${cliBuilt}`;
+  else lines.push(`- ${cliBuilt}`);
   lines.push("");
 
   const rows = [];
@@ -267,7 +269,7 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
     lines.push("| :--- | :--- | :--- | :--- |");
     lines.push(...rows);
     lines.push("");
-    lines.push(`**Patch Totals**: ✅ ${totalSucceeded} Succeeded · ❌ ${totalFailed} Failed`);
+    // Per-row ✅/❌ counts in the table already show patch outcomes; a separate totals line would be redundant.
   } else {
     lines.push("_No artifacts were built._");
   }
