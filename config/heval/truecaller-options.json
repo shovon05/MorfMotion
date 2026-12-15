@@ -2,9 +2,9 @@
     {
         "meta": {
             "created_at": "2026-12-06T17:21:30.544211Z",
-            "updated_at": "2026-12-14T19:07:59.671477390Z",
+            "updated_at": "2026-12-15T18:10:46.080641646Z",
             "source": "patches.mpp",
-            "sha256": "606b769a1ff248e20cd1cf7e5447064999e85af395794adfac3a7fb0e6afdd51"
+            "sha256": "647b22c914ef52ed8f6d47e87758275878c3ea112b38ade287012376db5cd87b"
         },
         "patches": {
             "Remove screenshot restriction": {
@@ -43,6 +43,9 @@
             "Hide inbox cards": {
                 "enabled": false
             },
+            "Hide inbox categories": {
+                "enabled": false
+            },
             "Hide Messages tab": {
                 "enabled": false
             },
@@ -77,6 +80,9 @@
                 "enabled": false
             },
             "Tap call history to call": {
+                "enabled": false
+            },
+            "Floating navigation bar": {
                 "enabled": false
             },
             "Disable auto-launch": {
