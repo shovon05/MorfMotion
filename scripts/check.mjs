@@ -115,6 +115,22 @@ try {
   fail('json:config/patch-versions.json', err.message);
 }
 
+try {
+  const signers = JSON.parse(readFileSync(join(root, 'config/apk-signers.json'), 'utf8'));
+  const entries = Object.entries(signers).filter(([k]) => !k.startsWith('_'));
+  assert.ok(entries.length >= 3, 'Expected at least 3 pinned developer entries in config/apk-signers.json');
+  for (const [pkg, info] of entries) {
+    assert.ok(pkg.includes('.'), `Invalid package name in apk-signers.json: ${pkg}`);
+    assert.ok(Array.isArray(info?.sha256) && info.sha256.length > 0, `Missing sha256 array for ${pkg}`);
+    for (const digest of info.sha256) {
+      assert.match(digest, /^[0-9a-f]{64}$/, `Invalid lowercase 64-hex digest for ${pkg}: ${digest}`);
+    }
+  }
+  pass('json:config/apk-signers.json', `${entries.length} packages`);
+} catch (err) {
+  fail('json:config/apk-signers.json', err.message);
+}
+
 const optionsFiles = walkFiles(join(root, 'config'), (p) => p.endsWith('-options.json'));
 for (const file of optionsFiles) {
   const label = relative(root, file);
@@ -381,6 +397,30 @@ try {
   assert.ok(summary.indexOf('>YouTube</strong>') < summary.indexOf('>YouTube Music</strong>'));
 
   const morpheMod = await import(pathToFileURL(join(root, 'scripts/morphe.mjs')).href);
+  const prevSource = process.env.APK_SOURCE;
+  process.env.APK_SOURCE = 'auto';
+  try {
+    assert.deepEqual(morpheMod.apkSources(), ['apkmirror', 'apkpure', 'uptodown', 'divxland', 'apkcombo', 'googleplay']);
+  } finally {
+    if (prevSource === undefined) delete process.env.APK_SOURCE;
+    else process.env.APK_SOURCE = prevSource;
+  }
+
+  const matchedRel = morpheMod.pickMatchingGithubRelease([
+    { tag_name: 'v5.0.0', draft: false, prerelease: false, assets: [{ name: 'patches.rvp' }] },
+    { tag_name: 'v4.9.0', draft: false, prerelease: false, assets: [{ name: 'patches-4.9.0.mpp' }] },
+  ], /\.mpp$/i);
+  assert.equal(matchedRel?.tag_name, 'v4.9.0');
+
+  const incompat = morpheMod.incompatiblePatchNamesForVersion({
+    patches: [
+      { name: 'Legacy Twitter patch', compatiblePackages: [{ packageName: 'com.twitter.android', targets: [{ version: '10.86.0-release.0' }] }] },
+      { name: 'NewX: Remove ads', compatiblePackages: [{ packageName: 'com.twitter.android', targets: [{ version: '11.40.0-release.0' }] }] },
+      { name: 'Universal patch', compatiblePackages: [{ packageName: 'com.twitter.android', targets: [] }] },
+    ],
+  }, 'com.twitter.android', '11.40.0-release.0');
+  assert.deepEqual(incompat, ['Legacy Twitter patch']);
+
   const parsed = morpheMod.parseCliPatchesOutput([
     'INFO: Index: 3',
     'Name: Spoof signature',
@@ -730,6 +770,109 @@ try {
       + 'assert picked["url"] == "u2", picked\n',
     ], { cwd: root, encoding: 'utf8' });
     assert.equal(downloaderCheck.status, 0, downloaderCheck.stderr || 'downloader helper test failed');
+
+    const googleplayAndComboCheck = spawnSync(checkPyBin, [
+      '-c',
+      'import contextlib, io, json, sys, tempfile, types, unittest, zipfile\n'
+      + 'from pathlib import Path\n'
+      + 'from unittest.mock import patch\n'
+      + 'for _n in ("bs4", "cloudscraper"):\n'
+      + '    sys.modules.setdefault(_n, types.ModuleType(_n))\n'
+      + 'class _Tag:\n'
+      + '    def __init__(self, v): self._v = v\n'
+      + '    def get(self, k, d=""):\n'
+      + '        return self._v if k == "value" else d\n'
+      + 'class _Soup:\n'
+      + '    def __init__(self, html, parser):\n'
+      + '        self._html = html\n'
+      + '    def find(self, tag, attrs=None):\n'
+      + '        import re\n'
+      + '        m = re.search(r\'name=["\\\']?soqplay_download_file["\\\']?[^>]*value=["\\\']([^"\\\']+)["\\\']\', self._html)\n'
+      + '        return _Tag(m.group(1)) if m else None\n'
+      + 'sys.modules["bs4"].BeautifulSoup = _Soup\n'
+      + 'sys.modules["cloudscraper"].create_scraper = lambda: None\n'
+      + 'sys.path.insert(0, "scripts")\n'
+      + 'import googleplay_download as gp\n'
+      + 'import apkcombo_download as ac\n'
+      + 'assert ac.build_old_version_url("x", "com.twitter.android", "11.40.0") == "https://apkcombo.com/x/com.twitter.android/old-versions/11.40.0/"\n'
+      + 'assert ac.extract_download_token("<input name=\\"soqplay_download_file\\" value=\\"tok123\\">") == "tok123"\n'
+      + 'assert ac.parse_content_disposition_filename("attachment; filename=\\"app_1.0.xapk\\"") == "app_1.0.xapk"\n'
+      + 'with tempfile.TemporaryDirectory() as d:\n'
+      + '    meta = {"packageName": "com.facebook.katana", "versionCode": 707827137, "versionName": "", "files": [{"name": "base.apk", "type": "base", "url": "https://example.invalid/base.apk"}]}\n'
+      + '    resp = io.BytesIO(json.dumps(meta).encode()); resp.status = 200\n'
+      + '    badging = "package: name=\'com.facebook.katana\' versionCode=\'707827137\' versionName=\'589.0.0.103.55\'\\n"\n'
+      + '    args = ["googleplay_download.py", "--package-name", "com.facebook.katana", "--version", "589.0.0.103.55", "--version-code", "707827137", "--out-dir", d]\n'
+      + '    out = io.StringIO()\n'
+      + '    with patch.object(sys, "argv", args), patch("urllib.request.urlopen", return_value=resp), patch("shutil.which", return_value="aapt2"), patch("subprocess.check_output", return_value=badging), patch.object(gp, "download", side_effect=lambda u, p, s: p.write_bytes(b"APK")), contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):\n'
+      + '        assert gp.main() == 0\n'
+      + '    res = json.loads(out.getvalue())\n'
+      + '    assert res["version"] == "589.0.0.103.55"\n'
+      + '    with zipfile.ZipFile(res["path"]) as zf:\n'
+      + '        m = json.loads(zf.read("manifest.json")); assert m["version_name"] == "589.0.0.103.55" and m["version_code"] == "707827137"\n'
+      + '    resp2 = io.BytesIO(json.dumps({**meta, "versionCode": 111}).encode()); resp2.status = 200\n'
+      + '    try:\n'
+      + '        with patch.object(sys, "argv", args), patch("urllib.request.urlopen", return_value=resp2):\n'
+      + '            gp.main()\n'
+      + '        raise AssertionError("expected versionCode mismatch to raise")\n'
+      + '    except RuntimeError:\n'
+      + '        pass\n'
+      + '    resp3 = io.BytesIO(json.dumps(meta).encode()); resp3.status = 200\n'
+      + '    bad_b = "package: name=\'com.facebook.orca\' versionCode=\'707827137\' versionName=\'589.0.0.103.55\'\\n"\n'
+      + '    try:\n'
+      + '        with patch.object(sys, "argv", args), patch("urllib.request.urlopen", return_value=resp3), patch("shutil.which", return_value="aapt2"), patch("subprocess.check_output", return_value=bad_b), patch.object(gp, "download", side_effect=lambda u, p, s: p.write_bytes(b"APK")), contextlib.redirect_stderr(io.StringIO()):\n'
+      + '            gp.main()\n'
+      + '        raise AssertionError("expected package mismatch in base APK to raise")\n'
+      + '    except RuntimeError:\n'
+      + '        pass\n',
+    ], { cwd: root, encoding: 'utf8' });
+    assert.equal(googleplayAndComboCheck.status, 0, googleplayAndComboCheck.stderr || 'googleplay/apkcombo helper test failed');
+  }
+
+  const signerMod = await import(pathToFileURL(join(root, 'scripts/apk-signer.mjs')).href);
+  const parsedSigner = signerMod.parseSignerInspectorOutput([
+    'apk 0',
+    `sha256 ${'a'.repeat(64)}`,
+    `subject ${Buffer.from('CN=Google').toString('base64')}`,
+    'apk 1',
+    `error ${Buffer.from('DOES NOT VERIFY').toString('base64')}`,
+  ].join('\n'), 2);
+  assert.equal(parsedSigner.length, 2);
+  assert.deepEqual(parsedSigner[0].sha256, ['a'.repeat(64)]);
+  assert.equal(parsedSigner[0].subject, 'CN=Google');
+  assert.equal(parsedSigner[1].error, 'DOES NOT VERIFY');
+  const reg = signerMod.loadSignerRegistry();
+  assert.equal(signerMod.judgeSignerDigests(reg, 'com.google.android.youtube', reg['com.google.android.youtube'].sha256).ok, true);
+  assert.equal(signerMod.judgeSignerDigests(reg, 'com.google.android.youtube', ['b'.repeat(64)]).ok, false);
+  assert.equal(signerMod.judgeSignerDigests(reg, 'com.unlisted.app', ['c'.repeat(64)]).skipped, true);
+
+  const compatMod = await import(pathToFileURL(join(root, 'scripts/compat-probe.mjs')).href);
+  assert.deepEqual(
+    compatMod.classifyProbeStderr('Exception in thread "main" java.lang.NoSuchMethodError: foo.bar.extendWithAll(Ljava/util/function/Supplier;)V'),
+    { kind: 'api-mismatch', error: 'NoSuchMethodError', symbol: 'extendWithAll' },
+  );
+  assert.equal(compatMod.classifyProbeStderr('java.lang.VerifyError: Bad type on operand stack')?.error, 'VerifyError');
+  assert.equal(compatMod.classifyProbeStderr(''), null);
+  assert.ok(compatMod.formatProbeSummary([{ packageName: 'com.google.android.youtube', status: 'OK', error: null }]).includes('| `com.google.android.youtube` | OK | Compatible |'));
+
+  const obtMod = await import(pathToFileURL(join(root, 'scripts/obtainium.mjs')).href);
+  assert.equal(obtMod.TRACK_A_OBTAINIUM_APPS.length, 7);
+  const sampleAssets = {
+    'com.google.android.youtube': 'youtube_21.35.448.apk',
+    'com.google.android.apps.youtube.music': 'youtube-music_9.35.54.apk',
+    'com.reddit.frontpage': 'reddit_2026.40.0.apk',
+    'com.google.android.apps.photos': 'google-photos_7.92.0.977185651.apk',
+    'com.truecaller': 'truecaller_26.48.7.apk',
+    'com.camerasideas.instashot': 'inshot_2.243.1555.apk',
+    'app.revanced.android.gms': 'microg-re_7.6.2.apk',
+  };
+  for (const app of obtMod.TRACK_A_OBTAINIUM_APPS) {
+    const url = obtMod.buildObtainiumRedirectUrl(app);
+    assert.ok(url.startsWith('https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/'));
+    const cfg = obtMod.buildObtainiumAppConfig(app);
+    const extra = JSON.parse(cfg.additionalSettings);
+    assert.match(sampleAssets[app.id], new RegExp(extra.apkFilterRegEx));
+    const verMatch = sampleAssets[app.id].match(new RegExp(extra.versionExtractionRegEx));
+    assert.ok(verMatch?.[1], `versionExtractionRegEx failed for ${app.id}`);
   }
 
   pass('unit:release-and-patch-helpers');

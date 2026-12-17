@@ -282,6 +282,8 @@ export const EXPLORE_SPECS = [
     apkmirrorType: "bundle",
     apkmirrorDpi: "any",
     uptodownSlug: "twitter",
+    apkcomboSlug: "x",
+    filterIncompatibleVersionPatches: true,
     microgRequired: false,
     notes: "Ad-free timeline, unlocked media downloads, share tracking cleanup, canonical links.",
     optionOverrides: {
@@ -829,6 +831,8 @@ export const appConfigs = externalPatchAppConfigs(
       apkmirrorDpi: spec.apkmirrorDpi || "any",
       uptodownSlug: spec.uptodownSlug || spec.id,
       divxlandSlug: spec.divxlandSlug || spec.id,
+      apkcomboSlug: spec.apkcomboSlug || spec.apkpureSlug || spec.uptodownSlug || spec.id,
+      filterIncompatibleVersionPatches: Boolean(spec.filterIncompatibleVersionPatches),
       patchedPackageName: spec.clonedPackageName || "",
     },
   ]),
@@ -992,7 +996,7 @@ function childEnvForSpec(spec, optionsFile, { resultFile, outFile }) {
     MORPHE_DISABLE_PACKAGE_RENAME_OPTIONS: "1",
     MORPHE_STRIP_NON_EN_BN_LOCALES: "1",
     MORPHE_EXTRACT_ICON_DIR: "output/icons",
-    APK_SOURCE: process.env.APK_SOURCE || "apkmirror,apkpure,uptodown,divxland",
+    APK_SOURCE: process.env.APK_SOURCE || "apkmirror,apkpure,uptodown,divxland,apkcombo,googleplay",
     APK_VERSION_SOURCE: process.env.APK_VERSION_SOURCE || "recommended",
     APK_FALLBACK_TO_LATEST: process.env.APK_FALLBACK_TO_LATEST || "false",
     MORPHE_CONTINUE_ON_ERROR: "true",
@@ -1005,6 +1009,9 @@ function childEnvForSpec(spec, optionsFile, { resultFile, outFile }) {
   }
   if (spec.forceOnDeliveryCodeMismatch) {
     env[`${prefix}_FORCE_ON_DELIVERY_CODE_MISMATCH`] = "1";
+  }
+  if (spec.filterIncompatibleVersionPatches) {
+    env.MORPHE_FILTER_INCOMPATIBLE_PATCHES = "1";
   }
   return env;
 }
@@ -1206,6 +1213,10 @@ async function main() {
       }
 
       runMorpheSync("build", ["--target", spec.id], env);
+      const preCheckRes = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, "utf8")) : null;
+      if (preCheckRes && preCheckRes.success === false) {
+        throw new Error(preCheckRes.error || `Build failed for ${spec.label}`);
+      }
       runMorpheSync("release-check", ["--target", spec.id], env);
 
       const resJson = existsSync(resultFile) ? JSON.parse(readFileSync(resultFile, "utf8")) : {};

@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { applyRedditLoginDexFix, ensureRedditLoginOptionsFile, javacCommand } from "./reddit-dex-fix.mjs";
 import { applyInshotFix, ensureInshotOptionsFile } from "./inshot-fix.mjs";
 import { applyTruecallerFix, ensureTruecallerOptionsFile } from "./truecaller-fix.mjs";
+import { verifyInputApkSigner } from "./apk-signer.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const rawArgs = process.argv.slice(2);
@@ -193,6 +194,8 @@ export function externalPatchAppConfigs(entries) {
       apkmirrorOrg: overrides.apkmirrorOrg || "",
       apkmirrorRepo: overrides.apkmirrorRepo || "",
       apkmirrorSlug: overrides.apkmirrorSlug || "",
+      apkcomboSlug: overrides.apkcomboSlug || "",
+      filterIncompatibleVersionPatches: Boolean(overrides.filterIncompatibleVersionPatches),
       apkmirrorType: env(`${envPrefix}_APKMIRROR_TYPE`) || env("APKMIRROR_TYPE") || overrides.apkmirrorType || "apk",
       apkmirrorAllowTypeFallback: Boolean(overrides.apkmirrorAllowTypeFallback),
       apkmirrorArch: env(`${envPrefix}_APKMIRROR_ARCH`) || env("APKMIRROR_ARCH") || overrides.apkmirrorArch || "arm64-v8a",
@@ -334,6 +337,37 @@ async function build() {
         lastError = error;
         const message = String(error?.message || error);
         if (/could not be downloaded|download failed|no exact compatible|latest APK could not be downloaded/i.test(message)) break;
+
+        // If a cached input failed fingerprint matching, purge it and try once
+        // with a freshly downloaded original before cycling versions.
+        const canRetryFresh =
+          /Failed to match the fingerprint/i.test(message) &&
+          app._inputFromCache &&
+          !app._freshRetryAttempted &&
+          !app.url &&
+          apkDownloadSourcesFor(app).length > 0 &&
+          existsSync(app.input);
+        if (canRetryFresh) {
+          app._freshRetryAttempted = true;
+          const previousHash = createHash("sha256").update(readFileSync(app.input)).digest("hex");
+          console.warn(`${app.label}: cached input failed fingerprint check; re-downloading a fresh original.`);
+          for (const candidate of [app.input, replaceExtension(app.input, ".xapk"), replaceExtension(app.input, ".apkm"), replaceExtension(app.input, ".apks"), metadataFileFor(app)]) {
+            try { rmSync(candidate, { force: true }); } catch {}
+          }
+          try {
+            await downloadApkApp(app, { force: true });
+            app._inputFromCache = false;
+            const freshHash = existsSync(app.input) ? createHash("sha256").update(readFileSync(app.input)).digest("hex") : "";
+            if (freshHash && freshHash === previousHash) {
+              lastError = new Error(`${app.label}: fresh download is byte-identical to cached input (${freshHash.slice(0, 12)}); patches need updating.`);
+              break;
+            }
+            continue;
+          } catch (freshErr) {
+            console.warn(`${app.label}: fresh-original retry download failed: ${freshErr.message}`);
+          }
+        }
+
         if (app.requestedVersion || versions.length < 2) break;
         const meta = await readApkMetadata(app).catch(() => null);
         const currentIdx = versions.indexOf(String(meta?.version || ""));
@@ -599,18 +633,55 @@ async function buildApp(app, tools) {
   const isUnsigned = truthy(env("UNSIGNED")) || patchArgs.includes("--unsigned");
   appendSigningArgs(args, { forceUnsigned: needsPostFix });
   assertAbiCompatible(app, app.input, "input APK");
+  if (!truthy(env("MORPHE_SKIP_INPUT_SIGNER_CHECK"))) {
+    verifyInputApkSigner({
+      file: app.input,
+      packageName: app.packageName,
+      cliJar: tools.cli,
+      javaBin: javaCommand(),
+      javacBin: javacCommand(javaCommand()),
+      pythonBin: pythonCommand(),
+      requireKnownSigner: truthy(env("MORPHE_REQUIRE_KNOWN_SIGNER")),
+    });
+  }
   const stripLibs = stripLibsForApp(app);
   if (stripLibs) {
     args.push("--striplibs", stripLibs);
   }
 
-  if (existsSync(app.options)) {
-    args.push("--options-file", app.options);
+  let optionsFileForPatch = app.options;
+  const versionIncompatibleDisableArgs = [];
+  if (
+    existsSync(app.options) &&
+    (app.filterIncompatibleVersionPatches || truthy(env("MORPHE_FILTER_INCOMPATIBLE_PATCHES")))
+  ) {
+    const apkMeta = await readApkMetadata(app).catch(() => null);
+    const apkVersion = String(apkMeta?.version || app.requestedVersion || "").trim();
+    if (apkVersion) {
+      try {
+        const list = await fetchPatchesList();
+        const incompatible = incompatiblePatchNamesForVersion(list, app.packageName, apkVersion);
+        if (incompatible.length) {
+          const filtered = filterOptionsForIncompatiblePatches(app.options, temporaryFilesPath, `${app.id}-options-compatible.json`, incompatible);
+          optionsFileForPatch = filtered.optionsFile;
+          for (const patchName of incompatible) {
+            versionIncompatibleDisableArgs.push("--disable", patchName);
+          }
+          console.log(`${app.label}: disabled ${incompatible.length} patch(es) incompatible with APK ${apkVersion}.`);
+        }
+      } catch (err) {
+        console.warn(`${app.label}: version-aware patch filtering skipped (${err.message}).`);
+      }
+    }
+  }
+
+  if (existsSync(optionsFileForPatch)) {
+    args.push("--options-file", optionsFileForPatch);
     if (truthy(env("MORPHE_OPTIONS_UPDATE"))) args.push("--options-update");
   }
 
   const duplicateDisableArgs = duplicateUniversalDisableArgs(app, tools, patchArgs);
-  args.push(...duplicateDisableArgs, ...patchArgs, app.input);
+  args.push(...duplicateDisableArgs, ...versionIncompatibleDisableArgs, ...patchArgs, app.input);
 
   console.log(`\n==> Building ${app.label}`);
   run(javaCommand(), args, { captureOutput: true });
@@ -783,6 +854,7 @@ async function downloadReleaseAsset(config, force) {
   try {
     release = await releaseForVersion(config, version, {
       prereleaseKeyword: Boolean(config.prereleaseKeyword),
+      assetPattern: config.assetPattern || null,
     });
   } catch (error) {
     if (!force && await cachedReleaseAssetUsable(config)) {
@@ -878,11 +950,23 @@ async function ensureApkeep(force = false) {
   return apkeepTool.output;
 }
 
-async function githubReleaseForVersion(repo, version = "latest", { prereleaseKeyword = false } = {}) {
+export function pickMatchingGithubRelease(releases, assetPattern = null) {
+  if (!Array.isArray(releases)) return null;
+  return releases.find((item) => !item?.draft && !item?.prerelease
+    && (!assetPattern || (item.assets || []).some((asset) => assetPattern.test(asset?.name || "")))) || null;
+}
+
+async function githubReleaseForVersion(repo, version = "latest", { prereleaseKeyword = false, assetPattern = null } = {}) {
   const normalized = String(version || "latest").toLowerCase();
 
   if (normalized === "latest" || normalized === "stable") {
-    return githubJson(`https://api.github.com/repos/${repo}/releases/latest`);
+    const latest = await githubJson(`https://api.github.com/repos/${repo}/releases/latest`);
+    if (assetPattern && !(latest?.assets || []).some((item) => assetPattern.test(item?.name || ""))) {
+      const releases = await githubJson(`https://api.github.com/repos/${repo}/releases?per_page=30`).catch(() => []);
+      const matched = pickMatchingGithubRelease(releases, assetPattern);
+      if (matched) return matched;
+    }
+    return latest;
   }
 
   if (prereleaseKeyword && ["dev", "pre", "preview", "prerelease", "pre-release"].includes(normalized)) {
@@ -1402,19 +1486,21 @@ function expandTargetAlias(target) {
   return targetAliases[target.toLowerCase()] || [target];
 }
 
-function apkSources() {
+export function apkSources() {
   const raw = env("APK_SOURCE") || "apkpure";
-  const expanded = raw.toLowerCase() === "auto" ? "apkmirror,apkpure,uptodown,divxland" : raw;
+  const expanded = raw.toLowerCase() === "auto"
+    ? "apkmirror,apkpure,uptodown,divxland,apkcombo,googleplay"
+    : raw;
   const sources = expanded
     .split(/[,\s]+/)
     .map(normalizeApkSource)
     .filter(Boolean);
   const uniqueSources = [...new Set(sources.length ? sources : ["apkpure"])];
-  const supported = new Set(["apkmirror", "apkpure", "uptodown", "divxland", "local"]);
+  const supported = new Set(["apkmirror", "apkpure", "uptodown", "divxland", "apkcombo", "googleplay", "local"]);
   const unknown = uniqueSources.filter((source) => !supported.has(source));
 
   if (unknown.length) {
-    throw new Error(`Unsupported APK_SOURCE value(s): ${unknown.join(", ")}. Use apkmirror, apkpure, uptodown, divxland, local, or auto.`);
+    throw new Error(`Unsupported APK_SOURCE value(s): ${unknown.join(", ")}. Use apkmirror, apkpure, uptodown, divxland, apkcombo, googleplay, local, or auto.`);
   }
 
   return uniqueSources;
@@ -1428,6 +1514,10 @@ function normalizeApkSource(source) {
     "apkpure.net": "apkpure",
     "uptodown.com": "uptodown",
     "divxland.org": "divxland",
+    "apkcombo.com": "apkcombo",
+    "apkcombo.app": "apkcombo",
+    "play.google.com": "googleplay",
+    "google-play": "googleplay",
   }[normalized] || normalized;
 }
 
@@ -1440,6 +1530,9 @@ function apkSourceLabel(source) {
     apkeep: "APKPure/apkeep",
     uptodown: "Uptodown",
     divxland: "DivxLand",
+    apkcombo: "APKCombo",
+    googleplay: "Google Play",
+    "google-play-delivery": "Google Play",
     local: "local input",
   };
   return labels[source] || source || "configured source";
@@ -1461,9 +1554,12 @@ async function ensureInput(app) {
   }
 
   if (existsSync(app.input) && !refreshInput) {
+    app._inputFromCache = true;
     await applyCachedInputMetadata(app);
     return;
   }
+
+  app._inputFromCache = false;
 
   if (app.url) {
     const extension = extensionFromDownload(app.url, "").replace(/^\./, "");
@@ -1766,6 +1862,57 @@ function compatibleVersionsFromEntry(entry, { includeExperimental = includeExper
   return [];
 }
 
+export function incompatiblePatchNamesForVersion(patchesList, packageName, version) {
+  if (!patchesList || !Array.isArray(patchesList.patches) || !packageName || !version) return [];
+  const incompatible = [];
+  for (const patch of patchesList.patches) {
+    if (!patch?.name) continue;
+    const entries = [
+      ...(Array.isArray(patch.compatibility) ? patch.compatibility.filter((entry) => entry?.packageName === packageName) : []),
+      ...compatiblePackageEntriesFor(patch, { packageName }),
+    ];
+    if (!entries.length) continue;
+
+    const versions = [];
+    let hasRestrictedTarget = false;
+    for (const entry of entries) {
+      const entryVersions = compatibleVersionsFromEntry(entry, { includeExperimental: true });
+      if (entryVersions.length) {
+        hasRestrictedTarget = true;
+        versions.push(...entryVersions);
+      } else if (Array.isArray(entry?.targets) && entry.targets.length > 0) {
+        hasRestrictedTarget = true;
+      }
+    }
+    if (!hasRestrictedTarget) continue;
+    if (!versions.some((candidate) => versionsMatch(candidate, version))) {
+      incompatible.push(patch.name);
+    }
+  }
+  return [...new Set(incompatible)];
+}
+
+function filterOptionsForIncompatiblePatches(optionsPath, tempDir, fileName, incompatibleNames) {
+  const parsed = JSON.parse(readFileSync(optionsPath, "utf8"));
+  const bundles = Array.isArray(parsed) ? parsed : [parsed];
+  const disableSet = new Set(incompatibleNames.map((n) => n.toLowerCase()));
+  for (const bundle of bundles) {
+    if (!bundle?.patches || typeof bundle.patches !== "object") continue;
+    for (const [patchName, entry] of Object.entries(bundle.patches)) {
+      if (!disableSet.has(patchName.toLowerCase())) continue;
+      if (entry && typeof entry === "object") {
+        entry.enabled = false;
+      } else {
+        bundle.patches[patchName] = false;
+      }
+    }
+  }
+  mkdirSync(tempDir, { recursive: true });
+  const filteredPath = join(tempDir, fileName);
+  writeFileSync(filteredPath, `${JSON.stringify(Array.isArray(parsed) ? bundles : bundles[0], null, 2)}\n`);
+  return { optionsFile: filteredPath };
+}
+
 function versionCodeKeyForAbi(abi) {
   const normalized = (abi || "").toLowerCase();
   if (normalized === "arm64-v8a") return "ARM64_V8A";
@@ -1926,7 +2073,7 @@ function apkDownloadSourcesFor(app) {
   const sources = apkSources().filter((source) => source !== "local");
   if (!app.artifactAbi) return sources;
 
-  const allowed = ["apkmirror", "uptodown", "divxland"];
+  const allowed = ["apkmirror", "uptodown", "divxland", "apkcombo", "googleplay"];
   if (env("MORPHE_ALLOW_UNIVERSAL_APKS_FOR_ABI") !== "false") allowed.push("apkpure");
   return sources.filter((source) => allowed.includes(source));
 }
@@ -1936,6 +2083,8 @@ async function downloadExactApkFromSource(source, app, options) {
   if (source === "apkpure") return downloadWithPythonApkpure(app, options);
   if (source === "uptodown") return downloadWithUptodown(app, options);
   if (source === "divxland") return downloadWithDivxland(app, options);
+  if (source === "apkcombo") return downloadWithPythonApkcombo(app, options);
+  if (source === "googleplay") return downloadWithPythonGooglePlay(app, options);
   throw new Error(`Unsupported APK source "${source}"`);
 }
 
@@ -1992,6 +2141,10 @@ async function downloadLatestApkFromSources(
           fallbackReason,
           forcePatchRequired: Boolean(fallbackReason),
         });
+      } else if (source === "apkcombo") {
+        throw new Error("APKCombo requires an explicit version.");
+      } else if (source === "googleplay") {
+        throw new Error("Google Play delivery requires an exact version and versionCode.");
       } else {
         throw new Error(`Unsupported APK source "${source}"`);
       }
@@ -2641,6 +2794,180 @@ async function downloadWithDivxland(
   });
 }
 
+async function downloadWithPythonApkcombo(
+  app,
+  { selectedVersion = "", force = false, patchesList = null, metadataFile, existing, desiredVersion = "" },
+) {
+  if (!selectedVersion) {
+    throw new Error(`${app.label}: APKCombo requires an explicit version.`);
+  }
+  if (
+    !force &&
+    existing?.source === "apkcombo" &&
+    existing?.version === selectedVersion &&
+    existing?.destination &&
+    existsSync(existing.destination)
+  ) {
+    app.input = existing.destination;
+    console.log(`${app.label} ${selectedVersion} already downloaded from APKCombo at ${relative(app.input)}`);
+    return;
+  }
+
+  const slug = app.apkcomboSlug || app.apkpureSlug || app.uptodownSlug || app.id;
+  const outputDir = fromRoot(".cache/apkcombo", app.id);
+  rmSync(outputDir, { recursive: true, force: true });
+  mkdirSync(outputDir, { recursive: true });
+
+  console.log(`Downloading APKCombo ${app.label} ${selectedVersion} (${slug}/${app.packageName})`);
+  const metadata = runPythonJson([
+    fromRoot("scripts/apkcombo_download.py"),
+    "--app-name",
+    app.label,
+    "--package-name",
+    app.packageName,
+    "--slug",
+    slug,
+    "--version",
+    selectedVersion,
+    "--out-dir",
+    outputDir,
+  ]);
+
+  const downloaded = resolveMaybeRoot(metadata.path);
+  if (!existsSync(downloaded)) {
+    throw new Error(`${app.label}: APKCombo reported a missing downloaded file: ${metadata.path}`);
+  }
+
+  const list = patchesList || await fetchPatchesList();
+  const expectedCode = expectedVersionCodeFor(app, list, selectedVersion);
+  const actualCode = String(metadata.versionCode || "").trim();
+  const forceOnDeliveryCodeMismatch = Boolean(
+    app.forceOnDeliveryCodeMismatch &&
+    expectedCode &&
+    actualCode &&
+    actualCode !== String(expectedCode),
+  );
+  if (forceOnDeliveryCodeMismatch) {
+    app.forcePatch = true;
+    console.log(`${app.label}: enabling --force because APKCombo delivery code ${actualCode} differs from ${expectedCode}.`);
+  }
+
+  const extension = extname(downloaded).toLowerCase() || ".xapk";
+  const destination = replaceExtension(app.input, extension);
+  for (const ext of [".apk", ".apkm", ".xapk", ".apks"]) {
+    rmSync(replaceExtension(app.input, ext), { force: true });
+  }
+  renameSync(downloaded, destination);
+  app.input = destination;
+
+  const topRecommendedVersion = recommendedVersionFor(app, list);
+  const compatible = compatibleVersionsFor(app, list);
+
+  await writeJson(metadataFile, {
+    app: app.id,
+    baseApp: app.baseId || app.id,
+    artifactAbi: app.artifactAbi,
+    packageName: app.packageName,
+    sourcePage: metadata.sourcePage,
+    source: "apkcombo",
+    directUrl: metadata.downloadUrl,
+    destination,
+    version: metadata.version || selectedVersion,
+    versionCode: actualCode,
+    requestedVersionCode: expectedCode,
+    fileType: metadata.fileType || extension.replace(/^\./, "").toUpperCase(),
+    desiredVersion,
+    forcePatchRequired: forceOnDeliveryCodeMismatch,
+    morpheTopRecommendedVersion: topRecommendedVersion,
+    availableCompatibleVersions: compatible.filter((version) => version === (metadata.version || selectedVersion)),
+    filename: basename(destination),
+    size: formatBytes(Number(metadata.size || statSync(destination).size)),
+    downloadedAt: new Date().toISOString(),
+  });
+}
+
+async function downloadWithPythonGooglePlay(
+  app,
+  { selectedVersion = "", force = false, patchesList = null, metadataFile, existing, desiredVersion = "" },
+) {
+  if (!selectedVersion) {
+    throw new Error(`${app.label}: Google Play delivery requires an exact version.`);
+  }
+  if (
+    !force &&
+    existing?.source === "googleplay-delivery" &&
+    existing?.version === selectedVersion &&
+    existing?.destination &&
+    existsSync(existing.destination)
+  ) {
+    app.input = existing.destination;
+    console.log(`${app.label} ${selectedVersion} already downloaded from Google Play at ${relative(app.input)}`);
+    return;
+  }
+
+  const list = patchesList || await fetchPatchesList();
+  const requestedVersionCode = expectedVersionCodeFor(app, list, selectedVersion);
+  if (!requestedVersionCode) {
+    throw new Error(`${app.label}: patches list publishes no versionCode for ${selectedVersion} (${splitList(app.apkmirrorArch)[0] || "arm64-v8a"}).`);
+  }
+
+  const arch = splitList(app.apkmirrorArch)[0] || "arm64-v8a";
+  const outputDir = fromRoot(".cache/googleplay", app.id);
+  rmSync(outputDir, { recursive: true, force: true });
+  mkdirSync(outputDir, { recursive: true });
+
+  console.log(`Downloading Google Play ${app.label} ${selectedVersion} (versionCode ${requestedVersionCode}, ${arch})`);
+  const metadata = runPythonJson([
+    fromRoot("scripts/googleplay_download.py"),
+    "--package-name",
+    app.packageName,
+    "--version",
+    selectedVersion,
+    "--version-code",
+    requestedVersionCode,
+    "--arch",
+    arch,
+    "--out-dir",
+    outputDir,
+  ]);
+
+  const downloaded = resolveMaybeRoot(metadata.path);
+  if (!existsSync(downloaded)) {
+    throw new Error(`${app.label}: Google Play delivery reported a missing file: ${metadata.path}`);
+  }
+
+  const destination = replaceExtension(app.input, ".xapk");
+  for (const ext of [".apk", ".apkm", ".xapk", ".apks"]) {
+    rmSync(replaceExtension(app.input, ext), { force: true });
+  }
+  renameSync(downloaded, destination);
+  app.input = destination;
+
+  const topRecommendedVersion = recommendedVersionFor(app, list);
+  const compatible = compatibleVersionsFor(app, list);
+
+  await writeJson(metadataFile, {
+    app: app.id,
+    baseApp: app.baseId || app.id,
+    artifactAbi: app.artifactAbi,
+    packageName: app.packageName,
+    source: "googleplay-delivery",
+    directUrl: metadata.downloadUrl,
+    destination,
+    version: metadata.version || selectedVersion,
+    versionCode: String(metadata.versionCode || requestedVersionCode),
+    requestedVersionCode,
+    fileType: "XAPK",
+    arch,
+    desiredVersion,
+    morpheTopRecommendedVersion: topRecommendedVersion,
+    availableCompatibleVersions: compatible.filter((version) => version === (metadata.version || selectedVersion)),
+    filename: basename(destination),
+    size: formatBytes(statSync(destination).size),
+    downloadedAt: new Date().toISOString(),
+  });
+}
+
 async function downloadWithApkeep(app, { desiredVersion, force, patchesList, metadataFile, existing }) {
   const list = patchesList || await fetchPatchesList();
   const topRecommendedVersion = recommendedVersionFor(app, list);
@@ -3064,7 +3391,7 @@ Environment:
   YOUTUBE_MUSIC_APK_URL      Private direct URL for CI input.
   REDDIT_APK_URL             Private direct URL for CI input.
   APK_SOURCE                 Comma-separated source order: apkmirror, apkpure, uptodown,
-                              divxland, local, or auto.
+                              divxland, apkcombo, googleplay, local, or auto.
                               Defaults to apkpure.
   APK_VERSION_SOURCE         recommended, latest-compatible, latest, or an explicit
                              version such as 20.47.62 or 11.91.0-release.0.
@@ -3108,6 +3435,8 @@ Environment:
                               that manage clone package names through other patches.
   MORPHE_CREATE_DEFAULT_OPTIONS
                               Set to 1 to create and pass default patch option files.
+  MORPHE_FILTER_INCOMPATIBLE_PATCHES
+                              Set to 1 to disable patches in options-file whose targets exclude the resolved APK version.
   AUTO_UPDATE_APKS           Set to 1 to refresh existing APK downloads during build.
   MORPHE_CONTINUE_ON_ERROR   Set to 1 to keep building later targets after a target fails.
   MORPHE_DISABLE_VERSIONED_OUTPUTS

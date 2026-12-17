@@ -110,14 +110,14 @@ export function buildExploreReleaseNotes({
     .sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
 
   const lines = [];
-  lines.push('# MorfMotion — Community Builds (Track B)');
+  lines.push('# MorfMotion — Community Explorer (Track B)');
   lines.push('');
-  lines.push('> ⚠️ **Caution — community builds:** These patched apps come from third-party community repositories and are **not equally tested** like the Track A favourites. Use at your own risk, and expect occasional breakage when upstream apps or patches change.');
+  lines.push('> ⚠️ **Experimental community builds:** These apps are built from third-party community patch repositories and are **not equally tested** like Track A favourites. Install at your own risk; stock-cloning packages (`Hush*`, `Venus`, `PixelBoard`, `microG Maps`, `Chrome Morphe`) coexist safely alongside official apps.');
   lines.push('');
-  lines.push(`- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · arm64-v8a · EN/BN · [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases/latest)${failed.length ? ` · ⚠️ ${failed.length} excluded (details below)` : ''}`);
+  lines.push(`- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · **Target ABI**: \`arm64-v8a\` · **Locales**: EN / BN · [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases/latest)${failed.length ? ` · **Excluded**: ${failed.length}` : ''}`);
   if (certSha256) {
     lines.push('');
-    lines.push('<details><summary>🔐 Signing certificate (SHA-256)</summary>');
+    lines.push('<details><summary>🔐 Release Signing Certificate (SHA-256)</summary>');
     lines.push('');
     lines.push(`\`${certSha256}\``);
     lines.push('');

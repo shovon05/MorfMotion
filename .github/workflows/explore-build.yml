@@ -192,7 +192,7 @@ jobs:
       - name: Build Community batch targets (EN/BN locales only)
         env:
           EXPLORE_CONTINUE_ON_ERROR: "true"
-          APK_SOURCE: apkmirror,apkpure,uptodown,divxland
+          APK_SOURCE: apkmirror,apkpure,uptodown,divxland,apkcombo,googleplay
           APK_VERSION_SOURCE: recommended
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest || false }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.APK_KEYSTORE_PASSWORD }}

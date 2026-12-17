@@ -164,6 +164,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/morphe.mjs tools
 
+      - name: Probe CLI and patch bundle compatibility
+        run: node scripts/compat-probe.mjs --packages com.google.android.youtube,com.google.android.apps.youtube.music,com.reddit.frontpage
+
       - name: Restore signing keystore
         env:
           KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
@@ -202,7 +205,7 @@ jobs:
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
           MORPHE_CLI_VERSION: ${{ inputs.cli_version }}
           MORPHE_PATCHES_VERSION: ${{ inputs.patches_version }}
-          APK_SOURCE: apkmirror,apkpure,uptodown,divxland
+          APK_SOURCE: apkmirror,apkpure,uptodown,divxland,apkcombo,googleplay
           APK_VERSION_SOURCE: ${{ inputs.apk_version_source }}
           APK_FALLBACK_TO_LATEST: ${{ inputs.apk_fallback_to_latest }}
           YOUTUBE_APK_URL: ${{ secrets.YOUTUBE_APK_URL }}
@@ -246,7 +249,7 @@ jobs:
           echo "::warning::Could not push synced app icons after 3 attempts; continuing without them."
 
       - name: Validate release outputs
-        if: ${{ inputs.create_release }}
+        if: ${{ inputs.create_release || inputs.upload_artifact }}
         env:
           BUILD_TARGETS: ${{ inputs.targets }}
           YOUTUBE_ABIS: ${{ inputs.youtube_abis }}
@@ -273,7 +276,7 @@ jobs:
           resolved_patches_tag="$(node -e 'const fs = require("node:fs"); let tag = process.env.PATCHES_VERSION || "stable"; try { tag = JSON.parse(fs.readFileSync(".cache/tools/patches.json", "utf8")).tag || tag; } catch {} process.stdout.write(tag);')"
 
           if [ "$tag" = "auto-release" ]; then
-            release_name="MorfMotion Patched APKs (${release_date} #${GITHUB_RUN_NUMBER})"
+            release_name="MorfMotion — My Favourites (${release_date} #${GITHUB_RUN_NUMBER})"
           else
             release_name="MorfMotion Patched APKs ${resolved_patches_tag} ${release_date} #${GITHUB_RUN_NUMBER}"
           fi
