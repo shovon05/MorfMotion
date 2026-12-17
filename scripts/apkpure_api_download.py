@@ -205,6 +205,25 @@ def pick_variant(variants: list[dict], version_code: str) -> dict | None:
     return None
 
 
+def pick_variant_by_code(variants: list[dict], version_code: str, expect_abi: str = "") -> dict | None:
+    """Pick among same-code tapi variants, preferring one that declares the wanted ABI.
+
+    APKPure republishes a version under several delivery codes, and the same
+    code can appear with different native_code lists; blindly taking the first
+    match handed Discord (351.11) an armeabi-v7a bundle for an arm64-v8a target.
+    """
+    same = [v for v in variants if str(v.get("code")) == str(version_code)]
+    if not same:
+        return None
+    if expect_abi:
+        wanted = expect_abi.lower()
+        for variant in same:
+            declared = [str(a).lower() for a in (variant.get("abis") or [])]
+            if declared and wanted in declared:
+                return variant
+    return same[0]
+
+
 def fetch_range(url: str, user_agent: str, start: str) -> bytes:
     """GET a byte range, following the CDN redirect for a signed URL."""
     request = urllib.request.Request(url, headers={"User-Agent": user_agent, "Range": f"bytes={start}"})
@@ -304,6 +323,12 @@ def bundle_abis_from_file(path: Path) -> set[str]:
         if not members:
             members = [path.name]  # the file itself is an .apk, not a bundle
         for name in members:
+            # ABI config splits (config.arm64_v8a.apk) declare their ABI in the
+            # member name even though their contents carry no lib/ entries.
+            lowered_member = name.replace("\\", "/").lower()
+            for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86"):
+                if lowered_member.startswith("config.") and abi.replace("-", "_") in lowered_member:
+                    abis.add(abi)
             try:
                 if members == [path.name]:
                     inner_bytes = path.read_bytes()
@@ -573,13 +598,17 @@ def main() -> int:
     out_dir.mkdir(parents=True, exist_ok=True)
 
     variant: dict | None = None
+    tapi_variants: list[dict] = []
+    catalog_all: list[dict] = []
     if not args.skip_catalog_check:
         print(f"Querying APKPure tapi API for {args.package_name}...", file=sys.stderr)
         tapi_variants = fetch_tapi_variants(args.package_name, args.abis)
         if tapi_variants:
             print(f"APKPure tapi API returned {len(tapi_variants)} variants.", file=sys.stderr)
             if args.version_code:
-                variant = pick_variant(tapi_variants, args.version_code)
+                variant = pick_variant_by_code(
+                    tapi_variants, args.version_code, args.expect_abi or args.expect_arch
+                )
             elif args.version:
                 variant = pick_variant_by_version(tapi_variants, args.version, args.expect_abi or args.expect_arch)
                 if variant:
@@ -622,6 +651,7 @@ def main() -> int:
             else:
                 catalog_ok = True
                 variants = catalog_variants(body)
+                catalog_all = variants
                 print(f"Catalog lists {len(variants)} downloadable variants.", file=sys.stderr)
                 variant = pick_variant(variants, args.version_code)
             if variant is None and catalog_ok:
@@ -709,15 +739,78 @@ def main() -> int:
             "url": "",
         }
 
-    print(
-        f"Downloading variant {variant['code']} ({variant['fileType']}) "
-        f"for {args.version or 'requested version'}...",
-        file=sys.stderr,
-    )
-    try:
-        path = download_exact(variant, args.package_name, out_dir, int(variant["code"]))
-    except Exception as error:  # noqa: BLE001
-        print(f"{args.app_name}: download failed: {error}", file=sys.stderr)
+    # Download with an ABI gate: the selected variant is tried first, then
+    # same-version tapi alternatives and nearby catalog delivery codes. A
+    # candidate whose bundle provably ships the wrong ABI is deleted and the
+    # next candidate is tried, instead of reporting success with a file the
+    # caller must reject (Discord 351.11 arrived as armeabi-v7a-only).
+    expect_abi = (args.expect_abi or args.expect_arch or "").strip().lower()
+    candidates: list[dict] = [variant]
+    seen_keys = {(str(variant.get("code")), variant.get("url") or "")}
+
+    def _add_candidate(cand: dict) -> None:
+        key = (str(cand.get("code")), cand.get("url") or "")
+        if cand.get("code") and key not in seen_keys:
+            seen_keys.add(key)
+            candidates.append(cand)
+
+    tapi_ver_by_code = {
+        str(v.get("code")): str(v.get("version") or "").strip()
+        for v in tapi_variants
+        if v.get("code") and v.get("version")
+    }
+    if args.version:
+        for cand in pick_variants_by_version(tapi_variants, args.version, expect_abi):
+            _add_candidate(cand)
+    if args.allow_nearby_codes and args.version_code and catalog_all:
+        requested_code = int(args.version_code)
+        nearby = [
+            v for v in catalog_all
+            if 0 < abs(int(v["code"]) - requested_code) <= 10_000
+        ]
+        if args.version:
+            nearby = [
+                v for v in nearby
+                if not tapi_ver_by_code.get(str(v["code"]))
+                or _norm_ver(tapi_ver_by_code[str(v["code"])]) == _norm_ver(args.version)
+            ]
+        nearby.sort(key=lambda v: int(v["code"]), reverse=True)
+        for cand in nearby:
+            _add_candidate(cand)
+
+    path = None
+    failures: list[str] = []
+    for cand in candidates:
+        print(
+            f"Downloading variant {cand['code']} ({cand['fileType']}) "
+            f"for {args.version or 'requested version'}...",
+            file=sys.stderr,
+        )
+        try:
+            cand_path = download_exact(cand, args.package_name, out_dir, int(cand["code"]))
+        except Exception as error:  # noqa: BLE001 - try the next candidate
+            failures.append(f"{cand['code']}: {error}")
+            print(f"{args.app_name}: download of variant {cand['code']} failed: {error}", file=sys.stderr)
+            continue
+        if expect_abi:
+            abis = bundle_abis_from_file(cand_path)
+            if abis and expect_abi not in abis:
+                failures.append(f"{cand['code']}: ships {', '.join(sorted(abis))}, wanted {expect_abi}")
+                print(
+                    f"{args.app_name}: variant {cand['code']} ships {', '.join(sorted(abis))}, "
+                    f"wanted {expect_abi}; trying next candidate...",
+                    file=sys.stderr,
+                )
+                try:
+                    cand_path.unlink()
+                except OSError:
+                    pass
+                continue
+        variant = cand
+        path = cand_path
+        break
+    if path is None:
+        print(f"{args.app_name}: download failed: " + "; ".join(failures), file=sys.stderr)
         return 3
 
     if not path.exists() or path.stat().st_size == 0:

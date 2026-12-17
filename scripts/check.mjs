@@ -579,6 +579,9 @@ try {
   }
   assert.equal(exploreMod.normalizeHexDigest64('B1:66:EC:BB:08:B5:CC:EE:D0:27:12:7F:53:27:50:A2:84:87:F9:3C:0A:CF:E3:E5:77:7B:23:57:74:1B:89:F5').length, 64);
   assert.equal(exploreMod.exploreCatalog.facebook.forceOnDeliveryCodeMismatch, true);
+  assert.equal(exploreMod.appConfigs?.discord?.apkpureSlug, 'discord-talk-chat-hang-out');
+  assert.equal(exploreMod.appConfigs?.spotify?.apkpureSlug, 'spotify-music-and-podcasts');
+  assert.ok(exploreMod.appConfigs.discord.apkpurePage.startsWith('https://apkpure.com/discord-talk-chat-hang-out/'));
   assert.equal(exploreMod.exploreCatalog.pixelboard.requestedVersion, '18.6.3.1002251336-release-arm64-v8a');
   const pbCustomized = exploreMod.applyExploreOptionOverrides(
     [{ patches: { 'Package Rename': { enabled: true, options: { app_display_name: 'PixelBoard', signing_certificate_sha256: null } } } }],
@@ -698,6 +701,35 @@ try {
       'import sys; sys.path.insert(0, "scripts"); import apk_utils as u; assert u.is_kept_locale_split("config.en.apk", {"en","bn"}); assert u.is_kept_locale_split("config.bn.apk", {"en","bn"}); assert u.is_kept_locale_split("config.arm64_v8a.apk", {"en","bn"}); assert not u.is_kept_locale_split("config.de.apk", {"en","bn"}); assert not u.is_kept_locale_split("split_config.fr.apk", {"en","bn"})',
     ], { cwd: root, encoding: 'utf8' });
     assert.equal(localeCheck.status, 0, localeCheck.stderr || 'apk_utils locale test failed');
+
+    // Downloader selection helpers: strict version matching (no near-miss
+    // 9.2.4.2644 -> 9.2.4.2659) and ABI-aware tapi variant picks. Third-party
+    // imports are stubbed so this runs with a bare stdlib interpreter too.
+    const downloaderCheck = spawnSync(checkPyBin, [
+      '-c',
+      'import sys, types\n'
+      + 'for _n in ("bs4", "requests", "cloudscraper"):\n'
+      + '    sys.modules.setdefault(_n, types.ModuleType(_n))\n'
+      + 'sys.modules["bs4"].BeautifulSoup = object\n'
+      + '_pkg = types.ModuleType("apkpure")\n'
+      + '_sub = types.ModuleType("apkpure.apkpure")\n'
+      + 'class _ApkPure: pass\n'
+      + '_sub.ApkPure = _ApkPure\n'
+      + '_pkg.apkpure = _sub\n'
+      + 'sys.modules["apkpure"] = _pkg\n'
+      + 'sys.modules["apkpure.apkpure"] = _sub\n'
+      + 'sys.path.insert(0, "scripts")\n'
+      + 'import apkpure_download as web\n'
+      + 'vs = [{"version": "9.2.4.2659", "version_code": "1", "file_type": "APK", "download_link": ""}]\n'
+      + 'assert web.select_version(vs, "9.2.4.2644") is None, "near-miss version must not match"\n'
+      + 'assert web.select_version(vs, "9.2.4") is not None, "prefix request should match"\n'
+      + 'assert web.select_version(vs, "9.2.4.2659") is not None\n'
+      + 'import apkpure_api_download as api\n'
+      + 'variants = [{"code": "351011", "version": "351.11 - Stable", "fileType": "XAPK", "url": "u1", "abis": ["armeabi-v7a"]}, {"code": "351011", "version": "351.11 - Stable", "fileType": "XAPK", "url": "u2", "abis": ["arm64-v8a"]}]\n'
+      + 'picked = api.pick_variant_by_code(variants, "351011", "arm64-v8a")\n'
+      + 'assert picked["url"] == "u2", picked\n',
+    ], { cwd: root, encoding: 'utf8' });
+    assert.equal(downloaderCheck.status, 0, downloaderCheck.stderr || 'downloader helper test failed');
   }
 
   pass('unit:release-and-patch-helpers');

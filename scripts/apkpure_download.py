@@ -394,6 +394,7 @@ def select_version(versions: list[dict[str, str]], requested: str) -> dict[str, 
         v = v.lower().strip()
         v = re.sub(r'[-_]', '.', v)
         v = re.sub(r'\b(release|stable|beta|alpha|ripped|prod|final|android)\b', '', v)
+        v = re.sub(r'\s+', '', v)
         v = re.sub(r'\.+', '.', v)
         v = v.strip('.')
         return v
@@ -405,17 +406,18 @@ def select_version(versions: list[dict[str, str]], requested: str) -> dict[str, 
         if clean(item["version"]) == clean_requested:
             return item
 
-    # Base version match (first 3 digit parts)
+    # Prefix match only: accept a listed version whose numeric parts extend
+    # the request ("9.2.4" -> "9.2.4.2644"), never one that merely shares the
+    # first parts with a different trailing component ("9.2.4.2644" must not
+    # match "9.2.4.2659"). Patches pin exact builds; a near-miss download
+    # silently yields zero compatible patches downstream, whereas returning
+    # None here lets the caller fall through to the tapi/catalog API.
     req_parts = [p for p in clean_requested.split('.') if p.isdigit()]
-    if req_parts:
+    if len(req_parts) >= 2:
         for item in versions:
             item_parts = [p for p in clean(item["version"]).split('.') if p.isdigit()]
-            if item_parts:
-                min_len = min(len(req_parts), len(item_parts))
-                if min_len >= 3 and req_parts[:3] == item_parts[:3]:
-                    return item
-                if min_len >= 2 and req_parts[:min_len] == item_parts[:min_len]:
-                    return item
+            if len(item_parts) >= len(req_parts) and item_parts[:len(req_parts)] == req_parts:
+                return item
 
     return None
 

@@ -10,6 +10,7 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 import zipfile
 from pathlib import Path
 from urllib.error import HTTPError, URLError
@@ -661,6 +662,24 @@ def soup_from_url(url: str, referer: str = "") -> BeautifulSoup:
     return BeautifulSoup(text, "html.parser")
 
 
+_APKMIRROR_WARMED = False
+
+
+def _warm_curl_session() -> None:
+    """Visit the APKMirror homepage once so the curl session carries the
+    anti-bot cookies Cloudflare sets for well-behaved browser-like clients;
+    cold sessions straight onto deep version URLs are challenged more often.
+    """
+    global _APKMIRROR_WARMED
+    if _APKMIRROR_WARMED or CURL_SESSION is None:
+        return
+    _APKMIRROR_WARMED = True
+    try:
+        CURL_SESSION.get(f"{BASE_URL}/", timeout=30, allow_redirects=True)
+    except Exception:
+        pass
+
+
 def open_url(url: str, referer: str = "", accept: str | None = None):
     headers = dict(HEADERS)
     if referer:
@@ -669,15 +688,19 @@ def open_url(url: str, referer: str = "", accept: str | None = None):
         headers["Accept"] = accept
 
     if CURL_SESSION is not None:
-        try:
-            response = CURL_SESSION.get(url, headers=_curl_headers(headers), timeout=90, allow_redirects=True)
-            if response.status_code == 200:
-                text_head = response.text[:2000]
-                if "Enable JavaScript and cookies to continue" not in text_head and "Just a moment..." not in text_head:
-                    return _ResponseAdapter(response, response.content)
-            print(f"curl_cffi fallback got HTTP {response.status_code} for {url}", file=sys.stderr)
-        except Exception as exc:
-            print(f"curl_cffi fallback failed for {url}: {exc}", file=sys.stderr)
+        _warm_curl_session()
+        for attempt in range(2):
+            try:
+                response = CURL_SESSION.get(url, headers=_curl_headers(headers), timeout=90, allow_redirects=True)
+                if response.status_code == 200:
+                    text_head = response.text[:2000]
+                    if "Enable JavaScript and cookies to continue" not in text_head and "Just a moment..." not in text_head:
+                        return _ResponseAdapter(response, response.content)
+                print(f"curl_cffi fallback got HTTP {response.status_code} for {url}", file=sys.stderr)
+            except Exception as exc:
+                print(f"curl_cffi fallback failed for {url}: {exc}", file=sys.stderr)
+            if attempt == 0:
+                time.sleep(2)
 
     try:
         return urlopen(Request(url, headers=headers), timeout=60)
