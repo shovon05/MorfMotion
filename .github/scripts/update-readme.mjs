@@ -104,6 +104,7 @@ const FEATURED_PICKS = [
     icon: "discord",
     prefix: "discord_",
     patchesRepo: "skmedix/Neptune-Patches",
+    inAppPreset: "presets/Discord.json",
     presetNote: "In-app: Settings → Neptune",
   },
   {
@@ -220,7 +221,8 @@ export function renderReadmeSections({
     const dlCell = assetName
       ? `[**[⬇️ Download APK]**](https://github.com/${repo}/releases/download/explore-release/${encodeURIComponent(assetName)})`
       : `[Explorer Release](https://github.com/${repo}/releases/tag/explore-release)`;
-    const repoCell = `[${pick.patchesRepo}](https://github.com/${pick.patchesRepo})<br><sub>${pick.presetNote}</sub>`;
+    const presetLink = pick.inAppPreset ? `<br>[📋 In-App Preset](${pick.inAppPreset})` : "";
+    const repoCell = `[${pick.patchesRepo}](https://github.com/${pick.patchesRepo})${presetLink}<br><sub>${pick.presetNote}</sub>`;
 
     pickLines.push(`| ${appCell} | \`${version}\` | ${dlCell} | ${repoCell} |`);
   }
