@@ -1,110 +1,110 @@
 {
-  "updatedAt": "2026-12-17T21:19:27.158Z",
+  "updatedAt": "2026-12-18T04:57:59.392Z",
   "repos": {
     "Akshayykadam/PixelBoard": {
       "tag": "1.4.2",
       "url": "https://github.com/Akshayykadam/PixelBoard/releases/tag/1.4.2",
-      "checkedAt": "2026-12-17T19:30:28.284Z"
+      "checkedAt": "2026-12-18T04:57:50.759Z"
     },
     "RookieEnough/De-Vanced": {
       "tag": "v1.6.6",
       "url": "https://github.com/RookieEnough/De-Vanced/releases/tag/v1.6.6",
-      "checkedAt": "2026-12-17T19:30:30.295Z"
+      "checkedAt": "2026-12-18T04:57:52.580Z"
     },
     "SysAdminDoc/HushFacebook": {
       "tag": "v0.28.0",
       "url": "https://github.com/SysAdminDoc/HushFacebook/releases/tag/v0.28.0",
-      "checkedAt": "2026-12-17T19:30:30.659Z"
+      "checkedAt": "2026-12-18T04:57:52.897Z"
     },
     "SysAdminDoc/HushFeed": {
       "tag": "v0.88.0",
       "url": "https://github.com/SysAdminDoc/HushFeed/releases/tag/v0.88.0",
-      "checkedAt": "2026-12-17T19:30:30.823Z"
+      "checkedAt": "2026-12-18T04:57:53.035Z"
     },
     "SysAdminDoc/HushGram": {
       "tag": "v0.0.26",
       "url": "https://github.com/SysAdminDoc/HushGram/releases/tag/v0.0.26",
-      "checkedAt": "2026-12-17T19:30:30.984Z"
+      "checkedAt": "2026-12-18T04:57:53.218Z"
     },
     "SysAdminDoc/HushMessenger": {
       "tag": "v0.33.0",
       "url": "https://github.com/SysAdminDoc/HushMessenger/releases/tag/v0.33.0",
-      "checkedAt": "2026-12-17T19:30:31.185Z"
+      "checkedAt": "2026-12-18T04:57:53.356Z"
     },
     "SysAdminDoc/HushPinterest": {
       "tag": "v0.0.17",
       "url": "https://github.com/SysAdminDoc/HushPinterest/releases/tag/v0.0.17",
-      "checkedAt": "2026-12-17T19:30:31.319Z"
+      "checkedAt": "2026-12-18T04:57:53.500Z"
     },
     "SysAdminDoc/HushTelegram": {
       "tag": "v0.0.29",
       "url": "https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29",
-      "checkedAt": "2026-12-17T19:30:31.544Z"
+      "checkedAt": "2026-12-18T04:57:53.644Z"
     },
     "SysAdminDoc/HushThreads": {
       "tag": "v0.0.20",
       "url": "https://github.com/SysAdminDoc/HushThreads/releases/tag/v0.0.20",
-      "checkedAt": "2026-12-17T19:30:31.694Z"
+      "checkedAt": "2026-12-18T04:57:53.787Z"
     },
     "VenusIsJaded/Venus-Patches": {
       "tag": "v1.21.1",
       "url": "https://github.com/VenusIsJaded/Venus-Patches/releases/tag/v1.21.1",
-      "checkedAt": "2026-12-17T19:30:31.939Z"
+      "checkedAt": "2026-12-18T04:57:53.939Z"
     },
     "arandomhooman/hoomans-morphe-patches": {
       "tag": "v1.54.0",
       "url": "https://github.com/arandomhooman/hoomans-morphe-patches/releases/tag/v1.54.0",
-      "checkedAt": "2026-12-17T19:30:32.468Z"
+      "checkedAt": "2026-12-18T04:57:54.412Z"
     },
     "bearinmindcat/morphe-patches": {
       "tag": "v2.10.4",
       "url": "https://github.com/bearinmindcat/morphe-patches/releases/tag/v2.10.4",
-      "checkedAt": "2026-12-17T19:30:32.641Z"
+      "checkedAt": "2026-12-18T04:57:54.594Z"
     },
     "crimera/piko": {
       "tag": "v3.12.0",
       "url": "https://github.com/crimera/piko/releases/tag/v3.12.0",
-      "checkedAt": "2026-12-17T19:30:33.472Z"
+      "checkedAt": "2026-12-18T04:57:55.388Z"
     },
     "heval99/Heval-Morphe-Patches": {
       "tag": "v3.4.0",
       "url": "https://github.com/heval99/Heval-Morphe-Patches/releases/tag/v3.4.0",
-      "checkedAt": "2026-12-17T19:30:34.259Z"
+      "checkedAt": "2026-12-18T04:57:56.187Z"
     },
     "hxreborn/morphe-patches": {
       "tag": "v1.107.0",
       "url": "https://github.com/hxreborn/morphe-patches/releases/tag/v1.107.0",
-      "checkedAt": "2026-12-17T19:30:35.185Z"
+      "checkedAt": "2026-12-18T04:57:56.880Z"
     },
     "kondratjev/morphe-patches": {
       "tag": "v1.30.1",
       "url": "https://github.com/kondratjev/morphe-patches/releases/tag/v1.30.1",
-      "checkedAt": "2026-12-17T19:30:35.725Z"
+      "checkedAt": "2026-12-18T04:57:57.339Z"
     },
     "matthewclso/chrome-morphe": {
       "tag": "v0.5.1",
       "url": "https://github.com/matthewclso/chrome-morphe/releases/tag/v0.5.1",
-      "checkedAt": "2026-12-17T19:30:35.947Z"
+      "checkedAt": "2026-12-18T04:57:57.491Z"
     },
     "mich111discord/MightyMichs-Patches": {
       "tag": "v1.21.1",
       "url": "https://github.com/mich111discord/MightyMichs-Patches/releases/tag/v1.21.1",
-      "checkedAt": "2026-12-17T19:30:36.146Z"
+      "checkedAt": "2026-12-18T04:57:57.640Z"
     },
     "rushiforai/morphe-patches": {
       "tag": "v1.24.0",
       "url": "https://github.com/rushiforai/morphe-patches/releases/tag/v1.24.0",
-      "checkedAt": "2026-12-17T19:30:36.889Z"
+      "checkedAt": "2026-12-18T04:57:58.225Z"
     },
     "spicetify/morphe-patches": {
       "tag": "v1.4.0",
       "url": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0",
-      "checkedAt": "2026-12-17T19:30:37.715Z"
+      "checkedAt": "2026-12-18T04:57:58.693Z"
     },
     "wchill/patcheddit": {
       "tag": "v2.7.0",
       "url": "https://github.com/wchill/patcheddit/releases/tag/v2.7.0",
-      "checkedAt": "2026-12-17T19:30:38.388Z"
+      "checkedAt": "2026-12-18T04:57:59.203Z"
     }
   },
   "targets": {
