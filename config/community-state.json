@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-18T06:57:38.672Z",
+  "updatedAt": "2026-12-18T07:00:39.988Z",
   "repos": {
     "Akshayykadam/PixelBoard": {
       "tag": "1.4.2",
@@ -605,13 +605,13 @@
       "updatedAt": "2026-12-18T06:23:15.625Z"
     },
     "discord": {
-      "patchesRepo": "VenusIsJaded/Venus-Patches",
-      "patchesTag": "stable",
+      "patchesRepo": "skmedix/Neptune-Patches",
+      "patchesTag": "v1.22.3",
       "packageName": "com.discord",
-      "appVersion": "—",
-      "artifactName": "—",
-      "status": "failed",
-      "updatedAt": "2026-12-18T06:23:15.625Z"
+      "appVersion": "358.15 - Stable",
+      "artifactName": "discord_358.15---Stable.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-18T07:00:39.988Z"
     },
     "x-twitter": {
       "patchesRepo": "crimera/piko",
@@ -632,13 +632,13 @@
       "updatedAt": "2026-12-18T06:23:15.625Z"
     },
     "duolingo": {
-      "patchesRepo": "mich111discord/MightyMichs-Patches",
-      "patchesTag": "stable",
+      "patchesRepo": "k4z3x0r/kazexor-patches",
+      "patchesTag": "v1.158.0",
       "packageName": "com.duolingo",
-      "appVersion": "—",
-      "artifactName": "—",
-      "status": "skipped",
-      "updatedAt": "2026-12-18T06:23:15.625Z"
+      "appVersion": "6.109.5",
+      "artifactName": "duolingo_6.109.5.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-18T07:00:39.988Z"
     },
     "chrome": {
       "patchesRepo": "matthewclso/chrome-morphe",
@@ -3312,6 +3312,15 @@
       "artifactName": "nytimes-crossword_6.41.0.apk",
       "status": "ready",
       "updatedAt": "2026-12-18T06:23:15.625Z"
+    },
+    "google-photos-aurora": {
+      "patchesRepo": "k4z3x0r/kazexor-patches",
+      "patchesTag": "v1.158.0",
+      "packageName": "com.google.android.apps.photos",
+      "appVersion": "8.4.0.1038368332",
+      "artifactName": "google-photos-aurora_8.4.0.1038368332.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-18T07:00:39.988Z"
     }
   }
 }
