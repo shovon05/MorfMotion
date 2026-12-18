@@ -306,6 +306,19 @@ jobs:
         run: |
           if [ "$CREATE_RELEASE" = "true" ]; then
             node .github/scripts/publish-explore-release.mjs --dir explore-artifacts --tag explore-release --repo "$GITHUB_REPOSITORY"
+            node .github/scripts/update-readme.mjs --from-gh || echo "::warning::README companion pick refresh failed; continuing."
+            git add README.md
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(docs): refresh README companion picks from explore-release"
+              for attempt in 1 2 3; do
+                if git push origin HEAD:main; then
+                  break
+                fi
+                echo "README push attempt $attempt failed; rebasing onto latest main..."
+                git pull --rebase origin main || git rebase --abort
+                sleep 3
+              done
+            fi
           else
             node .github/scripts/publish-explore-release.mjs --dir explore-artifacts --tag explore-release --dry-run
           fi

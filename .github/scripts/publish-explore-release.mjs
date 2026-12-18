@@ -3,7 +3,7 @@
 // strictly to `explore-release` (never modifying `auto-release`).
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,6 +54,51 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
       failedCount: undefined,
       microgRequired: Boolean(spec.microgRequired),
       notes: desc,
+      status: 'ready',
+      builtAt: null,
+    });
+  }
+  return records;
+}
+
+export function parseExploreCatalog(catalogMd, specs = [], existingAssets = []) {
+  const byLabel = new Map();
+  for (const s of specs) {
+    if (s?.label) byLabel.set(s.label, s);
+    if (s?.clonedAppName) byLabel.set(s.clonedAppName, s);
+  }
+  const assetSet = new Set(existingAssets.map((a) => String(a)));
+  const readySection = String(catalogMd || '').split(/\n##\s+Excluded/i)[0] || '';
+  const records = [];
+  for (const line of readySection.split('\n')) {
+    if (!line.startsWith('| [')) continue;
+    const cols = line.split('|').slice(1, -1).map((c) => c.trim());
+    if (cols.length < 7) continue;
+    const labelM = cols[0].match(/^\[([^\]]+)\]/);
+    if (!labelM) continue;
+    const spec = byLabel.get(labelM[1]);
+    if (!spec || records.some((r) => r.id === spec.id)) continue;
+    const artifact = cols[5].replace(/^`|`$/g, '');
+    if (!artifact || artifact === '—' || !assetSet.has(artifact)) continue;
+    const patchM = cols[2].match(/\[[^\]]+`([^`]+)`\]\((https?:[^)]+)\)/);
+    const ver = cols[3].replace(/^`|`$/g, '');
+    const usageM = cols[4].match(/(\d+)\s*\/\s*❌\s*(\d+)/);
+    const sha = cols[6].replace(/^`|`$/g, '');
+    records.push({
+      id: spec.id,
+      label: spec.label,
+      packageName: spec.packageName,
+      effectivePackageName: spec.clonedPackageName || spec.packageName,
+      patchesRepo: spec.patchesRepo,
+      patchesTag: patchM ? patchM[1] : 'stable',
+      patchesUrl: patchM ? patchM[2] : `https://github.com/${spec.patchesRepo}/releases`,
+      appVersion: ver || '—',
+      artifactName: artifact,
+      appliedCount: usageM ? Number(usageM[1]) : undefined,
+      failedCount: usageM ? Number(usageM[2]) : undefined,
+      sha256: sha && sha !== '—' ? sha : undefined,
+      microgRequired: Boolean(spec.microgRequired),
+      notes: spec.notes || '',
       status: 'ready',
       builtAt: null,
     });
@@ -342,7 +387,20 @@ async function main() {
     existingAssets = (existing.assets || []).map((a) => a.name).filter(Boolean);
     try {
       const { allExploreSpecs } = await import('../../scripts/explore-builder.mjs');
-      existingRecords = parseExistingReadyRows(existing.body || '', allExploreSpecs(), existingAssets);
+      const specs = allExploreSpecs();
+      let catalogParsed = [];
+      if (existingAssets.includes('EXPLORE_CATALOG.md')) {
+        const tmpCatalog = '.existing-explore-catalog.md';
+        try { unlinkSync(tmpCatalog); } catch {}
+        const dlOut = gh(['release', 'download', releaseTag, ...repoArgs, '-p', 'EXPLORE_CATALOG.md', '-O', tmpCatalog, '--clobber'], { allowFailure: true });
+        if (dlOut !== null && existsSync(tmpCatalog)) {
+          catalogParsed = parseExploreCatalog(readFileSync(tmpCatalog, 'utf8'), specs, existingAssets);
+        }
+        try { unlinkSync(tmpCatalog); } catch {}
+      }
+      const bodyParsed = parseExistingReadyRows(existing.body || '', specs, existingAssets);
+      const seenExisting = new Set(catalogParsed.map((r) => r.id));
+      existingRecords = [...catalogParsed, ...bodyParsed.filter((r) => !seenExisting.has(r.id))];
     } catch {
       existingRecords = [];
     }

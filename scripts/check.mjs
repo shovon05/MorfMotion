@@ -916,6 +916,13 @@ try {
   });
   assert.ok(sha256Text.includes('auto-app-319_10.319.0.apk'));
   assert.ok(catalogMd.includes('Failed App 119'));
+  const losslesslyRestored = pubExplore.parseExploreCatalog(
+    catalogMd,
+    hugeReady.map((r) => ({ id: r.id, label: r.label, packageName: r.packageName, patchesRepo: r.patchesRepo })),
+    hugeReady.map((r) => r.artifactName),
+  );
+  assert.equal(losslesslyRestored.length, 320);
+  assert.equal(losslesslyRestored[319].sha256, 'a'.repeat(64));
 
   // Oversized auto-discovered batches must deterministically shard into bounded slices.
   const manyAuto = [
@@ -935,6 +942,29 @@ try {
   assert.equal(sharded.filter((s) => s.batch === 'community-auto-demo-2').length, 20);
   assert.equal(sharded.filter((s) => s.batch === 'community-auto-demo-3').length, 5);
   assert.equal(sharded.filter((s) => s.batch === 'community-auto-small').length, 5);
+
+  const readmeMod = await import(pathToFileURL(join(root, '.github/scripts/update-readme.mjs')).href);
+  const readmeText = readFileSync(join(root, 'README.md'), 'utf8');
+  assert.ok(readmeText.includes(readmeMod.FAVS_START) && readmeText.includes(readmeMod.FAVS_END), 'README missing FAVS markers');
+  assert.ok(readmeText.includes(readmeMod.PICKS_START) && readmeText.includes(readmeMod.PICKS_END), 'README missing PICKS markers');
+  const renderedReadme = readmeMod.renderReadmeSections({
+    trackAAssets: ['youtube_21.35.448.apk', 'microg-re_7.6.2.apk'],
+    trackBAssets: ['discord_358.15---Stable.apk', 'google-photos-aurora_8.4.0.1038368332.apk'],
+  });
+  assert.ok(renderedReadme.favsBlock.includes('/releases/download/auto-release/youtube_21.35.448.apk'));
+  assert.ok(renderedReadme.favsBlock.includes('presets/YouTube.txt'));
+  assert.ok(renderedReadme.picksBlock.includes('/releases/download/explore-release/discord_358.15---Stable.apk'));
+  assert.ok(renderedReadme.picksBlock.includes('google-photos-aurora_8.4.0.1038368332.apk'));
+
+  const discordSpec = exploreMod.exploreCatalog.discord;
+  const duolingoSpec = exploreMod.exploreCatalog.duolingo;
+  const auroraSpec = exploreMod.exploreCatalog['google-photos-aurora'];
+  assert.equal(discordSpec?.patchesRepo, 'skmedix/Neptune-Patches');
+  assert.equal(discordSpec?.clonedPackageName, 'com.discord.neptune');
+  assert.equal(duolingoSpec?.patchesRepo, 'k4z3x0r/kazexor-patches');
+  assert.ok(!duolingoSpec?.ciSkipReason, 'Duolingo should no longer be skipped on CI');
+  assert.equal(auroraSpec?.patchesRepo, 'k4z3x0r/kazexor-patches');
+  assert.equal(auroraSpec?.clonedPackageName, 'com.google.android.apps.photos.aurora');
 
   pass('unit:release-and-patch-helpers');
 } catch (err) {

@@ -721,11 +721,12 @@ jobs:
           fs.writeFileSync(path, JSON.stringify(state, null, 2) + "\n");
           console.log(`record-state: recorded ${recorded} successful builder group(s).`);
           NODE
+          GH_TOKEN="${{ github.token }}" node .github/scripts/update-readme.mjs --from-gh || echo "::warning::README front-page link sync failed; continuing."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/patch-versions.json
+          git add config/patch-versions.json README.md
           if ! git diff --cached --quiet; then
-            git commit -m "chore(config): record successful build state"
+            git commit -m "chore(config): record successful build state & refresh README links"
             for attempt in 1 2 3; do
               if git push origin HEAD:main; then
                 break

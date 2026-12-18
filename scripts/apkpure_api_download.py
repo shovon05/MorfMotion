@@ -792,6 +792,20 @@ def main() -> int:
             failures.append(f"{cand['code']}: {error}")
             print(f"{args.app_name}: download of variant {cand['code']} failed: {error}", file=sys.stderr)
             continue
+        if args.version:
+            xapk_ver = bundle_version_from_file(cand_path)
+            if xapk_ver and _norm_ver(xapk_ver) != _norm_ver(args.version):
+                failures.append(f"{cand['code']}: version {xapk_ver} != {args.version}")
+                print(
+                    f"{args.app_name}: variant {cand['code']} ships version {xapk_ver}, "
+                    f"wanted {args.version}; trying next candidate...",
+                    file=sys.stderr,
+                )
+                try:
+                    cand_path.unlink()
+                except OSError:
+                    pass
+                continue
         if expect_abi:
             abis = bundle_abis_from_file(cand_path)
             if abis and expect_abi not in abis:
