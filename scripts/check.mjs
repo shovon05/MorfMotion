@@ -875,6 +875,67 @@ try {
     assert.ok(verMatch?.[1], `versionExtractionRegEx failed for ${app.id}`);
   }
 
+  // Huge Track B runs must stay safely under GitHub's 125,000-character release body cap.
+  const hugeReady = Array.from({ length: 320 }, (_, i) => ({
+    id: `auto-app-${String(i).padStart(3, '0')}`,
+    label: `Auto Discovered Application ${i}`,
+    packageName: `com.example.auto${i}`,
+    patchesRepo: 'rushiforai/morphe-patches',
+    patchesTag: 'v1.23.1',
+    patchesUrl: 'https://github.com/rushiforai/morphe-patches/releases/tag/v1.23.1',
+    appVersion: `10.${i}.0`,
+    artifactName: `auto-app-${String(i).padStart(3, '0')}_10.${i}.0.apk`,
+    sizeMb: '45.0 MB',
+    sha256: 'a'.repeat(64),
+    notes: `Auto-discovered app #${i} with ad removal and extra options.`,
+    status: 'ready',
+  }));
+  const hugeFailed = Array.from({ length: 120 }, (_, i) => ({
+    id: `fail-app-${i}`,
+    label: `Failed App ${i}`,
+    packageName: `com.example.fail${i}`,
+    patchesRepo: 'heval99/Heval-Morphe-Patches',
+    error: 'No compatible download mirror found after retrying all configured providers.',
+    status: 'failed',
+  }));
+  const cappedExploreMd = pubExplore.buildExploreReleaseNotes({
+    manifests: [{ records: [...hugeReady, ...hugeFailed] }],
+    certSha256: 'B1:66',
+  });
+  assert.ok(cappedExploreMd.length <= pubExplore.MAX_RELEASE_BODY_CHARS, `Explore body exceeded cap: ${cappedExploreMd.length}`);
+  assert.ok(cappedExploreMd.includes('SHA256SUMS.txt'));
+  assert.ok(cappedExploreMd.includes('EXPLORE_CATALOG.md'));
+  const reparsedCompact = pubExplore.parseExistingReadyRows(
+    cappedExploreMd,
+    hugeReady.slice(0, 5),
+    hugeReady.slice(0, 5).map((r) => r.artifactName),
+  );
+  assert.equal(reparsedCompact.length, 5);
+  const { sha256Text, catalogMd } = pubExplore.buildExploreCompanionDocs({
+    manifests: [{ records: [...hugeReady, ...hugeFailed] }],
+  });
+  assert.ok(sha256Text.includes('auto-app-319_10.319.0.apk'));
+  assert.ok(catalogMd.includes('Failed App 119'));
+
+  // Oversized auto-discovered batches must deterministically shard into bounded slices.
+  const manyAuto = [
+    { id: 'curated-1', batch: 'hush-meta' },
+    ...Array.from({ length: 45 }, (_, i) => ({
+      id: `auto-${String(i).padStart(2, '0')}`,
+      batch: 'community-auto-demo',
+    })),
+    ...Array.from({ length: 5 }, (_, i) => ({
+      id: `small-${i}`,
+      batch: 'community-auto-small',
+    })),
+  ];
+  const sharded = discoverMod.shardAutoBatches(manyAuto, 20);
+  assert.equal(sharded[0].batch, 'hush-meta');
+  assert.equal(sharded.filter((s) => s.batch === 'community-auto-demo-1').length, 20);
+  assert.equal(sharded.filter((s) => s.batch === 'community-auto-demo-2').length, 20);
+  assert.equal(sharded.filter((s) => s.batch === 'community-auto-demo-3').length, 5);
+  assert.equal(sharded.filter((s) => s.batch === 'community-auto-small').length, 5);
+
   pass('unit:release-and-patch-helpers');
 } catch (err) {
   fail('unit:release-and-patch-helpers', err.message);

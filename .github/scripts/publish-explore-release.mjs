@@ -61,14 +61,11 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
   return records;
 }
 
-export function buildExploreReleaseNotes({
-  manifests = [],
-  existingRecords = [],
-  certSha256 = '',
-  builtAt = new Date().toUTCString(),
-  repoSlug = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion',
-  tag = 'explore-release',
-} = {}) {
+export const MAX_RELEASE_BODY_CHARS = 115000;
+const UPLOAD_BATCH_SIZE = 20;
+const COMPANION_ASSETS = new Set(['SHA256SUMS.txt', 'EXPLORE_CATALOG.md']);
+
+function mergeExploreRecords({ manifests = [], existingRecords = [] } = {}) {
   const byId = new Map();
   for (const manifest of manifests) {
     for (const r of manifest?.records || []) {
@@ -87,13 +84,75 @@ export function buildExploreReleaseNotes({
       byId.set(r.id, { ...r, notes: `${r.notes || ''} ⚠️ Latest rebuild failed — showing last working build.`.trim() });
     }
   }
-  const fmtDate = (value) => {
-    if (value === null) return '—';
-    const d = value ? new Date(value) : new Date(builtAt);
-    return Number.isNaN(d.getTime())
-      ? '—'
-      : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const records = [...byId.values()];
+  return {
+    ready: records.filter((r) => r.status === 'ready').sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id))),
+    failed: records.filter((r) => r.status !== 'ready').sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id))),
   };
+}
+
+function fmtUtcDate(value, fallbackBuiltAt) {
+  if (value === null) return '—';
+  const d = value ? new Date(value) : new Date(fallbackBuiltAt);
+  return Number.isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+}
+
+export function buildExploreCompanionDocs({
+  manifests = [],
+  existingRecords = [],
+  certSha256 = '',
+  builtAt = new Date().toUTCString(),
+  repoSlug = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion',
+  tag = 'explore-release',
+} = {}) {
+  const { ready, failed } = mergeExploreRecords({ manifests, existingRecords });
+  const sortedByArtifact = [...ready].sort((a, b) => String(a.artifactName).localeCompare(String(b.artifactName)));
+  const sha256Text = sortedByArtifact
+    .filter((item) => item.sha256 && item.artifactName && item.artifactName !== '—')
+    .map((item) => `${item.sha256}  ${item.artifactName}`)
+    .join('\n') + '\n';
+
+  const catLines = [
+    '# MorfMotion — Community Explorer Full Catalog',
+    '',
+    `- **Built**: ${fmtUtcDate(builtAt, builtAt)} · **Ready**: ${ready.length} · **Excluded**: ${failed.length}`,
+    ...(certSha256 ? [`- **Signing Certificate (SHA-256)**: \`${certSha256}\``] : []),
+    '',
+    '| App | Package | Patch Repo | Version | Usage | Artifact | SHA-256 |',
+    '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |',
+  ];
+  for (const item of ready) {
+    const pkg = item.effectivePackageName || item.packageName || '—';
+    const downloadUrl = item.artifactName && item.artifactName !== '—'
+      ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
+      : '';
+    const appLink = downloadUrl ? `[${item.label}](${downloadUrl})` : item.label;
+    const usage = typeof item.appliedCount === 'number' ? `✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '—';
+    catLines.push(`| ${appLink} | \`${pkg}\` | [${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl}) | \`${item.appVersion}\` | ${usage} | \`${item.artifactName || '—'}\` | \`${item.sha256 || '—'}\` |`);
+  }
+  if (failed.length) {
+    catLines.push('', '## Excluded / Skipped Targets', '', '| App | Package | Repo | Reason |', '| :--- | :--- | :--- | :--- |');
+    for (const item of failed) {
+      const pkg = item.effectivePackageName || item.packageName || '—';
+      catLines.push(`| ${item.label} | \`${pkg}\` | ${item.patchesRepo} | ${String(item.error || 'Build or verification failed').replace(/\|/g, '/')} |`);
+    }
+  }
+  return { sha256Text, catalogMd: `${catLines.join('\n')}\n` };
+}
+
+export function buildExploreReleaseNotes({
+  manifests = [],
+  existingRecords = [],
+  certSha256 = '',
+  builtAt = new Date().toUTCString(),
+  repoSlug = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion',
+  tag = 'explore-release',
+  maxChars = MAX_RELEASE_BODY_CHARS,
+} = {}) {
+  const { ready, failed } = mergeExploreRecords({ manifests, existingRecords });
+  const fmtDate = (value) => fmtUtcDate(value, builtAt);
   const presetLinkFor = (id) => {
     if (!existsSync('presets')) return '';
     const file = readdirSync('presets').find((f) => f.toLowerCase() === `${String(id).toLowerCase()}.txt`);
@@ -101,87 +160,118 @@ export function buildExploreReleaseNotes({
       ? ` <a href="https://github.com/${repoSlug}/blob/main/presets/${encodeURIComponent(file)}">📋 ${file.replace(/\.txt$/i, '')} preset</a>`
       : '';
   };
-  const records = [...byId.values()];
-  const ready = records
-    .filter((r) => r.status === 'ready')
-    .sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
-  const failed = records
-    .filter((r) => r.status !== 'ready')
-    .sort((a, b) => String(a.label || a.id).localeCompare(String(b.label || b.id)));
 
-  const lines = [];
-  lines.push('# MorfMotion — Community Explorer (Track B)');
-  lines.push('');
-  lines.push('> ⚠️ **Experimental community builds:** These apps are built from third-party community patch repositories and are **not equally tested** like Track A favourites. Install at your own risk; stock-cloning packages (`Hush*`, `Venus`, `PixelBoard`, `microG Maps`, `Chrome Morphe`) coexist safely alongside official apps.');
-  lines.push('');
-  lines.push(`- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · **Target ABI**: \`arm64-v8a\` · **Locales**: EN / BN · [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases/latest)${failed.length ? ` · **Excluded**: ${failed.length}` : ''}`);
-  if (certSha256) {
-    lines.push('');
-    lines.push('<details><summary>🔐 Release Signing Certificate (SHA-256)</summary>');
-    lines.push('');
-    lines.push(`\`${certSha256}\``);
-    lines.push('');
-    lines.push('</details>');
-  }
-  lines.push('');
-
-  if (ready.length) {
-    lines.push('| App | Patch | Software Version | Description |');
-    lines.push('| :--- | :--- | :--- | :--- |');
-    for (const item of ready) {
-      const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
-        ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
-        : '📱';
-      const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
-      const pkg = item.effectivePackageName || item.packageName;
-      const downloadUrl = item.artifactName && item.artifactName !== '—'
-        ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
-        : '';
-      const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
-      const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${item.label}</strong></a>` : `<strong>${item.label}</strong>`;
-      const microgPart = item.microgRequired
-        ? '<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>'
-        : '';
-      const appCell = `${iconPart}${presetLinkFor(item.id)}<br>${namePart}${pkg ? `<br><code>${pkg}</code>` : ''}${microgPart}`;
-      const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
-      const patchCell = `${patchLink}${usage}<br>Built ${fmtDate(item.builtAt)}`;
-      lines.push(
-        `| ${appCell} | ${patchCell} | \`${item.appVersion}\` | ${cleanShortDescription(item)} |`,
-      );
+  const renderHeader = () => {
+    const h = [
+      '# MorfMotion — Community Explorer (Track B)',
+      '',
+      '> ⚠️ **Experimental community builds:** These apps are built from third-party community patch repositories and are **not equally tested** like Track A favourites. Install at your own risk; stock-cloning packages (`Hush*`, `Venus`, `PixelBoard`, `microG Maps`, `Chrome Morphe`) coexist safely alongside official apps.',
+      '',
+      `- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · **Target ABI**: \`arm64-v8a\` · **Locales**: EN / BN · [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases/latest)${failed.length ? ` · **Excluded**: ${failed.length}` : ''}`,
+    ];
+    if (certSha256) {
+      h.push('', '<details><summary>🔐 Release Signing Certificate (SHA-256)</summary>', '', `\`${certSha256}\``, '', '</details>');
     }
-    lines.push('');
-    lines.push('⚠️ Community builds are not equally tested. Use at your own risk.');
-    lines.push('');
-  }
+    h.push('');
+    return h;
+  };
 
-  if (failed.length) {
-    lines.push('<details><summary>⚠️ Excluded / Skipped Targets (' + failed.length + ')</summary>');
-    lines.push('');
-    lines.push('| App | Repo | Reason |');
-    lines.push('| :--- | :--- | :--- |');
-    for (const item of failed) {
-      const failedPkg = item.effectivePackageName || item.packageName;
-      lines.push(`| **${item.label}**${failedPkg ? `<br><code>${failedPkg}</code>` : ''} | ${item.patchesRepo} | ${item.error || 'Build or verification failed'} |`);
+  const renderReadyRow = (item, { compact = false } = {}) => {
+    const pkg = item.effectivePackageName || item.packageName;
+    const downloadUrl = item.artifactName && item.artifactName !== '—'
+      ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
+      : '';
+    const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
+    const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
+    const patchCell = `${patchLink}${usage}<br>Built ${fmtDate(item.builtAt)}`;
+    if (compact) {
+      const namePart = downloadUrl ? `[**${item.label}**](${downloadUrl})` : `**${item.label}**`;
+      const microgPart = item.microgRequired ? ' · _microG_' : '';
+      return `| ${namePart}${pkg ? `<br>\`${pkg}\`` : ''}${microgPart} | ${patchCell} | \`${item.appVersion}\` | ${cleanShortDescription(item)} |`;
     }
-    lines.push('');
-    lines.push('</details>');
-    lines.push('');
-  }
+    const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
+      ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
+      : '📱';
+    const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
+    const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${item.label}</strong></a>` : `<strong>${item.label}</strong>`;
+    const microgPart = item.microgRequired
+      ? '<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>'
+      : '';
+    const appCell = `${iconPart}${presetLinkFor(item.id)}<br>${namePart}${pkg ? `<br><code>${pkg}</code>` : ''}${microgPart}`;
+    return `| ${appCell} | ${patchCell} | \`${item.appVersion}\` | ${cleanShortDescription(item)} |`;
+  };
 
-  if (ready.length) {
-    lines.push('<details><summary>🔐 SHA-256 Checksums (' + ready.length + ' APKs)</summary>');
-    lines.push('');
-    lines.push('| Artifact | Size | SHA-256 |');
-    lines.push('| :--- | ---: | :--- |');
-    for (const item of [...ready].sort((a, b) => String(a.artifactName).localeCompare(String(b.artifactName)))) {
-      lines.push(`| \`${item.artifactName}\` | ${item.sizeMb || '—'} | \`${item.sha256 || '—'}\` |`);
+  const renderSection = ({ compactRows = false, compactExcluded = false, compactSha = false, maxReadyRows = ready.length } = {}) => {
+    const lines = renderHeader();
+    const shownReady = ready.slice(0, maxReadyRows);
+    if (shownReady.length) {
+      lines.push('| App | Patch | Software Version | Description |');
+      lines.push('| :--- | :--- | :--- | :--- |');
+      for (const item of shownReady) lines.push(renderReadyRow(item, { compact: compactRows }));
+      if (shownReady.length < ready.length) {
+        const omitted = ready.length - shownReady.length;
+        lines.push('', `> ℹ️ Showing **${shownReady.length} of ${ready.length}** ready apps above (${omitted} additional APK(s) are listed in the attached \`EXPLORE_CATALOG.md\` and \`SHA256SUMS.txt\` release assets).`);
+      }
+      lines.push('', '⚠️ Community builds are not equally tested. Use at your own risk.', '');
     }
-    lines.push('');
-    lines.push('</details>');
-    lines.push('');
+
+    if (failed.length) {
+      const catalogUrl = `https://github.com/${repoSlug}/releases/download/${tag}/EXPLORE_CATALOG.md`;
+      lines.push('<details><summary>⚠️ Excluded / Skipped Targets (' + failed.length + ')</summary>', '');
+      if (compactExcluded) {
+        lines.push(`${failed.length} target(s) could not be packaged or lacked compatible builds. Full breakdown is attached in [\`EXPLORE_CATALOG.md\`](${catalogUrl}).`);
+      } else {
+        lines.push('| App | Repo | Reason |', '| :--- | :--- | :--- |');
+        for (const item of failed) {
+          const failedPkg = item.effectivePackageName || item.packageName;
+          lines.push(`| **${item.label}**${failedPkg ? `<br><code>${failedPkg}</code>` : ''} | ${item.patchesRepo} | ${String(item.error || 'Build or verification failed').replace(/\|/g, '/')} |`);
+        }
+      }
+      lines.push('', '</details>', '');
+    }
+
+    if (ready.length) {
+      const sumsUrl = `https://github.com/${repoSlug}/releases/download/${tag}/SHA256SUMS.txt`;
+      lines.push('<details><summary>🔐 SHA-256 Checksums (' + ready.length + ' APKs)</summary>', '');
+      if (compactSha) {
+        lines.push(`Full SHA-256 digests for all ${ready.length} APKs are published in the attached [\`SHA256SUMS.txt\`](${sumsUrl}) release asset.`);
+      } else {
+        lines.push('| Artifact | Size | SHA-256 |', '| :--- | ---: | :--- |');
+        for (const item of [...ready].sort((a, b) => String(a.artifactName).localeCompare(String(b.artifactName)))) {
+          lines.push(`| \`${item.artifactName}\` | ${item.sizeMb || '—'} | \`${item.sha256 || '—'}\` |`);
+        }
+      }
+      lines.push('', '</details>', '');
+    }
+    return lines.join('\n');
+  };
+
+  // Enforce GitHub's 125k release body limit progressively so huge Track B runs never fail HTTP 422.
+  const stages = [
+    { compactRows: false, compactExcluded: false, compactSha: false },
+    { compactRows: false, compactExcluded: false, compactSha: true },
+    { compactRows: false, compactExcluded: true, compactSha: true },
+    { compactRows: true, compactExcluded: true, compactSha: true },
+  ];
+  for (const opts of stages) {
+    const candidate = renderSection(opts);
+    if (candidate.length <= maxChars) return candidate;
   }
 
-  return lines.join('\n');
+  let lo = 0;
+  let hi = ready.length;
+  let best = renderSection({ compactRows: true, compactExcluded: true, compactSha: true, maxReadyRows: 0 });
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const candidate = renderSection({ compactRows: true, compactExcluded: true, compactSha: true, maxReadyRows: mid });
+    if (candidate.length <= maxChars) {
+      best = candidate;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best;
 }
 
 function gh(args, { allowFailure = false } = {}) {
@@ -258,16 +348,22 @@ async function main() {
     }
   }
 
-  const notes = buildExploreReleaseNotes({ manifests, existingRecords, certSha256, repoSlug: repo || 'shovon05/MorfMotion', tag: releaseTag });
+  const repoSlug = repo || 'shovon05/MorfMotion';
+  const notes = buildExploreReleaseNotes({ manifests, existingRecords, certSha256, repoSlug, tag: releaseTag });
+  const { sha256Text, catalogMd } = buildExploreCompanionDocs({ manifests, existingRecords, certSha256, repoSlug, tag: releaseTag });
   const notesPath = 'explore-release-notes.md';
+  const sumsPath = 'SHA256SUMS.txt';
+  const catalogPath = 'EXPLORE_CATALOG.md';
   writeFileSync(notesPath, notes);
+  writeFileSync(sumsPath, sha256Text);
+  writeFileSync(catalogPath, catalogMd);
 
   if (process.env.GITHUB_STEP_SUMMARY) {
     writeFileSync(process.env.GITHUB_STEP_SUMMARY, `${notes}\n`, { flag: 'a' });
   }
 
   if (dryRun) {
-    console.log(`Dry run OK: ${apkFiles.size} APK(s), wrote ${notesPath}`);
+    console.log(`Dry run OK: ${apkFiles.size} APK(s), wrote ${notesPath} (${notes.length} chars)`);
     return;
   }
 
@@ -275,17 +371,36 @@ async function main() {
   const runNum = process.env.GITHUB_RUN_NUMBER || 'local';
   const title = `MorfMotion Community Builds (${releaseDate} #${runNum})`;
   const filesToUpload = [...apkFiles.values()].sort();
+  filesToUpload.push(sumsPath, catalogPath);
+  const uploadInChunks = (fileList) => {
+    for (let i = 0; i < fileList.length; i += UPLOAD_BATCH_SIZE) {
+      const chunk = fileList.slice(i, i + UPLOAD_BATCH_SIZE);
+      console.log(`Uploading asset batch ${Math.floor(i / UPLOAD_BATCH_SIZE) + 1}/${Math.ceil(fileList.length / UPLOAD_BATCH_SIZE)} (${chunk.length} file(s))...`);
+      let lastErr;
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        try {
+          gh(['release', 'upload', releaseTag, ...repoArgs, ...chunk, '--clobber']);
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (attempt < 2) console.warn(`Asset upload batch attempt ${attempt} failed; retrying...`);
+        }
+      }
+      if (lastErr) throw lastErr;
+    }
+  };
   const rebuiltIds = manifests
     .flatMap((m) => m?.records || [])
     .filter((r) => r.status === 'ready' && r.id)
     .map((r) => r.id.toLowerCase());
 
   if (existingJson !== null) {
-    // Upload first, then prune replaced assets (never the ones just uploaded).
+    // Upload assets in bounded chunks first so release body links never 404 mid-upload.
+    uploadInChunks(filesToUpload);
     gh(['release', 'edit', releaseTag, ...repoArgs, '--title', title, '--notes-file', notesPath, '--prerelease']);
-    gh(['release', 'upload', releaseTag, ...repoArgs, ...filesToUpload, '--clobber']);
     for (const oldAsset of existingAssets) {
-      if (apkFiles.has(oldAsset)) continue;
+      if (apkFiles.has(oldAsset) || COMPANION_ASSETS.has(oldAsset)) continue;
       const low = oldAsset.toLowerCase();
       const shouldReplace = rebuiltIds.some((id) => low.startsWith(`${id}_`) || low.startsWith(`${id}-`));
       if (shouldReplace) {
@@ -294,10 +409,13 @@ async function main() {
       }
     }
   } else {
-    gh(['release', 'create', releaseTag, ...repoArgs, ...filesToUpload, '--title', title, '--notes-file', notesPath, '--prerelease']);
+    const firstBatch = filesToUpload.slice(0, UPLOAD_BATCH_SIZE);
+    const restBatch = filesToUpload.slice(UPLOAD_BATCH_SIZE);
+    gh(['release', 'create', releaseTag, ...repoArgs, ...firstBatch, '--title', title, '--notes-file', notesPath, '--prerelease']);
+    if (restBatch.length) uploadInChunks(restBatch);
   }
 
-  console.log(`Published ${filesToUpload.length} community APK(s) to prerelease "${releaseTag}".`);
+  console.log(`Published ${apkFiles.size} community APK(s) + companion metadata to prerelease "${releaseTag}".`);
 }
 
 const isMain = process.argv[1] && (

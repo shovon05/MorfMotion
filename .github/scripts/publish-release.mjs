@@ -63,11 +63,14 @@ export function mergeSection(existingBody, sectionHeading, incomingBody) {
   if (pattern.test(existing)) {
     return existing
       .replace(pattern, (match) => (match.startsWith('\n') ? `\n${incoming}` : incoming))
+      .replace(/<\/details>\n(?=(?:---|##[ \t]))/g, '</details>\n\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
 
-  return `${existing}\n\n---\n\n${incoming}`.trim();
+  return `${existing}\n\n---\n\n${incoming}`
+    .replace(/<\/details>\n(?=(?:---|##[ \t]))/g, '</details>\n\n')
+    .trim();
 }
 
 function targetAssetMatcher(prefix) {
@@ -186,6 +189,7 @@ export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release'
       `\`${certSha256}\``,
       '',
       '</details>',
+      '',
     ] : []),
   ].join('\n');
 }
@@ -196,10 +200,13 @@ export function upsertSummaryIndex(body, summary) {
   if (pattern.test(body)) {
     return body
       .replace(pattern, (match) => (match.startsWith('\n') ? `\n${summary}` : summary))
+      .replace(/<\/details>\n(?=(?:---|##[ \t]))/g, '</details>\n\n')
       .replace(/\n{3,}/g, '\n\n')
       .trim();
   }
-  return `${summary}\n\n---\n\n${body}`.trim();
+  return `${summary}\n\n---\n\n${body}`
+    .replace(/<\/details>\n(?=(?:---|##[ \t]))/g, '</details>\n\n')
+    .trim();
 }
 
 function main() {
@@ -261,15 +268,15 @@ function main() {
     writeFileSync(tempNotesFile, `${combinedNotes}\n`);
 
     try {
+      // Upload first (clobbering same-name assets), then update the release
+      // body, then prune stale assets so download links never 404 mid-upload.
+      console.log(`Uploading ${files.length} asset(s) to "${opts.tag}"...`);
+      gh(['release', 'upload', opts.tag, ...repoArgs, ...files, '--clobber']);
+
       console.log(`Updating existing release "${opts.tag}"...`);
       const editArgs = ['release', 'edit', opts.tag, ...repoArgs, '--notes-file', tempNotesFile];
       if (opts.title) editArgs.push('--title', opts.title);
       gh(editArgs);
-
-      // Upload first (clobbering same-name assets), then prune stale ones,
-      // so a failed upload never leaves the release without a working APK.
-      console.log(`Uploading ${files.length} asset(s) to "${opts.tag}"...`);
-      gh(['release', 'upload', opts.tag, ...repoArgs, ...files, '--clobber']);
 
       if (toDelete.length) {
         console.log(`Removing ${toDelete.length} stale asset(s) from "${opts.tag}"...`);

@@ -9,7 +9,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { externalPatchAppConfigs, javaCommand } from "./morphe.mjs";
+import { shardAutoBatches } from "./discover-community.mjs";
 import { javacCommand } from "./reddit-dex-fix.mjs";
+
+export { shardAutoBatches };
 
 const __filename = fileURLToPath(import.meta.url);
 const root = resolve(dirname(__filename), "..");
@@ -806,7 +809,7 @@ export function allExploreSpecs() {
     seenPkgs.add(extra.packageName);
     base.push(extra);
   }
-  return base;
+  return shardAutoBatches(base);
 }
 
 const ALL_EXPLORE_SPECS = allExploreSpecs();

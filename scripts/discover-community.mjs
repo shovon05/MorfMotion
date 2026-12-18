@@ -12,6 +12,43 @@ const root = resolve(__dirname, "..");
 
 export const STATE_FILE = join(root, "config/community-state.json");
 export const DISCOVERED_FILE = join(root, "config/community-discovered.json");
+export const MAX_AUTO_BATCH_SIZE = 20;
+
+// Deterministically shard oversized `community-auto-<owner>` batches into
+// bounded slices so no single runner exceeds timeout-minutes or hogs concurrency.
+export function shardAutoBatches(specs = [], maxPerBatch = MAX_AUTO_BATCH_SIZE) {
+  const limit = Math.max(1, Number(maxPerBatch) || MAX_AUTO_BATCH_SIZE);
+  const autoGroups = new Map();
+  const baseBySpecIndex = new Map();
+
+  specs.forEach((spec, idx) => {
+    const m = String(spec?.batch || "").match(/^(community-auto-[a-z0-9_]+?)(?:-\d+)?$/i);
+    if (!m) return;
+    const base = m[1].toLowerCase();
+    baseBySpecIndex.set(idx, base);
+    if (!autoGroups.has(base)) autoGroups.set(base, []);
+    autoGroups.get(base).push(spec);
+  });
+
+  const assignedBatchById = new Map();
+  for (const [base, group] of autoGroups.entries()) {
+    if (group.length <= limit) {
+      for (const spec of group) assignedBatchById.set(spec.id, base);
+      continue;
+    }
+    const sorted = [...group].sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    sorted.forEach((spec, idx) => {
+      const shard = Math.floor(idx / limit) + 1;
+      assignedBatchById.set(spec.id, `${base}-${shard}`);
+    });
+  }
+
+  return specs.map((spec, idx) => {
+    if (!baseBySpecIndex.has(idx)) return spec;
+    const nextBatch = assignedBatchById.get(spec.id);
+    return nextBatch && spec.batch !== nextBatch ? { ...spec, batch: nextBatch } : spec;
+  });
+}
 
 // Track A (My Favourites) packages are strictly isolated and never touched by Track B discovery.
 export const TRACK_A_PACKAGES = new Set([
@@ -233,7 +270,7 @@ export async function discoverCommunityUpdates({
     }
   }
 
-  const allSpecs = [...specs, ...newlyDiscovered];
+  const allSpecs = shardAutoBatches([...specs, ...newlyDiscovered]);
   const changedSet = new Set(changedTargets);
   const changedBatches = [...new Set(allSpecs.filter((s) => changedSet.has(s.id)).map((s) => s.batch))];
 
@@ -241,7 +278,7 @@ export async function discoverCommunityUpdates({
     shouldBuild: changedTargets.length > 0,
     changedTargets,
     changedBatches,
-    newlyDiscovered,
+    newlyDiscovered: shardAutoBatches(allSpecs).filter((s) => newlyDiscovered.some((n) => n.id === s.id)),
     latestByRepo,
     reasons,
   };
