@@ -4465,6 +4465,34 @@
       "notes": "Auto-discovered from rushiforai/morphe-patches (v1.23.1, 1 patch(es)).",
       "optionOverrides": {},
       "autoDiscovered": true
+    },
+    {
+      "id": "lb-lwp-plus",
+      "label": "Lb Lwp Plus (heval99)",
+      "batch": "community-auto-heval99-3",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.lb.lwp_plus",
+      "patchesRepo": "heval99/Heval-Morphe-Patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from heval99/Heval-Morphe-Patches (v3.5.0, 3 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
+    },
+    {
+      "id": "yocto-wenote",
+      "label": "Yocto Wenote (heval99)",
+      "batch": "community-auto-heval99-6",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.yocto.wenote",
+      "patchesRepo": "heval99/Heval-Morphe-Patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from heval99/Heval-Morphe-Patches (v3.5.0, 3 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
     }
   ]
 }
