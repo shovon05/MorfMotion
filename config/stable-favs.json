@@ -26,10 +26,10 @@
       "artifact": "google-photos_7.92.0.977185651.apk"
     },
     "truecaller": {
-      "appVersion": "26.48.7",
+      "appVersion": "26.49.9",
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.4.0",
-      "artifact": "truecaller_26.48.7.apk"
+      "patchesTag": "v3.5.0",
+      "artifact": "truecaller_26.49.9.apk"
     },
     "inshot": {
       "appVersion": "2.243.1555",
