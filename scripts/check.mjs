@@ -582,6 +582,11 @@ try {
   assert.equal(truecallerFix.ensureTruecallerOptionsData(fixedTc.data).changed, false);
   const tcJava = truecallerFix.truecallerFixJavaSource();
   assert.ok(tcJava.includes('rewriteRegistryDefaults'));
+  assert.ok(tcJava.includes('Set.copyOf(REQUIRED_ENABLED_FEATURE_IDS)'));
+  assert.ok(tcJava.includes('truecaller.hide_premium_tab'));
+  assert.ok(tcJava.includes('truecaller.hide_subscription_offers'));
+  assert.ok(tcJava.includes('truecaller.hide_assistant_tab'));
+  assert.ok(tcJava.includes('truecaller.hide_family_button'));
   assert.ok(tcJava.includes('truecaller.hide_profile_premium_banner'));
   assert.ok(tcJava.includes('truecaller.disable_who_viewed_me'));
   assert.ok(tcJava.includes('ApkVerifier'));

@@ -158,13 +158,11 @@ public final class TruecallerPremiumUiFix {
   private static final String PREMIUM_TIER_GOLD = "Lcom/truecaller/premium/data/tier/PremiumTierType;->GOLD:Lcom/truecaller/premium/data/tier/PremiumTierType;";
   private static final String PREMIUM_FEATURE_TYPE = "Lcom/truecaller/premium/data/feature/PremiumFeature;";
 
-  // Upstream HevalFeature declares these opt-in (default=0) even when the patch is enabled.
-  // MorfMotion flips their default column (index 4) to 1 so fresh installs suppress upsell prompts.
-  private static final Set<String> FORCE_DEFAULT_ON_IDS = Set.of(
-    "truecaller.hide_profile_premium_banner",
-    "truecaller.disable_who_viewed_me"
-  );
-
+  // Upstream HevalFeature declares several anti-upsell / clean-UI switches opt-in (default=0)
+  // even when the patch is enabled (v3.5.0 moved hide_premium_tab, hide_subscription_offers,
+  // hide_assistant_tab, and hide_family_button to default=false alongside hide_profile_premium_banner
+  // and disable_who_viewed_me). MorfMotion flips their default column (index 4) to 1 so fresh
+  // installs ship clean out of the box (still toggleable under Settings -> Patch settings).
   private static final List<String> REQUIRED_ENABLED_FEATURE_IDS = Arrays.asList(
     "truecaller.hide_premium_tab",
     "truecaller.hide_subscription_offers",
@@ -175,6 +173,8 @@ public final class TruecallerPremiumUiFix {
     "truecaller.hide_promotions",
     "truecaller.disable_nags"
   );
+
+  private static final Set<String> FORCE_DEFAULT_ON_IDS = Set.copyOf(REQUIRED_ENABLED_FEATURE_IDS);
 
   public static void main(String[] args) throws Exception {
     if (args.length < 3) {
