@@ -262,13 +262,13 @@ export const EXPLORE_SPECS = [
     apkmirrorDpi: "any",
     uptodownSlug: "discord-chat-for-gamers",
     clonedPackageName: "com.discord.neptune",
-    clonedAppName: "Neptune",
+    clonedAppName: "Discord",
     microgRequired: false,
-    notes: "Side-by-side Neptune Discord (`com.discord.neptune`, active continuation of Venus-Patches) on 358.15 - Stable; configure in Settings -> Neptune.",
+    notes: "Side-by-side Neptune Discord (`com.discord.neptune`, active continuation of Venus-Patches) on 358.15 - Stable; launcher name stays `Discord`; configure in Settings -> Neptune.",
     optionOverrides: {
       enable: ["Custom branding", "Keep media playing", "Platform spoof"],
       options: {
-        "Custom branding": { appName: "Neptune", packageName: "com.discord.neptune" },
+        "Custom branding": { appName: "Discord", packageName: "com.discord.neptune" },
       },
     },
   },

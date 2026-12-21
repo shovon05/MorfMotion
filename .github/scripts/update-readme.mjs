@@ -105,7 +105,7 @@ const FEATURED_PICKS = [
     prefix: "discord_",
     patchesRepo: "skmedix/Neptune-Patches",
     inAppPreset: "presets/Discord.json",
-    presetNote: "In-app: Settings → Neptune",
+    presetNote: "App name: Discord · In-app: Settings → Neptune",
   },
   {
     key: "google-photos-aurora",

@@ -966,6 +966,9 @@ try {
   const auroraSpec = exploreMod.exploreCatalog['google-photos-aurora'];
   assert.equal(discordSpec?.patchesRepo, 'skmedix/Neptune-Patches');
   assert.equal(discordSpec?.clonedPackageName, 'com.discord.neptune');
+  assert.equal(discordSpec?.clonedAppName, 'Discord');
+  assert.equal(discordSpec?.optionOverrides?.options?.['Custom branding']?.appName, 'Discord');
+  assert.equal(discordSpec?.optionOverrides?.options?.['Custom branding']?.packageName, 'com.discord.neptune');
   assert.equal(duolingoSpec?.patchesRepo, 'k4z3x0r/kazexor-patches');
   assert.ok(!duolingoSpec?.ciSkipReason, 'Duolingo should no longer be skipped on CI');
   assert.equal(auroraSpec?.patchesRepo, 'k4z3x0r/kazexor-patches');
