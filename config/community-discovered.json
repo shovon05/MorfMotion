@@ -4493,6 +4493,20 @@
       "notes": "Auto-discovered from heval99/Heval-Morphe-Patches (v3.5.0, 3 patch(es)).",
       "optionOverrides": {},
       "autoDiscovered": true
+    },
+    {
+      "id": "lemurbrowser-exts",
+      "label": "Lemurbrowser Exts (heval99)",
+      "batch": "community-auto-heval99-3",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.lemurbrowser.exts",
+      "patchesRepo": "heval99/Heval-Morphe-Patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from heval99/Heval-Morphe-Patches (v3.6.0, 2 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
     }
   ]
 }
