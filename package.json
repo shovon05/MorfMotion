@@ -6,6 +6,7 @@
   "description": "Automated patching builder for YouTube, YouTube Music, Reddit (Morphe), Google Photos (De-Vanced), Truecaller (Heval), InShot (MightyMichs), and MicroG-RE sync.",
   "scripts": {
     "build": "node scripts/morphe.mjs build",
+    "catalog": "node .github/scripts/build-catalog-site.mjs",
     "check": "node scripts/check.mjs",
     "compat": "node scripts/compat-probe.mjs",
     "devanced": "node scripts/devanced-builder.mjs build",
@@ -17,7 +18,6 @@
     "obtainium": "node scripts/obtainium.mjs",
     "options": "node scripts/morphe.mjs options",
     "photos": "node scripts/devanced-builder.mjs build",
-    "readme": "node .github/scripts/update-readme.mjs --from-gh",
     "status": "node scripts/status.mjs",
     "test": "node scripts/check.mjs",
     "tools": "node scripts/morphe.mjs tools",

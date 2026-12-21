@@ -2,6 +2,21 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  CATALOG_SITE_URL,
+  DEFAULT_REPO,
+  RELEASE_TABLE_HEADER,
+  TRACK_A_BY_ID,
+  TRACK_A_ORDER,
+  TRACK_A_TAG,
+  TRACK_B_TAG,
+  decodeRecordsComment,
+  encodeRecordsComment,
+  findTrackAMetaByAsset,
+  formatAppRowHtml,
+  microgDirectDownloadUrl,
+  normalizeAppId,
+} from './catalog-meta.mjs';
 
 export function parseArgs(argv) {
   const opts = {
@@ -82,8 +97,6 @@ function targetAssetMatcher(prefix) {
 }
 
 export function selectAssetsToDelete({ existingAssets, isStandalone, targetsRaw, files, assetPattern }) {
-  // Assets being uploaded right now are never stale (upload uses --clobber,
-  // and deletion runs after upload, so this also avoids a missing-APK window).
   const incomingNames = new Set(files.map((f) => basename(f).toLowerCase()));
   if (isStandalone) {
     return existingAssets.filter((a) => !incomingNames.has(basename(a).toLowerCase()));
@@ -112,101 +125,197 @@ export function selectAssetsToDelete({ existingAssets, isStandalone, targetsRaw,
   });
 }
 
-export const SUMMARY_HEADING = '📋 All Apps — Latest Builds';
+// Rebuilds the single authoritative Track A release table from merged records
+// (zero duplication between summary and per-builder sections).
+export function buildUnifiedTrackAReleaseBody({
+  records = [],
+  assets = [],
+  repo = DEFAULT_REPO,
+  tag = TRACK_A_TAG,
+  certSha256 = '',
+} = {}) {
+  const ghRepo = repo || DEFAULT_REPO;
+  const microgUrl = microgDirectDownloadUrl({ repo: ghRepo, trackAAssets: assets });
+  const byId = new Map();
 
-// Known production assets, longest prefix first (youtube-music before youtube).
-const ASSET_APPS = [
-  { prefix: 'youtube-music_', label: 'YouTube Music', pkg: 'com.google.android.apps.youtube.music', icon: 'youtube-music', section: 'Morphe Build Summary' },
-  { prefix: 'youtube_', label: 'YouTube', pkg: 'com.google.android.youtube', icon: 'youtube', section: 'Morphe Build Summary' },
-  { prefix: 'reddit_', label: 'Reddit', pkg: 'com.reddit.frontpage', icon: 'reddit', section: 'Morphe Build Summary' },
-  { prefix: 'google-photos_', label: 'Google Photos', pkg: 'com.google.android.apps.photos', icon: 'google-photos', section: 'De-Vanced Patched Release' },
-  { prefix: 'truecaller_', label: 'Truecaller', pkg: 'com.truecaller', icon: 'truecaller', section: 'Heval Truecaller Patched Release' },
-  { prefix: 'inshot_', label: 'InShot', pkg: 'com.camerasideas.instashot', icon: 'inshot', section: 'MightyMichs InShot Patched Release' },
-  { prefix: 'microg-re_', label: 'MicroG-RE', pkg: 'app.revanced.android.gms', icon: 'microg-re', section: 'MicroG-RE Companion APK' },
-  { prefix: 'microg-', label: 'MicroG-RE', pkg: 'app.revanced.android.gms', icon: 'microg-re', section: 'MicroG-RE Companion APK' },
-];
+  for (const r of records) {
+    const id = normalizeAppId(r?.id);
+    if (id) byId.set(id, { ...r, id });
+  }
 
-function slugifyHeading(heading) {
-  return heading.toLowerCase().replace(/[^a-z0-9 _-]/g, '').trim().replace(/\s+/g, '-');
-}
-
-function parseAsset(asset) {
-  const lower = asset.toLowerCase();
-  for (const app of ASSET_APPS) {
-    const altPrefix = app.prefix.endsWith('_') ? `${app.prefix.slice(0, -1)}-` : app.prefix;
-    const matched = lower.startsWith(app.prefix) ? app.prefix : (lower.startsWith(altPrefix) ? altPrefix : null);
-    if (matched) {
-      const version = asset.slice(matched.length).replace(/\.apk$/i, '').replace(/-(patched|icon-arm64-v8a|arm64-v8a)$/i, '');
-      return { ...app, asset, version: version || 'unknown' };
+  // Ensure every live release asset appears even if metadata was missing.
+  for (const asset of assets) {
+    const parsed = findTrackAMetaByAsset(asset);
+    if (!parsed) continue;
+    const existing = byId.get(parsed.id);
+    if (existing) {
+      byId.set(parsed.id, {
+        ...existing,
+        artifact: asset,
+        version: existing.version && existing.version !== 'unknown' ? existing.version : parsed.version,
+      });
+    } else {
+      byId.set(parsed.id, {
+        id: parsed.id,
+        label: parsed.label,
+        packageName: parsed.packageName,
+        version: parsed.version,
+        patchesRepo: parsed.patchesRepo,
+        patchesTag: 'stable',
+        patchesUrl: `https://github.com/${parsed.patchesRepo}/releases`,
+        patchNote: parsed.id === 'microg-re' ? 'Official prebuilt APK' : '',
+        artifact: asset,
+        description: parsed.description,
+        microgRequired: parsed.microgRequired,
+        ok: true,
+      });
     }
   }
-  const generic = asset.replace(/\.apk$/i, '');
-  return {
-    label: generic.split(/[-_]/)[0].replace(/\b\w/g, (c) => c.toUpperCase()) || generic,
-    pkg: '—',
-    icon: null,
-    section: null,
-    asset,
-    version: '—',
-  };
-}
 
-export function buildSummaryIndex({ assets = [], repo = '', tag = 'auto-release', certSha256 = '' } = {}) {
-  const ghRepo = repo || process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion';
-  const byLabel = new Map();
-  for (const asset of assets) {
-    const parsed = parseAsset(asset);
-    if (!byLabel.has(parsed.label)) byLabel.set(parsed.label, parsed);
-  }
-  const rows = [...byLabel.values()]
-    .sort((a, b) => a.label.localeCompare(b.label))
-    .map((entry) => {
-      const iconHtml = entry.icon
-        ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${entry.icon}.png" width="32" height="32" alt="${entry.label}" />`
-        : '📱';
-      const pkgCell = entry.pkg && entry.pkg !== '—' ? `<br><code>${entry.pkg}</code>` : '';
-      const downloadUrl = `https://github.com/${ghRepo}/releases/download/${tag}/${encodeURIComponent(entry.asset)}`;
-      const details = entry.section ? `[Details ↓](#${slugifyHeading(entry.section)})` : '—';
-      const microgPart = ['youtube', 'youtube-music', 'google-photos', 'truecaller'].includes(entry.icon)
-        ? '<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>'
-        : '';
-      return `| <a href="${downloadUrl}">${iconHtml}</a><br><a href="${downloadUrl}"><strong>${entry.label}</strong></a>${pkgCell}${microgPart} | \`${entry.version}\` | ${details} |`;
+  const ordered = [...byId.values()].sort((a, b) => {
+    const ai = TRACK_A_ORDER[a.id] ?? 99;
+    const bi = TRACK_A_ORDER[b.id] ?? 99;
+    if (ai !== bi) return ai - bi;
+    return String(a.label || a.id).localeCompare(String(b.label || b.id));
+  });
+
+  const rows = ordered.map((item) => {
+    const meta = TRACK_A_BY_ID[item.id];
+    const ok = item.ok !== false;
+    const downloadUrl = ok && item.artifact && item.artifact !== 'N/A'
+      ? `https://github.com/${ghRepo}/releases/download/${tag}/${encodeURIComponent(item.artifact)}`
+      : '';
+    return formatAppRowHtml({
+      id: item.id,
+      label: item.label || meta?.label || item.id,
+      packageName: item.packageName || meta?.packageName || '',
+      version: item.version || '—',
+      patchesRepo: item.patchesRepo || meta?.patchesRepo || '',
+      patchesTag: item.patchesTag || 'stable',
+      patchesUrl: item.patchesUrl || '',
+      appliedCount: item.appliedCount,
+      failedCount: item.failedCount,
+      patchNote: item.patchNote || '',
+      builtAt: item.builtAt || '',
+      downloadUrl,
+      description: item.description || meta?.description || '',
+      microgRequired: typeof item.microgRequired === 'boolean' ? item.microgRequired : Boolean(meta?.microgRequired),
+      microgUrl,
+      repo: ghRepo,
+      iconSize: 36,
     });
-  return [
-    `## ${SUMMARY_HEADING}`,
+  });
+
+  const lines = [
+    '# MorfMotion — Stable Favourites',
     '',
-    '`arm64-v8a` · **Non-Root** · **Stable Recommended Only** · **Private-Key Signed**',
+    `\`arm64-v8a\` · **Non-Root** · **Stable Recommended Only** · **Private-Key Signed** · [Live Search](${CATALOG_SITE_URL}) · [Community Builds](https://github.com/${ghRepo}/releases/tag/${TRACK_B_TAG})`,
     '',
-    '> **First-time setup:** Install **MicroG-RE** below before signing in to YouTube, YouTube Music, Google Photos, or Truecaller. Click any app name or icon to download its APK.',
+    `> **Setup:** Install **[MicroG-RE](${microgUrl})** first for Google and Truecaller sign-in. Download links below point directly to verified APKs in this release.`,
     '',
-    '| App | Version | Patch Section |',
-    '| :--- | :--- | :--- |',
+    ...RELEASE_TABLE_HEADER,
     ...rows,
-    ...(certSha256 ? [
-      '',
-      '<details><summary>🔐 Release Signing Certificate (SHA-256) — identical across all patched APKs</summary>',
-      '',
-      `\`${certSha256}\``,
-      '',
-      '</details>',
-      '',
-    ] : []),
-  ].join('\n');
+    '',
+  ];
+
+  const checksums = ordered.filter((r) => r.artifact && r.sha256);
+  if (checksums.length || certSha256) {
+    lines.push('<details><summary>🔐 Checksums &amp; Signing Certificate (SHA-256)</summary>', '');
+    if (certSha256) {
+      lines.push(`**Signing Certificate (patched APKs):** \`${certSha256}\``, '');
+    }
+    if (checksums.length) {
+      lines.push('| Artifact | Size | SHA-256 |', '| :--- | ---: | :--- |');
+      for (const c of [...checksums].sort((a, b) => a.artifact.localeCompare(b.artifact))) {
+        lines.push(`| \`${c.artifact}\` | ${c.sizeMb || '—'} | \`${c.sha256}\` |`);
+      }
+      lines.push('');
+    }
+    lines.push('</details>', '');
+  }
+
+  lines.push(encodeRecordsComment(ordered), '');
+  return lines.join('\n').trim();
 }
 
-export function upsertSummaryIndex(body, summary) {
-  const escaped = escapeRegExp(SUMMARY_HEADING);
-  const pattern = new RegExp(`(?:^|\\n)##[ \\t]+${escaped}[\\s\\S]*?(?=\\n---|\\n##[ \\t]+|$)`, 'i');
-  if (pattern.test(body)) {
-    return body
-      .replace(pattern, (match) => (match.startsWith('\n') ? `\n${summary}` : summary))
-      .replace(/<\/details>\n(?=(?:---|##[ \t]))/g, '</details>\n\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+export function extractLegacyTrackARecords(existingBody = '', assets = []) {
+  const embedded = decodeRecordsComment(existingBody);
+  if (embedded?.length) return embedded;
+
+  const byId = new Map();
+  for (const asset of assets) {
+    const parsed = findTrackAMetaByAsset(asset);
+    if (!parsed) continue;
+    byId.set(parsed.id, {
+      id: parsed.id,
+      label: parsed.label,
+      packageName: parsed.packageName,
+      version: parsed.version,
+      patchesRepo: parsed.patchesRepo,
+      patchesTag: 'stable',
+      patchesUrl: `https://github.com/${parsed.patchesRepo}/releases`,
+      patchNote: parsed.id === 'microg-re' ? 'Official prebuilt APK' : '',
+      artifact: asset,
+      description: parsed.description,
+      microgRequired: parsed.microgRequired,
+      ok: true,
+    });
   }
-  return `${summary}\n\n---\n\n${body}`
-    .replace(/<\/details>\n(?=(?:---|##[ \t]))/g, '</details>\n\n')
-    .trim();
+
+  for (const line of String(existingBody || '').split('\n')) {
+    if (!line.startsWith('|')) continue;
+    for (const [id, rec] of byId.entries()) {
+      if (!line.includes(`/${encodeURIComponent(rec.artifact)}`) && !line.includes(`/${rec.artifact}`)) continue;
+      const patchM = line.match(/\[([^\]`]+)\s+`([^`]+)`\]\((https?:[^)]+)\)/);
+      if (patchM) {
+        rec.patchesRepo = patchM[1].trim();
+        rec.patchesTag = patchM[2].trim();
+        rec.patchesUrl = patchM[3].trim();
+      }
+      const usageM = line.match(/✅\s*(\d+)\s*\/\s*❌\s*(\d+)/);
+      if (usageM) {
+        rec.appliedCount = Number(usageM[1]);
+        rec.failedCount = Number(usageM[2]);
+      }
+      const builtM = line.match(/Built\s+(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})/);
+      if (builtM) {
+        const parsedDate = Date.parse(`${builtM[1]} UTC`);
+        if (!Number.isNaN(parsedDate)) rec.builtAt = new Date(parsedDate).toISOString();
+      }
+      byId.set(id, rec);
+    }
+  }
+
+  for (const line of String(existingBody || '').split('\n')) {
+    const m = line.match(/^\|\s*`([^`]+\.apk)`\s*\|\s*([^|]+?)\s*\|\s*`([0-9a-f]{64})`\s*\|$/i);
+    if (m) {
+      const parsed = findTrackAMetaByAsset(m[1]);
+      if (parsed && byId.has(parsed.id)) {
+        byId.get(parsed.id).sizeMb = m[2].trim();
+        byId.get(parsed.id).sha256 = m[3].toLowerCase();
+      }
+      continue;
+    }
+    const microgM = line.match(/^`([0-9a-f]{64})`\s*—\s*`(microg[^`]+\.apk)`/i);
+    if (microgM && byId.has('microg-re')) {
+      byId.get('microg-re').sha256 = microgM[1].toLowerCase();
+    }
+  }
+
+  return [...byId.values()];
+}
+
+export function mergeTrackARecords(existingRecords = [], incomingRecords = []) {
+  const byId = new Map();
+  for (const r of existingRecords || []) {
+    const id = normalizeAppId(r?.id);
+    if (id) byId.set(id, { ...r, id });
+  }
+  for (const r of incomingRecords || []) {
+    const id = normalizeAppId(r?.id);
+    if (id) byId.set(id, { ...r, id });
+  }
+  return [...byId.values()];
 }
 
 function main() {
@@ -222,6 +331,7 @@ function main() {
 
   const repoArgs = opts.repo ? ['--repo', opts.repo] : [];
   const incomingNotes = readFileSync(opts.notesFile, 'utf8');
+  const incomingRecords = decodeRecordsComment(incomingNotes) || [];
 
   const viewJson = gh(['release', 'view', opts.tag, ...repoArgs, '--json', 'body,assets'], {
     allowFailure: true,
@@ -232,9 +342,10 @@ function main() {
     const existingBody = existing.body || '';
     const existingAssets = (existing.assets || []).map((a) => a.name).filter(Boolean);
 
-    const isDedicated = opts.tag.endsWith('-release') && opts.tag !== 'auto-release';
-    const isCombined = opts.tag === 'auto-release';
-    const hasOtherSections = /##[ \t]+(?:Morphe Build Summary|De-Vanced|Heval|MightyMich|MicroG-RE)/i.test(existingBody);
+    const isDedicated = opts.tag.endsWith('-release') && opts.tag !== TRACK_A_TAG;
+    const isCombined = opts.tag === TRACK_A_TAG;
+    const hasOtherSections = /##[ \t]+(?:Morphe Build Summary|De-Vanced|Heval|MightyMich|MicroG-RE)/i.test(existingBody)
+      || Boolean(decodeRecordsComment(existingBody));
     const isStandalone = isDedicated || (!isCombined && !hasOtherSections);
 
     const toDelete = selectAssetsToDelete({
@@ -249,27 +360,28 @@ function main() {
       ...files.map((f) => basename(f)).filter((f) => !existingAssets.includes(f)),
     ];
 
-    let combinedNotes = isStandalone
-      ? incomingNotes.trim()
-      : mergeSection(existingBody, opts.section, incomingNotes);
-    if (!isStandalone) {
-      // Certificate shown once in the summary: from this job's env, or
-      // preserved from the existing body (MicroG job has no keystore env).
-      const preservedCert = existingBody.match(/Signing Cert \(SHA-256\)[^<]*`?([0-9A-Fa-f:]{95})`?/)
+    let combinedNotes;
+    if (isStandalone) {
+      combinedNotes = incomingNotes.trim();
+    } else {
+      const preservedCert = existingBody.match(/Signing Cert(?:ificate)?[^`]*`([0-9A-Fa-f:]{95})`/)
         || existingBody.match(/([0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2}){31})/);
       const certSha256 = process.env.KEYSTORE_CERT_SHA256 || (preservedCert ? preservedCert[1] : '');
-      combinedNotes = upsertSummaryIndex(
-        combinedNotes,
-        buildSummaryIndex({ assets: assetsAfterPublish, repo: opts.repo, tag: opts.tag, certSha256 }),
-      );
+      const existingRecords = extractLegacyTrackARecords(existingBody, existingAssets);
+      const mergedRecords = mergeTrackARecords(existingRecords, incomingRecords);
+      combinedNotes = buildUnifiedTrackAReleaseBody({
+        records: mergedRecords,
+        assets: assetsAfterPublish,
+        repo: opts.repo || DEFAULT_REPO,
+        tag: opts.tag,
+        certSha256,
+      });
     }
 
     const tempNotesFile = `.release-notes-merged-${process.pid}.md`;
     writeFileSync(tempNotesFile, `${combinedNotes}\n`);
 
     try {
-      // Upload first (clobbering same-name assets), then update the release
-      // body, then prune stale assets so download links never 404 mid-upload.
       console.log(`Uploading ${files.length} asset(s) to "${opts.tag}"...`);
       gh(['release', 'upload', opts.tag, ...repoArgs, ...files, '--clobber']);
 
@@ -296,10 +408,16 @@ function main() {
     console.log(`Creating new release "${opts.tag}"...`);
     let notesFile = opts.notesFile;
     let tempNotesFile = null;
-    if (opts.tag === 'auto-release') {
+    if (opts.tag === TRACK_A_TAG) {
       tempNotesFile = `.release-notes-merged-${process.pid}.md`;
-      const summary = buildSummaryIndex({ assets: files.map((f) => basename(f)), repo: opts.repo, tag: opts.tag, certSha256: process.env.KEYSTORE_CERT_SHA256 || '' });
-      writeFileSync(tempNotesFile, `${summary}\n\n---\n\n${readFileSync(opts.notesFile, 'utf8').trim()}\n`);
+      const body = buildUnifiedTrackAReleaseBody({
+        records: incomingRecords,
+        assets: files.map((f) => basename(f)),
+        repo: opts.repo || DEFAULT_REPO,
+        tag: opts.tag,
+        certSha256: process.env.KEYSTORE_CERT_SHA256 || '',
+      });
+      writeFileSync(tempNotesFile, `${body}\n`);
       notesFile = tempNotesFile;
     }
     try {

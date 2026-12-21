@@ -1,64 +1,17 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
-
-const MICROG_REQUIRED = {
-  youtube: true,
-  'youtube-music': true,
-  reddit: false,
-  'google-photos': true,
-  truecaller: true,
-  inshot: false,
-  'microg-re': false,
-};
-
-// Personal patch-option presets uploaded as presets/*.txt (see repo).
-const PRESET_FILES = {
-  youtube: 'YouTube.txt',
-  'youtube-music': 'Music.txt',
-  reddit: 'Reddit.txt',
-};
-
-function presetLinkFor(iconId, ghRepo) {
-  const mapped = PRESET_FILES[iconId];
-  let file = mapped && existsSync(join('presets', mapped)) ? mapped : null;
-  if (!file && existsSync('presets')) {
-    file = readdirSync('presets').find((f) => f.toLowerCase() === `${iconId.toLowerCase()}.txt`) || null;
-  }
-  if (!file) return '';
-  const label = file.replace(/\.txt$/i, '');
-  return ` <a href="https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(file)}">📋 ${label} preset</a>`;
-}
-
-const MICROG_LATEST_URL = 'https://github.com/MorpheApp/MicroG-RE/releases/latest';
-
-function appCellHtml({ iconHtml, label, pkg, presetHtml = '', microgRequired = false, downloadUrl = '' }) {
-  const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
-  const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${label}</strong></a>` : `<strong>${label}</strong>`;
-  const pkgPart = pkg ? `<br><code>${pkg}</code>` : '';
-  const microgPart = microgRequired
-    ? `<br><sub><a href="${MICROG_LATEST_URL}">Requires microG – Download here</a></sub>`
-    : '';
-  return `${iconPart}${presetHtml}<br>${namePart}${pkgPart}${microgPart}`;
-}
-
-function fmtShortDate(value) {
-  const d = value ? new Date(value) : new Date();
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-}
-
-const APP_DESCRIPTIONS = {
-  'google-photos': 'Unlimited Storage Saver backup, Magic Editor & AI photo tools.',
-  inshot: 'All-in-one video & photo editor with Pro filters, effects, and HD export.',
-  'microg-re': 'Official non-root Google Play Services companion APK for patched Google apps.',
-  reddit: 'Ad-free Reddit client with clean feed & privacy enhancements.',
-  truecaller: 'Caller ID & spam blocker with Premium features unlocked.',
-  youtube: 'Ad-free YouTube with SponsorBlock, Return YouTube Dislike & background play.',
-  'youtube-arm64-v8a': 'Ad-free YouTube with SponsorBlock, Return YouTube Dislike & background play.',
-  'youtube-music': 'Ad-free YouTube Music streaming with background playback & high-quality audio.',
-  'youtube-music-arm64-v8a': 'Ad-free YouTube Music streaming with background playback & high-quality audio.',
-};
+import {
+  CATALOG_SITE_URL,
+  DEFAULT_REPO,
+  RELEASE_TABLE_HEADER,
+  TRACK_A_BY_ID,
+  encodeRecordsComment,
+  fmtUtcDate,
+  formatAppRowHtml,
+  microgDirectDownloadUrl,
+  normalizeAppId,
+} from './catalog-meta.mjs';
 
 function parseArgs(argv) {
   const opts = {
@@ -131,18 +84,11 @@ const patchesUrl =
     ? `https://github.com/${opts.repo}/releases/tag/${encodeURIComponent(patchesTag)}`
     : `https://github.com/${opts.repo}/releases`);
 const cliVersion = cliMeta?.tag || opts.cliVersion || 'latest';
-const ghRepo = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion';
+const ghRepo = process.env.GITHUB_REPOSITORY || DEFAULT_REPO;
+const microgUrl = microgDirectDownloadUrl({ repo: ghRepo });
 
-const lines = [];
-lines.push(`## ${opts.heading}`);
-lines.push('');
-lines.push(`- **Patches**: [${opts.repo} \`${patchesTag}\`](${patchesUrl}) · **CLI**: \`${cliVersion}\` · **Built**: ${fmtShortDate(new Date().toISOString())}`);
-lines.push('');
-
-const entries = [];
-let totalSucceeded = 0;
-let totalFailed = 0;
-const checksums = [];
+const records = [];
+const rows = [];
 
 if (existsSync('output')) {
   const resultFiles = readdirSync('output')
@@ -155,12 +101,10 @@ if (existsSync('output')) {
 
     const succeeded = patchNames(res.appliedPatches).length;
     const failed = patchNames(res.failedPatches).length;
-    totalSucceeded += succeeded;
-    totalFailed += failed;
-
     const ok = res.success !== false && succeeded > 0;
-    const appName = res.label || res.app || 'Unknown';
-    const iconId = String(res.baseApp || res.app || 'app').replace(/-arm64-v8a$/i, '');
+    const iconId = normalizeAppId(res.baseApp || res.app || 'app');
+    const meta = TRACK_A_BY_ID[iconId];
+    const appName = meta?.label || String(res.label || res.app || 'Unknown').replace(/\s*\(arm64-v8a\)\s*$/i, '');
     const artifact = res.artifactName || (res.output ? basename(res.output) : 'N/A');
     const artifactPath = res.output && existsSync(res.output)
       ? res.output
@@ -168,63 +112,87 @@ if (existsSync('output')) {
         ? join('output', artifact)
         : '';
     const stats = ok ? fileStats(artifactPath) : null;
-
-    if (stats) {
-      checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
-    }
-
-    // jsDelivr instead of raw.githubusercontent.com: the latter negative-
-    // caches 404s, so icons added after a release was first viewed stay broken.
-    const iconFile = join('assets', 'icons', `${iconId}.png`);
-    const iconHtml = existsSync(iconFile)
-      ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${appName}" />`
-      : '📱';
-    const desc = APP_DESCRIPTIONS[res.baseApp] || APP_DESCRIPTIONS[res.app] || APP_DESCRIPTIONS[iconId] || 'Patched non-root Android app.';
-    const statusNote = ok ? '' : ` *(Build failed: ${res.error ? String(res.error).split(/\r?\n/)[0] : 'error'})*`;
-
+    const pkg = res.packageName || meta?.packageName || '';
+    const version = res.packageVersion || 'unknown';
+    const desc = meta?.description || 'Patched non-root Android app.';
+    const builtAt = res.builtAt || new Date().toISOString();
+    const microgRequired = Boolean(meta?.microgRequired);
     const downloadUrl = ok && artifact !== 'N/A'
       ? `https://github.com/${ghRepo}/releases/download/${opts.tag}/${encodeURIComponent(artifact)}`
       : '';
-    const appCell = appCellHtml({
-      iconHtml,
-      label: appName,
-      pkg: res.packageName || '',
-      presetHtml: presetLinkFor(iconId, ghRepo),
-      microgRequired: Boolean(MICROG_REQUIRED[iconId]),
-      downloadUrl,
-    });
-    const patchCell = `[${opts.repo} \`${patchesTag}\`](${patchesUrl})<br>✅ ${succeeded} / ❌ ${failed}<br>Built ${fmtShortDate(res.builtAt)}`;
+    const statusSuffix = ok ? '' : ` *(Build failed: ${res.error ? String(res.error).split(/\r?\n/)[0] : 'error'})*`;
 
-    entries.push({
+    records.push({
+      id: iconId,
+      label: appName,
+      packageName: pkg,
+      version,
+      patchesRepo: opts.repo,
+      patchesTag,
+      patchesUrl,
+      appliedCount: succeeded,
+      failedCount: failed,
+      patchNote: '',
+      builtAt,
+      artifact,
+      sizeMb: stats?.sizeMb || '',
+      sha256: stats?.sha256 || '',
+      description: desc,
+      microgRequired,
+      ok,
+    });
+
+    rows.push({
       appName,
-      row: `| ${appCell} | ${patchCell} | \`${res.packageVersion || 'unknown'}\` | ${desc}${statusNote} |`,
+      line: formatAppRowHtml({
+        id: iconId,
+        label: appName,
+        packageName: pkg,
+        version,
+        patchesRepo: opts.repo,
+        patchesTag,
+        patchesUrl,
+        appliedCount: succeeded,
+        failedCount: failed,
+        builtAt,
+        downloadUrl,
+        description: desc,
+        microgRequired,
+        microgUrl,
+        repo: ghRepo,
+        statusSuffix,
+      }),
     });
   }
 }
 
-entries.sort((a, b) => a.appName.localeCompare(b.appName));
+rows.sort((a, b) => a.appName.localeCompare(b.appName));
 
-if (entries.length) {
-  lines.push('| App | Patch | Software Version | Description |');
-  lines.push('| :--- | :--- | :--- | :--- |');
-  lines.push(...entries.map((e) => e.row));
-  lines.push('');
+const lines = [
+  `## ${opts.heading}`,
+  '',
+  `- **Patches**: [${opts.repo} \`${patchesTag}\`](${patchesUrl}) · **CLI**: \`${cliVersion}\` · **Built**: ${fmtUtcDate(new Date().toISOString())} · [Live Searchable Catalog](${CATALOG_SITE_URL})`,
+  '',
+];
+
+if (rows.length) {
+  lines.push(...RELEASE_TABLE_HEADER, ...rows.map((r) => r.line), '');
 } else {
-  lines.push('_No artifacts were built._');
+  lines.push('_No artifacts were built._', '');
 }
 
+const checksums = records.filter((r) => r.ok && r.sha256);
 if (checksums.length) {
-  lines.push('');
-  lines.push('<details><summary>🔐 SHA-256 Checksums</summary>');
-  lines.push('');
-  lines.push('| Artifact | Size | SHA-256 |');
-  lines.push('| :--- | ---: | :--- |');
+  lines.push('<details><summary>🔐 SHA-256 Checksums</summary>', '');
+  lines.push('| Artifact | Size | SHA-256 |', '| :--- | ---: | :--- |');
   for (const entry of checksums.sort((a, b) => a.artifact.localeCompare(b.artifact))) {
     lines.push(`| \`${entry.artifact}\` | ${entry.sizeMb} | \`${entry.sha256}\` |`);
   }
-  lines.push('');
-  lines.push('</details>');
+  lines.push('', '</details>', '');
 }
 
-lines.push('');
+if (records.length) {
+  lines.push(encodeRecordsComment(records), '');
+}
+
 process.stdout.write(lines.join('\n'));

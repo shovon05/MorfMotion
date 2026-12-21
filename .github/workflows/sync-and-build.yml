@@ -606,35 +606,66 @@ jobs:
 
           export APK_SHA256="$(sha256sum "$APK_PATH" | awk '{print $1}')"
           export APK_PATH MICROG_RENAMED
-          node -e '
-            const fs = require("node:fs");
-            const sizeMb = `${(fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1)} MB`;
-            const iconHtml = fs.existsSync("assets/icons/microg-re.png")
-              ? `<img src="https://cdn.jsdelivr.net/gh/${process.env.TARGET_REPO}@main/assets/icons/microg-re.png" width="32" height="32" alt="MicroG-RE" />`
-              : "📱";
-            const downloadUrl = process.env.RELEASE_TAG
-              ? `https://github.com/${process.env.TARGET_REPO}/releases/download/${process.env.RELEASE_TAG}/${encodeURIComponent(process.env.MICROG_RENAMED)}`
-              : "";
-            const appCell = downloadUrl
-              ? `<a href="${downloadUrl}">${iconHtml}</a><br><a href="${downloadUrl}"><strong>MicroG-RE</strong></a><br><code>app.revanced.android.gms</code>`
-              : `${iconHtml}<br><strong>MicroG-RE</strong><br><code>app.revanced.android.gms</code>`;
-            const builtStr = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-            const md = [
-              "## MicroG-RE Companion APK",
-              "",
-              "| App | Patch | Software Version | Description |",
-              "| :--- | :--- | :--- | :--- |",
-              `| ${appCell} | [MorpheApp/MicroG-RE \`${process.env.RESOLVED_MICROG_TAG}\`](${process.env.RESOLVED_MICROG_URL})<br>Official prebuilt APK<br>Built ${builtStr} | \`${process.env.RESOLVED_MICROG_TAG}\` | Official non-root Google Play Services companion APK (\`${process.env.MICROG_RENAMED}\`, ${sizeMb}). |`,
-              "",
-              "<details><summary>🔐 SHA-256 Checksum</summary>",
-              "",
-              `\`${process.env.APK_SHA256}\` — \`${process.env.MICROG_RENAMED}\``,
-              "",
-              "</details>",
-              ""
-            ].join("\n");
-            fs.writeFileSync("microg-notes.md", md);
-          '
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import {
+            DEFAULT_REPO,
+            RELEASE_TABLE_HEADER,
+            TRACK_A_BY_ID,
+            encodeRecordsComment,
+            formatAppRowHtml,
+          } from "./.github/scripts/catalog-meta.mjs";
+
+          const repo = process.env.TARGET_REPO || DEFAULT_REPO;
+          const tag = process.env.RELEASE_TAG || "auto-release";
+          const meta = TRACK_A_BY_ID["microg-re"];
+          const sizeMb = `${(fs.statSync(process.env.APK_PATH).size / 1048576).toFixed(1)} MB`;
+          const version = process.env.RESOLVED_MICROG_TAG;
+          const patchesUrl = process.env.RESOLVED_MICROG_URL || `https://github.com/${meta.patchesRepo}/releases`;
+          const artifact = process.env.MICROG_RENAMED;
+          const downloadUrl = `https://github.com/${repo}/releases/download/${tag}/${encodeURIComponent(artifact)}`;
+          const builtAt = new Date().toISOString();
+
+          const record = {
+            id: meta.id,
+            label: meta.label,
+            packageName: meta.packageName,
+            version,
+            patchesRepo: meta.patchesRepo,
+            patchesTag: version,
+            patchesUrl,
+            patchNote: "Official prebuilt APK",
+            builtAt,
+            artifact,
+            sizeMb,
+            sha256: process.env.APK_SHA256 || "",
+            description: meta.description,
+            microgRequired: false,
+            ok: true,
+          };
+
+          const md = [
+            "## MicroG-RE Companion APK",
+            "",
+            ...RELEASE_TABLE_HEADER,
+            formatAppRowHtml({
+              ...record,
+              downloadUrl,
+              repo,
+              iconSize: 36,
+            }),
+            "",
+            "<details><summary>🔐 SHA-256 Checksum</summary>",
+            "",
+            `\`${record.sha256}\` — \`${artifact}\` (${sizeMb})`,
+            "",
+            "</details>",
+            "",
+            encodeRecordsComment([record]),
+            "",
+          ].join("\n");
+          fs.writeFileSync("microg-notes.md", md);
+          NODE
           cat microg-notes.md >> "$GITHUB_STEP_SUMMARY"
 
           release_date="$(date -u +'%Y-%m-%d')"
@@ -721,12 +752,13 @@ jobs:
           fs.writeFileSync(path, JSON.stringify(state, null, 2) + "\n");
           console.log(`record-state: recorded ${recorded} successful builder group(s).`);
           NODE
-          GH_TOKEN="${{ github.token }}" node .github/scripts/update-readme.mjs --from-gh || echo "::warning::README front-page link sync failed; continuing."
+          GH_TOKEN="${{ github.token }}" node .github/scripts/build-catalog-site.mjs --repo "${{ github.repository }}" || echo "::warning::Web catalog refresh failed; continuing."
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add config/patch-versions.json README.md
+          git add config/patch-versions.json
+          if [ -f docs/catalog.json ]; then git add docs/catalog.json; fi
           if ! git diff --cached --quiet; then
-            git commit -m "chore(config): record successful build state & refresh README links"
+            git commit -m "chore(config): record successful build state & refresh catalog"
             for attempt in 1 2 3; do
               if git push origin HEAD:main; then
                 break

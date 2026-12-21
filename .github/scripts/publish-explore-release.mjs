@@ -6,12 +6,22 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-
-function cleanShortDescription(record) {
-  const raw = String(record.shortDescription || record.notes || '').trim();
-  if (!raw) return 'Patched community non-root Android app.';
-  return raw.replace(/\|/g, '/');
-}
+import {
+  CATALOG_SITE_URL,
+  DEFAULT_REPO,
+  RELEASE_TABLE_HEADER,
+  REPO_ROOT,
+  TRACK_A_TAG,
+  cleanAppDescription,
+  cleanTableText,
+  fmtUtcDate,
+  formatAppRowHtml,
+  formatCompactAppRow,
+  formatPatchTagLink,
+  microgDirectDownloadUrl,
+  officialAppUrl,
+  presetBlobUrl,
+} from './catalog-meta.mjs';
 
 export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
   const byLabel = new Map();
@@ -27,18 +37,16 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
   const records = [];
   for (const line of String(body || '').split('\n')) {
     if (!line.startsWith('|')) continue;
-    const labelM = line.match(/\*\*([^*]+)\*\*/);
-    if (!labelM) continue;
-    const spec = byLabel.get(labelM[1]);
+    const boldM = line.match(/\*\*([^*]+)\*\*/) || line.match(/<strong>([^<]+)<\/strong>/);
+    if (!boldM) continue;
+    const spec = byLabel.get(boldM[1]);
     if (!spec || records.some((r) => r.id === spec.id)) continue;
-    // Only preserve rows whose APK still exists on the release; stale rows
-    // for removed/unavailable apps must not resurrect as unlinked rows.
     if (!assetById.has(String(spec.id).toLowerCase())) continue;
     const links = [...line.matchAll(/\[([^\]]+)\]\((https?:[^)]+)\)/g)];
     const patchLink = links.find((l) => /`[^`]+`/.test(l[1]) && !l[2].includes('/releases/download/'));
-    const versionM = line.match(/\|\s*`([^`]+)`/);
+    const versionM = line.match(/<code>([^<]+)<\/code>\s*\|/) || line.match(/\|\s*`([^`]+)`/) || line.match(/`([^`]+)`\s*\|/);
     const cells = line.split('|');
-    const desc = (cells[cells.length - 2] || '').trim();
+    const desc = (cells[cells.length - 2] || '').replace(/<br><sub>[\s\S]*?<\/sub>/g, '').trim();
     const tagM = patchLink?.[1]?.match(/`([^`]+)`/);
     records.push({
       id: spec.id,
@@ -53,7 +61,7 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
       appliedCount: undefined,
       failedCount: undefined,
       microgRequired: Boolean(spec.microgRequired),
-      notes: desc,
+      notes: cleanAppDescription(desc),
       status: 'ready',
       builtAt: null,
     });
@@ -63,45 +71,94 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
 
 export function parseExploreCatalog(catalogMd, specs = [], existingAssets = []) {
   const byLabel = new Map();
+  const byPkg = new Map();
   for (const s of specs) {
     if (s?.label) byLabel.set(s.label, s);
     if (s?.clonedAppName) byLabel.set(s.clonedAppName, s);
+    if (s?.clonedPackageName) byPkg.set(s.clonedPackageName, s);
+    if (s?.packageName && !byPkg.has(s.packageName)) byPkg.set(s.packageName, s);
   }
   const assetSet = new Set(existingAssets.map((a) => String(a)));
   const readySection = String(catalogMd || '').split(/\n##\s+Excluded/i)[0] || '';
   const records = [];
+
   for (const line of readySection.split('\n')) {
-    if (!line.startsWith('| [')) continue;
+    if (!line.startsWith('| ') || line.startsWith('| :---') || line.startsWith('| App ')) continue;
     const cols = line.split('|').slice(1, -1).map((c) => c.trim());
-    if (cols.length < 7) continue;
-    const labelM = cols[0].match(/^\[([^\]]+)\]/);
-    if (!labelM) continue;
-    const spec = byLabel.get(labelM[1]);
-    if (!spec || records.some((r) => r.id === spec.id)) continue;
-    const artifact = cols[5].replace(/^`|`$/g, '');
-    if (!artifact || artifact === '—' || !assetSet.has(artifact)) continue;
-    const patchM = cols[2].match(/\[[^\]]+`([^`]+)`\]\((https?:[^)]+)\)/);
-    const ver = cols[3].replace(/^`|`$/g, '');
-    const usageM = cols[4].match(/(\d+)\s*\/\s*❌\s*(\d+)/);
-    const sha = cols[6].replace(/^`|`$/g, '');
-    records.push({
-      id: spec.id,
-      label: spec.label,
-      packageName: spec.packageName,
-      effectivePackageName: spec.clonedPackageName || spec.packageName,
-      patchesRepo: spec.patchesRepo,
-      patchesTag: patchM ? patchM[1] : 'stable',
-      patchesUrl: patchM ? patchM[2] : `https://github.com/${spec.patchesRepo}/releases`,
-      appVersion: ver || '—',
-      artifactName: artifact,
-      appliedCount: usageM ? Number(usageM[1]) : undefined,
-      failedCount: usageM ? Number(usageM[2]) : undefined,
-      sha256: sha && sha !== '—' ? sha : undefined,
-      microgRequired: Boolean(spec.microgRequired),
-      notes: spec.notes || '',
-      status: 'ready',
-      builtAt: null,
-    });
+
+    // New 5-column format: App | Patch | Links | Description | SHA-256
+    if (cols.length >= 5 && (cols[0].includes('**') || cols[0].includes('<br>'))) {
+      const labelM = cols[0].match(/\*\*([^*]+)\*\*/);
+      const codeMatches = [...cols[0].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
+      const pkg = codeMatches[0] || '';
+      const ver = codeMatches[1] || '—';
+      const spec = (labelM && byLabel.get(labelM[1])) || byPkg.get(pkg);
+      if (!spec || records.some((r) => r.id === spec.id)) continue;
+      const dlM = cols[2].match(/\[(?:⬇️\s*)?(?:Download\s*)?APK\]\((https?:\/\/[^)]+)\)/i);
+      const artifact = dlM ? decodeURIComponent(basename(new URL(dlM[1]).pathname)) : '';
+      if (!artifact || !assetSet.has(artifact)) continue;
+      const patchM = cols[1].match(/\[[^\]]+`([^`]+)`\]\((https?:[^)]+)\)/);
+      const usageM = cols[1].match(/(\d+)\s*\/\s*❌\s*(\d+)/);
+      const builtM = cols[1].match(/Built\s+(\d{1,2}\s+[A-Za-z]{3}\s+\d{4})/);
+      const builtAt = builtM && !Number.isNaN(Date.parse(`${builtM[1]} UTC`))
+        ? new Date(Date.parse(`${builtM[1]} UTC`)).toISOString()
+        : null;
+      const sha = cols[4].replace(/^`|`$/g, '').trim();
+      const desc = cols[3].split(/\s*·\s*\[(?:Preset|MicroG-RE)\]/)[0].trim();
+      const appliedCount = usageM ? Number(usageM[1]) : undefined;
+      records.push({
+        id: spec.id,
+        label: spec.label,
+        packageName: spec.packageName,
+        effectivePackageName: spec.clonedPackageName || spec.packageName,
+        patchesRepo: spec.patchesRepo,
+        patchesTag: patchM ? patchM[1] : 'stable',
+        patchesUrl: patchM ? patchM[2] : `https://github.com/${spec.patchesRepo}/releases`,
+        appVersion: ver,
+        artifactName: artifact,
+        appliedCount,
+        failedCount: usageM ? Number(usageM[2]) : undefined,
+        sha256: sha && sha !== '—' ? sha : undefined,
+        microgRequired: Boolean(spec.microgRequired),
+        notes: cleanAppDescription(desc || spec.notes || '', { appliedCount }),
+        status: 'ready',
+        builtAt,
+      });
+      continue;
+    }
+
+    // Legacy 7-column format: [Label](url) | `pkg` | [repo `tag`](url) | `ver` | usage | `artifact` | `sha`
+    if (cols.length >= 7 && line.startsWith('| [')) {
+      const labelM = cols[0].match(/^\[([^\]]+)\]/);
+      if (!labelM) continue;
+      const spec = byLabel.get(labelM[1]);
+      if (!spec || records.some((r) => r.id === spec.id)) continue;
+      const artifact = cols[5].replace(/^`|`$/g, '');
+      if (!artifact || artifact === '—' || !assetSet.has(artifact)) continue;
+      const patchM = cols[2].match(/\[[^\]]+`([^`]+)`\]\((https?:[^)]+)\)/);
+      const ver = cols[3].replace(/^`|`$/g, '');
+      const usageM = cols[4].match(/(\d+)\s*\/\s*❌\s*(\d+)/);
+      const sha = cols[6].replace(/^`|`$/g, '');
+      const appliedCount = usageM ? Number(usageM[1]) : undefined;
+      records.push({
+        id: spec.id,
+        label: spec.label,
+        packageName: spec.packageName,
+        effectivePackageName: spec.clonedPackageName || spec.packageName,
+        patchesRepo: spec.patchesRepo,
+        patchesTag: patchM ? patchM[1] : 'stable',
+        patchesUrl: patchM ? patchM[2] : `https://github.com/${spec.patchesRepo}/releases`,
+        appVersion: ver || '—',
+        artifactName: artifact,
+        appliedCount,
+        failedCount: usageM ? Number(usageM[2]) : undefined,
+        sha256: sha && sha !== '—' ? sha : undefined,
+        microgRequired: Boolean(spec.microgRequired),
+        notes: cleanAppDescription(spec.notes || '', { appliedCount }),
+        status: 'ready',
+        builtAt: null,
+      });
+    }
   }
   return records;
 }
@@ -117,16 +174,16 @@ function mergeExploreRecords({ manifests = [], existingRecords = [] } = {}) {
       if (r?.id) byId.set(r.id, r.builtAt ? r : { ...r, builtAt: manifest.builtAt });
     }
   }
-  // Preserve rows for apps not rebuilt in this run (incremental publishing
-  // must never truncate the release table). If this run's rebuild failed
-  // but the previous APK is still live, keep that working row (noted).
   for (const r of existingRecords) {
     if (!r?.id) continue;
     const current = byId.get(r.id);
     if (!current) {
       byId.set(r.id, r);
     } else if (current.status !== 'ready') {
-      byId.set(r.id, { ...r, notes: `${r.notes || ''} ⚠️ Latest rebuild failed — showing last working build.`.trim() });
+      byId.set(r.id, {
+        ...r,
+        notes: `${r.notes || ''} ⚠️ Latest rebuild failed — showing last working build.`.trim(),
+      });
     }
   }
   const records = [...byId.values()];
@@ -136,12 +193,11 @@ function mergeExploreRecords({ manifests = [], existingRecords = [] } = {}) {
   };
 }
 
-function fmtUtcDate(value, fallbackBuiltAt) {
-  if (value === null) return '—';
-  const d = value ? new Date(value) : new Date(fallbackBuiltAt);
-  return Number.isNaN(d.getTime())
-    ? '—'
-    : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+function isCuratedItem(item, curatedIdSet, totalReady) {
+  if (curatedIdSet?.size) return curatedIdSet.has(item.id);
+  if (item.track) return item.track === 'curated';
+  if (String(item.batch || '').startsWith('community-auto-')) return false;
+  return totalReady <= 40;
 }
 
 export function buildExploreCompanionDocs({
@@ -149,9 +205,11 @@ export function buildExploreCompanionDocs({
   existingRecords = [],
   certSha256 = '',
   builtAt = new Date().toUTCString(),
-  repoSlug = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion',
+  repoSlug = process.env.GITHUB_REPOSITORY || DEFAULT_REPO,
   tag = 'explore-release',
+  microgUrl = '',
 } = {}) {
+  const resolvedMicrogUrl = microgUrl || microgDirectDownloadUrl({ repo: repoSlug });
   const { ready, failed } = mergeExploreRecords({ manifests, existingRecords });
   const sortedByArtifact = [...ready].sort((a, b) => String(a.artifactName).localeCompare(String(b.artifactName)));
   const sha256Text = sortedByArtifact
@@ -162,26 +220,40 @@ export function buildExploreCompanionDocs({
   const catLines = [
     '# MorfMotion — Community Explorer Full Catalog',
     '',
-    `- **Built**: ${fmtUtcDate(builtAt, builtAt)} · **Ready**: ${ready.length} · **Excluded**: ${failed.length}`,
+    `- **Built**: ${fmtUtcDate(builtAt) || '—'} · **Ready**: ${ready.length} · **Excluded**: ${failed.length} · [Live Searchable Catalog](${CATALOG_SITE_URL}) · [MicroG-RE APK](${resolvedMicrogUrl})`,
     ...(certSha256 ? [`- **Signing Certificate (SHA-256)**: \`${certSha256}\``] : []),
     '',
-    '| App | Package | Patch Repo | Version | Usage | Artifact | SHA-256 |',
-    '| :--- | :--- | :--- | :--- | :--- | :--- | :--- |',
+    '| App | Patch | Links | Description | SHA-256 |',
+    '| :--- | :--- | :--- | :--- | :--- |',
   ];
   for (const item of ready) {
-    const pkg = item.effectivePackageName || item.packageName || '—';
+    const displayPkg = item.effectivePackageName || item.packageName || '—';
+    const origPkg = item.packageName || item.effectivePackageName || '';
     const downloadUrl = item.artifactName && item.artifactName !== '—'
       ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
       : '';
-    const appLink = downloadUrl ? `[${item.label}](${downloadUrl})` : item.label;
-    const usage = typeof item.appliedCount === 'number' ? `✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '—';
-    catLines.push(`| ${appLink} | \`${pkg}\` | [${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl}) | \`${item.appVersion}\` | ${usage} | \`${item.artifactName || '—'}\` | \`${item.sha256 || '—'}\` |`);
+    const officialUrl = officialAppUrl(origPkg);
+    const preset = presetBlobUrl(item.id, repoSlug, join(REPO_ROOT, 'presets'));
+    const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
+    const builtStr = fmtUtcDate(item.builtAt);
+    const builtPart = builtStr ? `<br>Built ${builtStr}` : '';
+    const linkParts = [];
+    if (downloadUrl) linkParts.push(`[Download APK](${downloadUrl})`);
+    if (officialUrl) linkParts.push(`[Official Page](${officialUrl})`);
+    const extras = [];
+    if (preset) extras.push(`[Preset](${preset.url})`);
+    if (item.microgRequired) extras.push(`[MicroG-RE](${resolvedMicrogUrl})`);
+    const descBase = cleanAppDescription(item.notes || item.shortDescription, { appliedCount: item.appliedCount });
+    const descCell = extras.length ? `${descBase} · ${extras.join(' · ')}` : descBase;
+    catLines.push(
+      `| **${cleanTableText(item.label)}**<br>\`${displayPkg}\`<br>\`${item.appVersion || '—'}\` | ${formatPatchTagLink(item.patchesRepo, item.patchesTag, item.patchesUrl)}${usage}${builtPart} | ${linkParts.join('<br>') || '—'} | ${descCell} | \`${item.sha256 || '—'}\` |`,
+    );
   }
   if (failed.length) {
     catLines.push('', '## Excluded / Skipped Targets', '', '| App | Package | Repo | Reason |', '| :--- | :--- | :--- | :--- |');
     for (const item of failed) {
       const pkg = item.effectivePackageName || item.packageName || '—';
-      catLines.push(`| ${item.label} | \`${pkg}\` | ${item.patchesRepo} | ${String(item.error || 'Build or verification failed').replace(/\|/g, '/')} |`);
+      catLines.push(`| ${cleanTableText(item.label)} | \`${pkg}\` | ${item.patchesRepo} | ${cleanTableText(item.error || 'Build or verification failed')} |`);
     }
   }
   return { sha256Text, catalogMd: `${catLines.join('\n')}\n` };
@@ -190,96 +262,146 @@ export function buildExploreCompanionDocs({
 export function buildExploreReleaseNotes({
   manifests = [],
   existingRecords = [],
+  curatedIds = [],
   certSha256 = '',
   builtAt = new Date().toUTCString(),
-  repoSlug = process.env.GITHUB_REPOSITORY || 'shovon05/MorfMotion',
+  repoSlug = process.env.GITHUB_REPOSITORY || DEFAULT_REPO,
   tag = 'explore-release',
+  microgUrl = '',
   maxChars = MAX_RELEASE_BODY_CHARS,
 } = {}) {
+  const resolvedMicrogUrl = microgUrl || microgDirectDownloadUrl({ repo: repoSlug });
+  const curatedIdSet = new Set(curatedIds);
   const { ready, failed } = mergeExploreRecords({ manifests, existingRecords });
-  const fmtDate = (value) => fmtUtcDate(value, builtAt);
-  const presetLinkFor = (id) => {
-    if (!existsSync('presets')) return '';
-    const file = readdirSync('presets').find((f) => f.toLowerCase() === `${String(id).toLowerCase()}.txt`);
-    return file
-      ? ` <a href="https://github.com/${repoSlug}/blob/main/presets/${encodeURIComponent(file)}">📋 ${file.replace(/\.txt$/i, '')} preset</a>`
-      : '';
-  };
+  const curated = ready.filter((item) => isCuratedItem(item, curatedIdSet, ready.length));
+  const community = ready.filter((item) => !isCuratedItem(item, curatedIdSet, ready.length));
+  const catalogAssetUrl = `https://github.com/${repoSlug}/releases/download/${tag}/EXPLORE_CATALOG.md`;
+  const sumsAssetUrl = `https://github.com/${repoSlug}/releases/download/${tag}/SHA256SUMS.txt`;
 
   const renderHeader = () => {
     const h = [
-      '# MorfMotion — Community Explorer (Track B)',
+      '# MorfMotion — Community Builds',
       '',
-      '> ⚠️ **Experimental community builds:** These apps are built from third-party community patch repositories and are **not equally tested** like Track A favourites. Install at your own risk; stock-cloning packages (`Hush*`, `Venus`, `PixelBoard`, `microG Maps`, `Chrome Morphe`) coexist safely alongside official apps.',
+      `\`arm64-v8a\` · **EN / BN** · **${ready.length} Apps Ready**${failed.length ? ` · **${failed.length} Excluded**` : ''} · [🔍 Live Search Catalog](${CATALOG_SITE_URL}) · [Favourites (\`${TRACK_A_TAG}\`)](https://github.com/${repoSlug}/releases/tag/${TRACK_A_TAG}) · [MicroG-RE APK](${resolvedMicrogUrl})`,
       '',
-      `- **Apps Ready**: **${ready.length}** · **Built**: ${fmtDate(builtAt)} · **Target ABI**: \`arm64-v8a\` · **Locales**: EN / BN · [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases/latest)${failed.length ? ` · **Excluded**: ${failed.length}` : ''}`,
+      '> ⚠️ **Experimental community builds:** Sourced from third-party patch repositories and not equally tested like Track A favourites. Cloned packages install safely alongside stock apps. For instant search and filtering across every app, use the [Live Searchable Catalog](https://shovon05.github.io/MorfMotion/) *(GitHub release pages do not render interactive search inputs)* or press `Ctrl+F` / `Cmd+F`.',
+      '',
     ];
     if (certSha256) {
-      h.push('', '<details><summary>🔐 Release Signing Certificate (SHA-256)</summary>', '', `\`${certSha256}\``, '', '</details>');
+      h.push('<details><summary>🔐 Release Signing Certificate (SHA-256)</summary>', '', `\`${certSha256}\``, '', '</details>', '');
     }
-    h.push('');
     return h;
   };
 
-  const renderReadyRow = (item, { compact = false } = {}) => {
-    const pkg = item.effectivePackageName || item.packageName;
+  const renderRichRow = (item) => {
     const downloadUrl = item.artifactName && item.artifactName !== '—'
       ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
       : '';
-    const patchLink = `[${item.patchesRepo} \`${item.patchesTag}\`](${item.patchesUrl})`;
-    const usage = typeof item.appliedCount === 'number' ? `<br>✅ ${item.appliedCount} / ❌ ${item.failedCount ?? 0}` : '';
-    const patchCell = `${patchLink}${usage}<br>Built ${fmtDate(item.builtAt)}`;
-    if (compact) {
-      const namePart = downloadUrl ? `[**${item.label}**](${downloadUrl})` : `**${item.label}**`;
-      const microgPart = item.microgRequired ? ' · _microG_' : '';
-      return `| ${namePart}${pkg ? `<br>\`${pkg}\`` : ''}${microgPart} | ${patchCell} | \`${item.appVersion}\` | ${cleanShortDescription(item)} |`;
-    }
-    const iconHtml = existsSync(join('assets', 'icons', `${item.id}.png`))
-      ? `<img src="https://cdn.jsdelivr.net/gh/${repoSlug}@main/assets/icons/${item.id}.png" width="32" height="32" alt="${item.label}" />`
-      : '📱';
-    const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
-    const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${item.label}</strong></a>` : `<strong>${item.label}</strong>`;
-    const microgPart = item.microgRequired
-      ? '<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>'
-      : '';
-    const appCell = `${iconPart}${presetLinkFor(item.id)}<br>${namePart}${pkg ? `<br><code>${pkg}</code>` : ''}${microgPart}`;
-    return `| ${appCell} | ${patchCell} | \`${item.appVersion}\` | ${cleanShortDescription(item)} |`;
+    return formatAppRowHtml({
+      id: item.id,
+      label: item.label,
+      packageName: item.packageName,
+      effectivePackageName: item.effectivePackageName,
+      version: item.appVersion || '—',
+      patchesRepo: item.patchesRepo,
+      patchesTag: item.patchesTag,
+      patchesUrl: item.patchesUrl,
+      appliedCount: item.appliedCount,
+      failedCount: item.failedCount,
+      builtAt: item.builtAt,
+      downloadUrl,
+      description: item.notes || item.shortDescription || '',
+      microgRequired: Boolean(item.microgRequired),
+      microgUrl: resolvedMicrogUrl,
+      repo: repoSlug,
+      root: REPO_ROOT,
+      iconSize: 36,
+    });
   };
 
-  const renderSection = ({ compactRows = false, compactExcluded = false, compactSha = false, maxReadyRows = ready.length } = {}) => {
+  const renderCompactRow = (item) => {
+    const downloadUrl = item.artifactName && item.artifactName !== '—'
+      ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
+      : '';
+    return formatCompactAppRow({
+      id: item.id,
+      label: item.label,
+      packageName: item.packageName,
+      effectivePackageName: item.effectivePackageName,
+      version: item.appVersion || '—',
+      patchesRepo: item.patchesRepo,
+      patchesTag: item.patchesTag,
+      patchesUrl: item.patchesUrl,
+      appliedCount: item.appliedCount,
+      failedCount: item.failedCount,
+      downloadUrl,
+      description: item.notes || item.shortDescription || '',
+      microgRequired: Boolean(item.microgRequired),
+      microgUrl: resolvedMicrogUrl,
+      repo: repoSlug,
+      root: REPO_ROOT,
+    });
+  };
+
+  const renderSection = ({
+    richCurated = true,
+    compactSha = false,
+    compactExcluded = false,
+    maxCuratedRows = curated.length,
+    maxCommunityRows = community.length,
+  } = {}) => {
     const lines = renderHeader();
-    const shownReady = ready.slice(0, maxReadyRows);
-    if (shownReady.length) {
-      lines.push('| App | Patch | Software Version | Description |');
-      lines.push('| :--- | :--- | :--- | :--- |');
-      for (const item of shownReady) lines.push(renderReadyRow(item, { compact: compactRows }));
-      if (shownReady.length < ready.length) {
-        const omitted = ready.length - shownReady.length;
-        lines.push('', `> ℹ️ Showing **${shownReady.length} of ${ready.length}** ready apps above (${omitted} additional APK(s) are listed in the attached \`EXPLORE_CATALOG.md\` and \`SHA256SUMS.txt\` release assets).`);
+
+    if (curated.length) {
+      const shownCurated = curated.slice(0, maxCuratedRows);
+      if (shownCurated.length) {
+        lines.push(`## Curated Highlights (${shownCurated.length === curated.length ? curated.length : `${shownCurated.length} of ${curated.length}`})`, '');
+        lines.push(...RELEASE_TABLE_HEADER);
+        for (const item of shownCurated) {
+          lines.push(richCurated ? renderRichRow(item) : renderCompactRow(item));
+        }
+        lines.push('');
       }
-      lines.push('', '⚠️ Community builds are not equally tested. Use at your own risk.', '');
+      if (shownCurated.length < curated.length) {
+        const omitted = curated.length - shownCurated.length + community.length;
+        lines.push(`> ℹ️ Showing **${shownCurated.length} of ${ready.length}** apps inline (${omitted} additional APKs omitted for GitHub's 125 KB body limit). Browse all **${ready.length}** apps with live search in the [Web Catalog](${CATALOG_SITE_URL}) or download [\`EXPLORE_CATALOG.md\`](${catalogAssetUrl}).`, '');
+      }
     }
 
+    if (community.length && maxCuratedRows === curated.length) {
+      const shown = community.slice(0, maxCommunityRows);
+      if (shown.length) {
+        lines.push(`## All Community Targets (${shown.length === community.length ? community.length : `${shown.length} of ${community.length}`})`, '');
+        lines.push(...RELEASE_TABLE_HEADER);
+        for (const item of shown) lines.push(renderCompactRow(item));
+        lines.push('');
+      }
+      if (shown.length < community.length) {
+        const omitted = community.length - shown.length;
+        lines.push(`> ℹ️ Showing **${curated.length + shown.length} of ${ready.length}** apps inline (${omitted} additional APKs omitted for GitHub's 125 KB body limit). Browse all **${ready.length}** apps with live search in the [Web Catalog](${CATALOG_SITE_URL}) or download [\`EXPLORE_CATALOG.md\`](${catalogAssetUrl}).`, '');
+      }
+    }
+
+    lines.push('⚠️ Community builds are not equally tested. Use at your own risk.', '');
+
     if (failed.length) {
-      const catalogUrl = `https://github.com/${repoSlug}/releases/download/${tag}/EXPLORE_CATALOG.md`;
-      lines.push('<details><summary>⚠️ Excluded / Skipped Targets (' + failed.length + ')</summary>', '');
+      lines.push(`<details><summary>⚠️ Excluded / Skipped Targets (${failed.length})</summary>`, '');
       if (compactExcluded) {
-        lines.push(`${failed.length} target(s) could not be packaged or lacked compatible builds. Full breakdown is attached in [\`EXPLORE_CATALOG.md\`](${catalogUrl}).`);
+        lines.push(`${failed.length} target(s) skipped or unavailable. Full list: [\`EXPLORE_CATALOG.md\`](${catalogAssetUrl}).`);
       } else {
         lines.push('| App | Repo | Reason |', '| :--- | :--- | :--- |');
         for (const item of failed) {
           const failedPkg = item.effectivePackageName || item.packageName;
-          lines.push(`| **${item.label}**${failedPkg ? `<br><code>${failedPkg}</code>` : ''} | ${item.patchesRepo} | ${String(item.error || 'Build or verification failed').replace(/\|/g, '/')} |`);
+          lines.push(`| **${cleanTableText(item.label)}**${failedPkg ? `<br>\`${failedPkg}\`` : ''} | ${item.patchesRepo} | ${cleanTableText(item.error || 'Build or verification failed')} |`);
         }
       }
       lines.push('', '</details>', '');
     }
 
     if (ready.length) {
-      const sumsUrl = `https://github.com/${repoSlug}/releases/download/${tag}/SHA256SUMS.txt`;
-      lines.push('<details><summary>🔐 SHA-256 Checksums (' + ready.length + ' APKs)</summary>', '');
+      lines.push(`<details><summary>🔐 SHA-256 Checksums (${ready.length} APKs)</summary>`, '');
       if (compactSha) {
-        lines.push(`Full SHA-256 digests for all ${ready.length} APKs are published in the attached [\`SHA256SUMS.txt\`](${sumsUrl}) release asset.`);
+        lines.push(`Full SHA-256 digests for all ${ready.length} APKs: [\`SHA256SUMS.txt\`](${sumsAssetUrl}).`);
       } else {
         lines.push('| Artifact | Size | SHA-256 |', '| :--- | ---: | :--- |');
         for (const item of [...ready].sort((a, b) => String(a.artifactName).localeCompare(String(b.artifactName)))) {
@@ -288,35 +410,55 @@ export function buildExploreReleaseNotes({
       }
       lines.push('', '</details>', '');
     }
-    return lines.join('\n');
+
+    return lines.join('\n').trim() + '\n';
   };
 
-  // Enforce GitHub's 125k release body limit progressively so huge Track B runs never fail HTTP 422.
+  // Preserve rich HTML cards for all curated highlights first; only compact
+  // auto-discovered rows when necessary to stay safely under GitHub's cap.
   const stages = [
-    { compactRows: false, compactExcluded: false, compactSha: false },
-    { compactRows: false, compactExcluded: false, compactSha: true },
-    { compactRows: false, compactExcluded: true, compactSha: true },
-    { compactRows: true, compactExcluded: true, compactSha: true },
+    { richCurated: true, compactSha: false, compactExcluded: false },
+    { richCurated: true, compactSha: true, compactExcluded: false },
+    { richCurated: true, compactSha: true, compactExcluded: true },
+    { richCurated: false, compactSha: true, compactExcluded: true },
   ];
   for (const opts of stages) {
     const candidate = renderSection(opts);
     if (candidate.length <= maxChars) return candidate;
   }
 
+  // Keep rich curated highlights if they fit with 0+ community rows.
+  for (const richCurated of [true, false]) {
+    let lo = 0;
+    let hi = community.length;
+    let best = '';
+    while (lo <= hi) {
+      const mid = Math.floor((lo + hi) / 2);
+      const candidate = renderSection({ richCurated, compactSha: true, compactExcluded: true, maxCommunityRows: mid });
+      if (candidate.length <= maxChars) {
+        best = candidate;
+        lo = mid + 1;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    if (best) return best;
+  }
+
   let lo = 0;
-  let hi = ready.length;
-  let best = renderSection({ compactRows: true, compactExcluded: true, compactSha: true, maxReadyRows: 0 });
+  let hi = curated.length;
+  let bestCurated = renderSection({ richCurated: false, compactSha: true, compactExcluded: true, maxCuratedRows: 0, maxCommunityRows: 0 });
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const candidate = renderSection({ compactRows: true, compactExcluded: true, compactSha: true, maxReadyRows: mid });
+    const candidate = renderSection({ richCurated: false, compactSha: true, compactExcluded: true, maxCuratedRows: mid, maxCommunityRows: 0 });
     if (candidate.length <= maxChars) {
-      best = candidate;
+      bestCurated = candidate;
       lo = mid + 1;
     } else {
       hi = mid - 1;
     }
   }
-  return best;
+  return bestCurated;
 }
 
 function gh(args, { allowFailure = false } = {}) {
@@ -369,19 +511,22 @@ async function main() {
     throw new Error(`No Community manifests found inside ${artifactsDir}`);
   }
   if (apkFiles.size === 0) {
-    // Every target this run was excluded (e.g. download/ABI unavailable):
-    // the live release already shows the preserved table, so there is
-    // nothing to publish. Succeed quietly instead of failing the run.
     console.warn('No APKs produced this run (all targets excluded); leaving the live release unchanged.');
     return;
   }
 
   const certSha256 = manifests.map((m) => m.certSha256).find(Boolean) || process.env.KEYSTORE_CERT_SHA256 || '';
-
   const repoArgs = repo ? ['--repo', repo] : [];
   const existingJson = gh(['release', 'view', releaseTag, ...repoArgs, '--json', 'body,assets'], { allowFailure: true });
   let existingRecords = [];
   let existingAssets = [];
+  let curatedIds = [];
+
+  try {
+    const { EXPLORE_SPECS } = await import('../../scripts/explore-builder.mjs');
+    curatedIds = EXPLORE_SPECS.map((s) => s.id);
+  } catch {}
+
   if (existingJson !== null) {
     const existing = JSON.parse(existingJson);
     existingAssets = (existing.assets || []).map((a) => a.name).filter(Boolean);
@@ -406,9 +551,10 @@ async function main() {
     }
   }
 
-  const repoSlug = repo || 'shovon05/MorfMotion';
-  const notes = buildExploreReleaseNotes({ manifests, existingRecords, certSha256, repoSlug, tag: releaseTag });
-  const { sha256Text, catalogMd } = buildExploreCompanionDocs({ manifests, existingRecords, certSha256, repoSlug, tag: releaseTag });
+  const repoSlug = repo || DEFAULT_REPO;
+  const microgUrl = microgDirectDownloadUrl({ repo: repoSlug });
+  const notes = buildExploreReleaseNotes({ manifests, existingRecords, curatedIds, certSha256, repoSlug, tag: releaseTag, microgUrl });
+  const { sha256Text, catalogMd } = buildExploreCompanionDocs({ manifests, existingRecords, certSha256, repoSlug, tag: releaseTag, microgUrl });
   const notesPath = 'explore-release-notes.md';
   const sumsPath = 'SHA256SUMS.txt';
   const catalogPath = 'EXPLORE_CATALOG.md';
@@ -454,7 +600,6 @@ async function main() {
     .map((r) => r.id.toLowerCase());
 
   if (existingJson !== null) {
-    // Upload assets in bounded chunks first so release body links never 404 mid-upload.
     uploadInChunks(filesToUpload);
     gh(['release', 'edit', releaseTag, ...repoArgs, '--title', title, '--notes-file', notesPath, '--prerelease']);
     for (const oldAsset of existingAssets) {

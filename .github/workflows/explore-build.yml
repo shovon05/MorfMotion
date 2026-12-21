@@ -306,15 +306,15 @@ jobs:
         run: |
           if [ "$CREATE_RELEASE" = "true" ]; then
             node .github/scripts/publish-explore-release.mjs --dir explore-artifacts --tag explore-release --repo "$GITHUB_REPOSITORY"
-            node .github/scripts/update-readme.mjs --from-gh || echo "::warning::README companion pick refresh failed; continuing."
-            git add README.md
+            node .github/scripts/build-catalog-site.mjs --repo "$GITHUB_REPOSITORY" || echo "::warning::Web catalog refresh failed; continuing."
+            if [ -f docs/catalog.json ]; then git add docs/catalog.json; fi
             if ! git diff --cached --quiet; then
-              git commit -m "chore(docs): refresh README companion picks from explore-release"
+              git commit -m "chore(catalog): refresh searchable web catalog from explore-release"
               for attempt in 1 2 3; do
                 if git push origin HEAD:main; then
                   break
                 fi
-                echo "README push attempt $attempt failed; rebasing onto latest main..."
+                echo "Catalog push attempt $attempt failed; rebasing onto latest main..."
                 git pull --rebase origin main || git rebase --abort
                 sleep 3
               done

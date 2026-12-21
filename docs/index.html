@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MorfMotion — Release Catalog</title>
+  <meta name="description" content="Searchable catalog of verified non-root arm64-v8a Android APK builds produced by MorfMotion." />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #0c0f14;
+      --surface: #141922;
+      --surface-hover: #1a212d;
+      --border: #263042;
+      --text: #e6ebf2;
+      --muted: #93a1b5;
+      --accent: #3b82f6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --code-bg: #1e2634;
+      --radius: 12px;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #f6f8fb;
+        --surface: #ffffff;
+        --surface-hover: #f2f5fa;
+        --border: #dde3ee;
+        --text: #111827;
+        --muted: #5b667a;
+        --accent: #2563eb;
+        --accent-soft: rgba(37, 99, 235, 0.09);
+        --green: #15803d;
+        --amber: #b45309;
+        --amber-soft: rgba(180, 83, 9, 0.10);
+        --code-bg: #eef2f7;
+        --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      }
+    }
+    :root[data-theme="light"] {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-hover: #f2f5fa;
+      --border: #dde3ee;
+      --text: #111827;
+      --muted: #5b667a;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.09);
+      --green: #15803d;
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.10);
+      --code-bg: #eef2f7;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 20px 64px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .brand h1 {
+      margin: 0 0 6px;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+    }
+    .header-links {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none !important;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--accent); }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+
+    .notice {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .notice strong { color: var(--text); }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .search-wrap {
+      position: relative;
+      flex: 1 1 320px;
+    }
+    .search-wrap svg {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    #search {
+      width: 100%;
+      padding: 11px 52px 11px 40px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      box-shadow: var(--shadow);
+    }
+    #search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .kbd {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.72rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      pointer-events: none;
+    }
+    select {
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .chip {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    .chip.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .result-meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+    }
+    thead th {
+      text-align: left;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.1s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-hover); }
+    td {
+      padding: 14px 16px;
+      vertical-align: middle;
+      font-size: 0.88rem;
+    }
+
+    .app-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      min-width: 210px;
+    }
+    .app-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+    }
+    .app-monogram {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text);
+    }
+    code.mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.76rem;
+      background: var(--code-bg);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .badge-fav { background: var(--accent-soft); color: var(--accent); }
+    .badge-curated { background: rgba(34, 197, 94, 0.14); color: var(--green); }
+    .badge-microg { background: var(--amber-soft); color: var(--amber); }
+
+    .patch-cell { min-width: 190px; }
+    .patch-sub { font-size: 0.79rem; color: var(--muted); margin-top: 3px; }
+    .links-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 7px;
+      min-width: 150px;
+    }
+    .desc-cell { max-width: 340px; }
+    .desc-text { color: var(--text); font-size: 0.86rem; }
+    .extras {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .pill-link {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      color: var(--text);
+      text-decoration: none !important;
+    }
+    .pill-link:hover { border-color: var(--accent); color: var(--accent); }
+    .pill-microg {
+      border-color: rgba(245, 158, 11, 0.35);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .empty {
+      padding: 48px 16px;
+      text-align: center;
+      color: var(--muted);
+    }
+    footer {
+      margin-top: 28px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+    }
+    details.cert {
+      margin-top: 18px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    details.cert summary { cursor: pointer; font-weight: 600; color: var(--text); }
+    details.cert code { display: inline-block; margin-top: 8px; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>MorfMotion Release Catalog</h1>
+        <p id="subtitle">Verified non-root <code>arm64-v8a</code> Android builds · Loading catalog…</p>
+      </div>
+      <div class="header-links">
+        <a class="btn" id="link-fav-release" href="https://github.com/shovon05/MorfMotion/releases/tag/auto-release">Favourites Release</a>
+        <a class="btn" id="link-com-release" href="https://github.com/shovon05/MorfMotion/releases/tag/explore-release">Community Release</a>
+        <a class="btn" href="https://github.com/shovon05/MorfMotion">Repository</a>
+        <button class="btn" id="theme-toggle" type="button" title="Toggle theme">Theme</button>
+      </div>
+    </header>
+
+    <div class="notice">
+      <span><strong>First-time setup:</strong> Apps marked <strong>Requires MicroG-RE</strong> need the MicroG-RE companion installed first for Google / Truecaller sign-in.</span>
+      <a class="btn btn-primary btn-sm" id="microg-cta" href="https://github.com/shovon05/MorfMotion/releases/tag/auto-release">Download MicroG-RE APK</a>
+    </div>
+
+    <div class="controls">
+      <div class="search-row">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input id="search" type="search" placeholder="Search by app name, package name, patch repository, or description…" autocomplete="off" />
+          <span class="kbd">/</span>
+        </div>
+        <select id="sort" aria-label="Sort order">
+          <option value="priority">Sort: Favourites First</option>
+          <option value="name">Sort: Name (A–Z)</option>
+          <option value="built">Sort: Recently Built</option>
+        </select>
+      </div>
+      <div class="filters">
+        <div class="chips" id="chips"></div>
+        <div class="result-meta" id="result-meta"></div>
+      </div>
+    </div>
+
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>App</th>
+            <th>Patch</th>
+            <th>Links</th>
+            <th>Description</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="4" class="empty">Loading catalog…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <details class="cert" id="cert-box" hidden>
+      <summary>Release Signing Certificate (SHA-256)</summary>
+      <div><code class="mono" id="cert-value"></code></div>
+    </details>
+
+    <footer>
+      <span id="updated-at"></span>
+      <span>Community (Track B) builds come from third-party patch repositories and are less thoroughly tested than Track A Favourites.</span>
+    </footer>
+  </div>
+
+  <script>
+    const state = {
+      data: null,
+      filter: "all",
+      query: "",
+      sort: "priority",
+    };
+
+    const TRACK_RANK = { favourite: 0, curated: 1, community: 2 };
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function fmtDate(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return "";
+      return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    }
+
+    function safeHttpUrl(url) {
+      const s = String(url || "");
+      return /^https:\/\//i.test(s) ? s : "";
+    }
+
+    function matchesFilter(app) {
+      switch (state.filter) {
+        case "favourite": return app.track === "favourite";
+        case "curated": return app.track === "curated";
+        case "community": return app.track === "community";
+        case "preset": return Boolean(app.presetUrl);
+        case "microg": return Boolean(app.microgRequired);
+        default: return true;
+      }
+    }
+
+    function matchesQuery(app, q) {
+      if (!q) return true;
+      const hay = [
+        app.label,
+        app.packageName,
+        app.originalPackageName,
+        app.version,
+        app.patchesRepo,
+        app.patchesTag,
+        app.category,
+        app.description,
+        app.track,
+        app.microgRequired ? "microg" : "",
+        app.presetUrl ? "preset" : "",
+      ].join(" ").toLowerCase();
+      return q.split(/\s+/).filter(Boolean).every((token) => hay.includes(token));
+    }
+
+    function renderChips(counts) {
+      const defs = [
+        ["all", `All (${counts.total})`],
+        ["favourite", `Favourites (${counts.favourite})`],
+        ["curated", `Curated (${counts.curated})`],
+        ["community", `Community (${counts.community})`],
+        ["preset", `Has Preset (${counts.presets})`],
+        ["microg", `Requires MicroG-RE (${counts.microg})`],
+      ];
+      document.getElementById("chips").innerHTML = defs.map(([key, label]) =>
+        `<button type="button" class="chip${state.filter === key ? " active" : ""}" data-filter="${key}">${esc(label)}</button>`
+      ).join("");
+      document.querySelectorAll(".chip").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.dataset.filter;
+          render();
+        });
+      });
+    }
+
+    function render() {
+      const { data } = state;
+      if (!data) return;
+      renderChips(data.counts);
+
+      const q = state.query.trim().toLowerCase();
+      const filtered = data.apps.filter((app) => matchesFilter(app) && matchesQuery(app, q));
+      filtered.sort((a, b) => {
+        if (state.sort === "name") return a.label.localeCompare(b.label);
+        if (state.sort === "built") {
+          const da = a.builtAt ? Date.parse(a.builtAt) : 0;
+          const db = b.builtAt ? Date.parse(b.builtAt) : 0;
+          if (da !== db) return db - da;
+          return a.label.localeCompare(b.label);
+        }
+        const ra = TRACK_RANK[a.track] ?? 9;
+        const rb = TRACK_RANK[b.track] ?? 9;
+        return ra !== rb ? ra - rb : a.label.localeCompare(b.label);
+      });
+
+      document.getElementById("result-meta").textContent = `Showing ${filtered.length} of ${data.counts.total} apps`;
+
+      const tbody = document.getElementById("tbody");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="4" class="empty">No matching apps found. Try clearing your search or filter.</td></tr>`;
+        return;
+      }
+
+      const microgUrl = safeHttpUrl(data.microgUrl);
+      tbody.innerHTML = filtered.map((app) => {
+        const iconSrc = safeHttpUrl(app.iconUrl);
+        const monogram = esc((app.label || "?").charAt(0).toUpperCase());
+        const iconEl = iconSrc
+          ? `<img class="app-icon" src="${esc(iconSrc)}" alt="${esc(app.label)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;app-monogram&quot;>${monogram}</div>'" />`
+          : `<div class="app-monogram">${monogram}</div>`;
+
+        const trackBadge = app.track === "favourite"
+          ? `<span class="badge badge-fav">Favourite</span>`
+          : app.track === "curated"
+            ? `<span class="badge badge-curated">Curated</span>`
+            : "";
+
+        const patchUrl = safeHttpUrl(app.patchesUrl);
+        const patchName = `${esc(app.patchesRepo)} <code>${esc(app.patchesTag)}</code>`;
+        const patchLine = patchUrl ? `<a href="${esc(patchUrl)}" target="_blank" rel="noopener">${patchName}</a>` : patchName;
+        const patchMeta = [];
+        if (app.patchNote) patchMeta.push(esc(app.patchNote));
+        else if (typeof app.appliedCount === "number") patchMeta.push(`✓ ${app.appliedCount} / ✕ ${app.failedCount ?? 0}`);
+        const builtStr = fmtDate(app.builtAt);
+        if (builtStr) patchMeta.push(`Built ${esc(builtStr)}`);
+
+        const dlUrl = safeHttpUrl(app.downloadUrl);
+        const offUrl = safeHttpUrl(app.officialUrl);
+        const links = [];
+        if (dlUrl) links.push(`<a class="btn btn-primary btn-sm" href="${esc(dlUrl)}">Download APK${app.sizeMb ? ` · ${esc(app.sizeMb)}` : ""}</a>`);
+        if (offUrl) links.push(`<a class="btn btn-sm" href="${esc(offUrl)}" target="_blank" rel="noopener">Official Page ↗</a>`);
+
+        const extras = [];
+        if (safeHttpUrl(app.presetUrl)) {
+          extras.push(`<a class="pill-link" href="${esc(app.presetUrl)}" target="_blank" rel="noopener">Preset: ${esc(app.presetLabel || "Config")}</a>`);
+        }
+        if (app.microgRequired && microgUrl) {
+          extras.push(`<a class="pill-link pill-microg" href="${esc(microgUrl)}">Requires MicroG-RE → Download APK</a>`);
+        }
+
+        return `<tr>
+          <td>
+            <div class="app-cell">
+              ${iconEl}
+              <div class="app-title">${esc(app.label)} ${trackBadge}</div>
+              <code class="mono">${esc(app.packageName || "—")}</code>
+              <code class="mono">${esc(app.version || "—")}</code>
+            </div>
+          </td>
+          <td class="patch-cell">
+            <div>${patchLine}</div>
+            ${patchMeta.length ? `<div class="patch-sub">${patchMeta.join("<br>")}</div>` : ""}
+          </td>
+          <td><div class="links-cell">${links.join("") || "—"}</div></td>
+          <td class="desc-cell">
+            <div class="desc-text">${esc(app.description)}</div>
+            ${extras.length ? `<div class="extras">${extras.join("")}</div>` : ""}
+          </td>
+        </tr>`;
+      }).join("");
+    }
+
+    function initTheme() {
+      const saved = localStorage.getItem("morfmotion-theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+      document.getElementById("theme-toggle").addEventListener("click", () => {
+        const current = document.documentElement.dataset.theme
+          || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+        const next = current === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem("morfmotion-theme", next);
+      });
+    }
+
+    document.getElementById("search").addEventListener("input", (e) => {
+      state.query = e.target.value;
+      render();
+    });
+    document.getElementById("sort").addEventListener("change", (e) => {
+      state.sort = e.target.value;
+      render();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+        e.preventDefault();
+        document.getElementById("search").focus();
+      }
+    });
+
+    initTheme();
+    fetch("./catalog.json", { cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then((data) => {
+        state.data = data;
+        document.getElementById("subtitle").innerHTML =
+          `Verified non-root <code>arm64-v8a</code> Android builds · ${data.counts.favourite} Favourites · ${data.counts.curated + data.counts.community} Community`;
+        if (safeHttpUrl(data.microgUrl)) {
+          document.getElementById("microg-cta").href = data.microgUrl;
+        }
+        if (data.certSha256) {
+          document.getElementById("cert-value").textContent = data.certSha256;
+          document.getElementById("cert-box").hidden = false;
+        }
+        const genDate = fmtDate(data.generatedAt);
+        document.getElementById("updated-at").textContent = genDate ? `Catalog synced ${genDate}` : "";
+        render();
+      })
+      .catch((err) => {
+        document.getElementById("tbody").innerHTML =
+          `<tr><td colspan="4" class="empty">Could not load catalog.json (${esc(err.message)}).</td></tr>`;
+      });
+  </script>
+</body>
+</html>

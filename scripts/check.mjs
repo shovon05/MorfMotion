@@ -383,18 +383,32 @@ try {
   });
   assert.deepEqual(staleStandalone, ['reddit_1.0.apk']);
 
-  // Self-updating summary index: alphabetical, download links, section anchors.
-  const summary = pub.buildSummaryIndex({
-    assets: ['youtube-music_9.35.54.apk', 'youtube_21.35.448.apk', 'reddit_2026.40.0.apk', 'google-photos_7.92.0.977185651.apk'],
+  // Unified single-table Track A release formatter: zero duplicate rows,
+  // official links, presets (.txt/.json), and direct MicroG-RE download URL.
+  const catalogMeta = await import(pathToFileURL(join(root, '.github/scripts/catalog-meta.mjs')).href);
+  assert.equal(catalogMeta.officialAppUrl('app.revanced.android.gms'), 'https://github.com/MorpheApp/MicroG-RE');
+  assert.equal(catalogMeta.officialAppUrl('com.laurencedawson.reddit_sync'), 'https://github.com/laurencedawson/sync-for-reddit');
+  assert.equal(catalogMeta.officialAppUrl('com.discord'), 'https://play.google.com/store/apps/details?id=com.discord');
+  assert.equal(catalogMeta.resolvePresetFile('discord'), 'Discord.json');
+  assert.equal(catalogMeta.resolvePresetFile('youtube'), 'YouTube.txt');
+  assert.equal(catalogMeta.cleanAppDescription('Auto-discovered from rushiforai/morphe-patches (v1.23.1, 2 patch(es)).'), 'Community patch (2 patches).');
+  const unifiedBody = pub.buildUnifiedTrackAReleaseBody({
+    assets: ['youtube-music_9.35.54.apk', 'youtube_21.35.448.apk', 'reddit_2026.40.0.apk', 'google-photos_7.92.0.977185651.apk', 'microg-re_7.6.2.apk'],
     repo: 'shovon05/MorfMotion',
     tag: 'auto-release',
+    certSha256: 'AA:BB',
   });
-  assert.ok(summary.includes('## 📋 All Apps — Latest Builds'));
-  assert.ok(summary.includes('/releases/download/auto-release/youtube_21.35.448.apk'));
-  assert.ok(summary.includes('(#morphe-build-summary)'));
-  assert.ok(summary.indexOf('>Google Photos</strong>') < summary.indexOf('>Reddit</strong>'));
-  assert.ok(summary.indexOf('>Reddit</strong>') < summary.indexOf('>YouTube</strong>'));
-  assert.ok(summary.indexOf('>YouTube</strong>') < summary.indexOf('>YouTube Music</strong>'));
+  assert.ok(unifiedBody.includes('# MorfMotion — Stable Favourites'));
+  assert.ok(unifiedBody.includes('| App | Patch | Links | Description |'));
+  assert.ok(!unifiedBody.includes('## Morphe Build Summary'), 'Track A body must not duplicate per-builder tables');
+  assert.ok(unifiedBody.includes('/releases/download/auto-release/microg-re_7.6.2.apk'));
+  assert.ok(unifiedBody.includes('https://play.google.com/store/apps/details?id=com.google.android.youtube'));
+  assert.ok(unifiedBody.includes('presets/YouTube.txt'));
+  assert.ok(unifiedBody.indexOf('>MicroG-RE</strong>') < unifiedBody.indexOf('>YouTube</strong>'));
+  assert.ok(unifiedBody.indexOf('>YouTube</strong>') < unifiedBody.indexOf('>YouTube Music</strong>'));
+  const roundTrippedA = catalogMeta.decodeRecordsComment(unifiedBody);
+  assert.ok(Array.isArray(roundTrippedA) && roundTrippedA.length === 5);
+  assert.equal(pub.extractLegacyTrackARecords(unifiedBody, ['youtube_21.35.448.apk']).length, 5);
 
   const morpheMod = await import(pathToFileURL(join(root, 'scripts/morphe.mjs')).href);
   const prevSource = process.env.APK_SOURCE;
@@ -674,8 +688,10 @@ try {
     }],
     certSha256: 'B1:66',
   });
-  assert.ok(sampleExploreMd.includes('| App | Patch | Software Version | Description |'));
+  assert.ok(sampleExploreMd.includes('| App | Patch | Links | Description |'));
   assert.ok(sampleExploreMd.includes('⚠️ Community builds are not equally tested. Use at your own risk.'));
+  assert.ok(sampleExploreMd.includes('presets/Discord.json'));
+  assert.ok(sampleExploreMd.includes('https://play.google.com/store/apps/details?id=com.discord'));
   assert.ok(sampleExploreMd.indexOf('Discord (Venus Clone)') < sampleExploreMd.indexOf('Zeta App'));
 
   const schedGuard = await import(pathToFileURL(join(root, '.github/scripts/schedule-guard.mjs')).href);
@@ -716,7 +732,7 @@ try {
 
   // Incremental publish must preserve rows for apps not rebuilt this run.
   const preserved = pubExplore.parseExistingReadyRows(
-    '| <img src="https://cdn.jsdelivr.net/gh/shovon05/MorfMotion@main/assets/icons/discord.png" width="32" height="32" alt="Discord (Venus Clone)" /> | **Discord (Venus Clone)**<br><code>com.discord.venus</code> | `351.11` | [VenusIsJaded/Venus-Patches `v1.21.1`](https://github.com/VenusIsJaded/Venus-Patches/releases) | Chat app. |',
+    '| **Discord (Venus Clone)**<br>`com.discord.venus`<br>`351.11` | [VenusIsJaded/Venus-Patches `v1.21.1`](https://github.com/VenusIsJaded/Venus-Patches/releases) | [APK](https://github.com/shovon05/MorfMotion/releases/download/explore-release/discord_351.11.apk) · [Official](https://play.google.com/store/apps/details?id=com.discord) | Chat app. |',
     [{ id: 'discord', label: 'Discord (Venus Clone)', packageName: 'com.discord', clonedPackageName: 'com.discord.venus', patchesRepo: 'VenusIsJaded/Venus-Patches', microgRequired: false }],
     ['discord_351.11.apk'],
   );
@@ -726,6 +742,7 @@ try {
   const mergedMd = pubExplore.buildExploreReleaseNotes({
     manifests: [{ records: [{ id: 'brave', label: 'Brave', packageName: 'com.brave.browser', status: 'ready', appVersion: '2', patchesRepo: 'heval99/Heval-Morphe-Patches', patchesTag: 'v3', patchesUrl: 'https://y', artifactName: 'b.apk', sha256: 'def', appliedCount: 5, failedCount: 0, microgRequired: false, notes: 'Browser.' }] }],
     existingRecords: preserved,
+    curatedIds: ['discord', 'brave'],
   });
   assert.ok(mergedMd.includes('>Brave</strong>'));
   assert.ok(mergedMd.includes('>Discord (Venus Clone)</strong>'));
@@ -734,6 +751,7 @@ try {
   const preservedOnFailureMd = pubExplore.buildExploreReleaseNotes({
     manifests: [{ records: [{ id: 'discord', label: 'Discord (Venus Clone)', packageName: 'com.discord', status: 'failed', appVersion: '—', patchesRepo: 'VenusIsJaded/Venus-Patches', patchesTag: 'v2', patchesUrl: 'https://x', artifactName: 'discord_2.apk', sha256: '', notes: '', error: 'boom' }] }],
     existingRecords: preserved,
+    curatedIds: ['discord'],
   });
   assert.ok(preservedOnFailureMd.includes('>Discord (Venus Clone)</strong>'));
   assert.ok(preservedOnFailureMd.includes('Latest rebuild failed — showing last working build.'));
@@ -948,18 +966,33 @@ try {
   assert.equal(sharded.filter((s) => s.batch === 'community-auto-demo-3').length, 5);
   assert.equal(sharded.filter((s) => s.batch === 'community-auto-small').length, 5);
 
-  const readmeMod = await import(pathToFileURL(join(root, '.github/scripts/update-readme.mjs')).href);
-  const readmeText = readFileSync(join(root, 'README.md'), 'utf8');
-  assert.ok(readmeText.includes(readmeMod.FAVS_START) && readmeText.includes(readmeMod.FAVS_END), 'README missing FAVS markers');
-  assert.ok(readmeText.includes(readmeMod.PICKS_START) && readmeText.includes(readmeMod.PICKS_END), 'README missing PICKS markers');
-  const renderedReadme = readmeMod.renderReadmeSections({
+  const catalogSiteMod = await import(pathToFileURL(join(root, '.github/scripts/build-catalog-site.mjs')).href);
+  const sampleCatalog = catalogSiteMod.buildCatalogData({
+    repo: 'shovon05/MorfMotion',
     trackAAssets: ['youtube_21.35.448.apk', 'microg-re_7.6.2.apk'],
-    trackBAssets: ['discord_358.15---Stable.apk', 'google-photos-aurora_8.4.0.1038368332.apk'],
+    trackARecords: [
+      { id: 'microg-re', label: 'MicroG-RE', packageName: 'app.revanced.android.gms', version: '7.6.2', artifact: 'microg-re_7.6.2.apk', patchesRepo: 'MorpheApp/MicroG-RE', patchesTag: '7.6.2', microgRequired: false, description: 'Companion.' },
+      { id: 'youtube', label: 'YouTube', packageName: 'com.google.android.youtube', version: '21.35.448', artifact: 'youtube_21.35.448.apk', patchesRepo: 'MorpheApp/morphe-patches', patchesTag: 'v2.6.0', microgRequired: true, description: 'Video.' },
+    ],
+    trackBRecords: [
+      { id: 'discord', label: 'Discord (Neptune Clone)', packageName: 'com.discord', effectivePackageName: 'com.discord.neptune', appVersion: '358.15 - Stable', artifactName: 'discord_358.15---Stable.apk', patchesRepo: 'skmedix/Neptune-Patches', patchesTag: 'v1.22.3', microgRequired: false, notes: 'Discord.' },
+    ],
+    curatedIds: ['discord'],
   });
-  assert.ok(renderedReadme.favsBlock.includes('/releases/download/auto-release/youtube_21.35.448.apk'));
-  assert.ok(renderedReadme.favsBlock.includes('presets/YouTube.txt'));
-  assert.ok(renderedReadme.picksBlock.includes('/releases/download/explore-release/discord_358.15---Stable.apk'));
-  assert.ok(renderedReadme.picksBlock.includes('google-photos-aurora_8.4.0.1038368332.apk'));
+  assert.equal(sampleCatalog.counts.total, 3);
+  assert.equal(sampleCatalog.counts.favourite, 2);
+  assert.equal(sampleCatalog.counts.curated, 1);
+  assert.equal(sampleCatalog.counts.presets, 2);
+  assert.equal(sampleCatalog.counts.microg, 1);
+  assert.equal(sampleCatalog.microgUrl, 'https://github.com/shovon05/MorfMotion/releases/download/auto-release/microg-re_7.6.2.apk');
+  assert.equal(sampleCatalog.apps.find((a) => a.id === 'discord').officialUrl, 'https://play.google.com/store/apps/details?id=com.discord');
+  assert.ok(sampleCatalog.apps.find((a) => a.id === 'discord').presetUrl.endsWith('/presets/Discord.json'));
+
+  const readmeText = readFileSync(join(root, 'README.md'), 'utf8');
+  assert.ok(!readmeText.includes('FAVS_TABLE_START'), 'README should stay concise without redundant download tables');
+  assert.ok(!readmeText.includes('PICKS_TABLE_START'), 'README should stay concise without redundant companion tables');
+  assert.ok(readmeText.includes('https://shovon05.github.io/MorfMotion/'));
+  assert.ok(existsSync(join(root, 'docs/index.html')), 'Searchable web catalog docs/index.html must exist');
 
   const discordSpec = exploreMod.exploreCatalog.discord;
   const duolingoSpec = exploreMod.exploreCatalog.duolingo;

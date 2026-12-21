@@ -7,6 +7,15 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import {
+  DEFAULT_REPO,
+  RELEASE_TABLE_HEADER,
+  TRACK_A_BY_ID,
+  encodeRecordsComment,
+  formatAppRowHtml,
+  microgDirectDownloadUrl,
+  normalizeAppId,
+} from "../.github/scripts/catalog-meta.mjs";
 
 export function builderRoot(importMetaUrl) {
   return resolve(dirname(fileURLToPath(importMetaUrl)), "..");
@@ -198,93 +207,113 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
   else lines.push(`- ${cliBuilt}`);
   lines.push("");
 
+  const records = [];
   const rows = [];
-  let totalSucceeded = 0;
-  let totalFailed = 0;
   const checksums = [];
+  const ghRepo = process.env.GITHUB_REPOSITORY || DEFAULT_REPO;
+  const microgUrl = microgDirectDownloadUrl({ repo: ghRepo, root });
+  const releaseTag = process.env.RELEASE_TAG || "auto-release";
+  const primarySource = Array.isArray(patchSources) && patchSources.length
+    ? patchSources[0]
+    : { repo: patchesRepo };
+  let primaryTag = process.env.PATCHES_VERSION || "stable";
+  let primaryUrl = `https://github.com/${primarySource.repo}/releases`;
+  try {
+    const pm = JSON.parse(fs.readFileSync(join(root, ".cache/tools/patches.json"), "utf8"));
+    if (metaMatchesRepo(pm, primarySource.repo)) {
+      primaryTag = pm.tag || primaryTag;
+      primaryUrl = pm.url || `https://github.com/${primarySource.repo}/releases/tag/${encodeURIComponent(primaryTag)}`;
+    }
+  } catch {}
 
   for (const app of Object.values(apps).sort((a, b) => a.label.localeCompare(b.label))) {
     if (app.standard) {
       const entry = app.standard;
       const applied = Array.isArray(entry.appliedPatches) ? entry.appliedPatches.length : 0;
       const failed = Array.isArray(entry.failedPatches) ? entry.failedPatches.length : 0;
-      totalSucceeded += applied;
-      totalFailed += failed;
 
       const resolvedOutput = entry.output ? (entry.output.startsWith("/") ? entry.output : join(root, entry.output)) : "";
       const fileExists = resolvedOutput && fs.existsSync(resolvedOutput);
       const ok = entry.success !== false && applied > 0 && (!resolvedOutput || fileExists);
-      const status = ok ? "✅ Ready" : `❌ ${entry.error ? String(entry.error).split(/\r?\n/)[0] : "Failed"}`;
       const artifact = entry.artifactName || (entry.output ? basename(entry.output) : "N/A");
       const stats = ok ? fileStats(resolvedOutput) : null;
-      if (stats) {
-        checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
-      }
-      // Same icon treatment as .github/scripts/release-notes.mjs: jsDelivr
-      // (raw.githubusercontent.com negative-caches 404s), placeholder if absent.
-      const iconId = String(entry.baseApp || entry.app || app.id || "app").replace(/-arm64-v8a$/i, "");
-      const ghRepo = process.env.GITHUB_REPOSITORY || "shovon05/MorfMotion";
-      const iconHtml = fs.existsSync(join(root, "assets", "icons", `${iconId}.png`))
-        ? `<img src="https://cdn.jsdelivr.net/gh/${ghRepo}@main/assets/icons/${iconId}.png" width="32" height="32" alt="${app.label}" />`
-        : "📱";
-      const microgMap = { "google-photos": true, truecaller: true, inshot: false };
-      const microgRequired = typeof entry.microgRequired === "boolean" ? entry.microgRequired : Boolean(microgMap[iconId]);
-      const releaseTag = process.env.RELEASE_TAG || "auto-release";
+      if (stats) checksums.push({ artifact, sha256: stats.sha256, sizeMb: stats.sizeMb });
+
+      const iconId = normalizeAppId(entry.baseApp || entry.app || app.id || "app");
+      const meta = TRACK_A_BY_ID[iconId];
+      const displayLabel = meta?.label || app.label;
+      const pkg = entry.packageName || meta?.packageName || "";
+      const microgRequired = typeof entry.microgRequired === "boolean"
+        ? entry.microgRequired
+        : Boolean(meta?.microgRequired);
       const downloadUrl = ok && artifact !== "N/A"
         ? `https://github.com/${ghRepo}/releases/download/${releaseTag}/${encodeURIComponent(artifact)}`
         : "";
-      const presetsDir = join(root, "presets");
-      const presetFile = fs.existsSync(presetsDir)
-        ? fs.readdirSync(presetsDir).find((f) => f.toLowerCase() === `${iconId.toLowerCase()}.txt`)
-        : null;
-      const presetHtml = presetFile
-        ? ` <a href="https://github.com/${ghRepo}/blob/main/presets/${encodeURIComponent(presetFile)}">📋 ${presetFile.replace(/\.txt$/i, "")} preset</a>`
-        : "";
-      const microgPart = microgRequired
-        ? `<br><sub><a href="https://github.com/MorpheApp/MicroG-RE/releases/latest">Requires microG – Download here</a></sub>`
-        : "";
-      const iconPart = downloadUrl ? `<a href="${downloadUrl}">${iconHtml}</a>` : iconHtml;
-      const namePart = downloadUrl ? `<a href="${downloadUrl}"><strong>${app.label}</strong></a>` : `<strong>${app.label}</strong>`;
-      const appCell = `${iconPart}${presetHtml}<br>${namePart}${entry.packageName ? `<br><code>${entry.packageName}</code>` : ""}${microgPart}`;
-      const builtDate = new Date(entry.builtAt || Date.now());
-      const builtStr = Number.isNaN(builtDate.getTime())
-        ? "—"
-        : builtDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-      const sourceCell = `${[...sourceCells, `✅ ${applied} / ❌ ${failed}<br>Built ${builtStr}`].join("<br>")}`;
-      const APP_DESCRIPTIONS = {
-        "google-photos": "Unlimited Storage Saver backup, Magic Editor & AI photo tools.",
-        truecaller: "Caller ID & spam blocker with Premium features unlocked.",
-        inshot: "All-in-one video & photo editor with Pro filters, effects, and HD export.",
-      };
-      const failNote = ok ? "" : ` *(Build failed: ${entry.error ? String(entry.error).split(/\r?\n/)[0] : "error"})*`;
-      const descCell = `${APP_DESCRIPTIONS[iconId] || "Patched non-root Android app."}${failNote}`;
+      const desc = meta?.description || "Patched non-root Android app.";
+      const builtAt = entry.builtAt || new Date().toISOString();
+      const statusSuffix = ok ? "" : ` *(Build failed: ${entry.error ? String(entry.error).split(/\r?\n/)[0] : "error"})*`;
+
+      records.push({
+        id: iconId,
+        label: displayLabel,
+        packageName: pkg,
+        version: app.version || "unknown",
+        patchesRepo: primarySource.repo,
+        patchesTag: primaryTag,
+        patchesUrl: primaryUrl,
+        appliedCount: applied,
+        failedCount: failed,
+        patchNote: "",
+        builtAt,
+        artifact,
+        sizeMb: stats?.sizeMb || "",
+        sha256: stats?.sha256 || "",
+        description: desc,
+        microgRequired,
+        ok,
+      });
+
       rows.push(
-        `| ${appCell} | ${sourceCell} | \`${app.version}\` | ${descCell} |`,
+        formatAppRowHtml({
+          id: iconId,
+          label: displayLabel,
+          packageName: pkg,
+          version: app.version || "unknown",
+          patchesRepo: primarySource.repo,
+          patchesTag: primaryTag,
+          patchesUrl: primaryUrl,
+          appliedCount: applied,
+          failedCount: failed,
+          builtAt,
+          downloadUrl,
+          description: desc,
+          microgRequired,
+          microgUrl,
+          repo: ghRepo,
+          root,
+          statusSuffix,
+        }),
       );
     }
   }
 
   if (rows.length) {
-    lines.push("| App | Patch | Software Version | Description |");
-    lines.push("| :--- | :--- | :--- | :--- |");
-    lines.push(...rows);
-    lines.push("");
-    // Per-row ✅/❌ counts in the table already show patch outcomes; a separate totals line would be redundant.
+    lines.push(...RELEASE_TABLE_HEADER, ...rows, "");
   } else {
-    lines.push("_No artifacts were built._");
+    lines.push("_No artifacts were built._", "");
   }
 
   if (checksums.length) {
-    lines.push("");
-    lines.push("<details><summary>🔐 SHA-256 Checksums</summary>");
-    lines.push("");
+    lines.push("<details><summary>🔐 SHA-256 Checksums</summary>", "");
     lines.push("| Artifact | Size | SHA-256 |");
     lines.push("| :--- | ---: | :--- |");
     checksums.forEach((c) => lines.push(`| \`${c.artifact}\` | ${c.sizeMb} | \`${c.sha256}\` |`));
-    lines.push("");
-    lines.push("</details>");
+    lines.push("", "</details>", "");
   }
 
-  lines.push("");
+  if (records.length) {
+    lines.push(encodeRecordsComment(records), "");
+  }
+
   fs.writeFileSync(join(root, "release-notes.md"), lines.join("\n"));
 }
