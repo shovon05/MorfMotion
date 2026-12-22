@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-22T21:46:31.768Z",
+  "updatedAt": "2026-12-22T21:58:43.120Z",
   "repos": {
     "Akshayykadam/PixelBoard": {
       "tag": "1.4.2",
@@ -3344,6 +3344,375 @@
       "artifactName": "yocto-wenote_6.95.apk",
       "status": "ready",
       "updatedAt": "2026-12-20T10:28:39.906Z"
+    },
+    "audible": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.audible.application",
+      "appVersion": "26.49.03",
+      "artifactName": "audible_26.49.03.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "babbel": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.babbel.mobile.android.en",
+      "appVersion": "22.27.0",
+      "artifactName": "babbel_22.27.0.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "beelinguapp": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.david.android.languageswitch",
+      "appVersion": "3.307",
+      "artifactName": "beelinguapp_3.307.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "busuu": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.busuu.android.enc",
+      "appVersion": "32.53.0(1835651)",
+      "artifactName": "busuu_32.53.0-1835651.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "deepl": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.deepl.mobiletranslator",
+      "appVersion": "26.50",
+      "artifactName": "deepl_26.50.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "hellotalk": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.hellotalk",
+      "appVersion": "6.4.70",
+      "artifactName": "hellotalk_6.4.70.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "kaloricke-tabulky": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "cz.psc.android.kaloricketabulky",
+      "appVersion": "3.14.72",
+      "artifactName": "kaloricke-tabulky_3.14.72.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "lingq": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.linguist",
+      "appVersion": "7.0.39",
+      "artifactName": "lingq_7.0.39.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "mimo": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.getmimo",
+      "appVersion": "9.42",
+      "artifactName": "mimo_9.42.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "obsidian": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "md.obsidian",
+      "appVersion": "1.15.1",
+      "artifactName": "obsidian_1.15.1.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "stats-fm": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "dev.netlob.spotistats",
+      "appVersion": "2.18.0",
+      "artifactName": "stats-fm_2.18.0.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "udemy": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.udemy.android",
+      "appVersion": "9.77.1",
+      "artifactName": "udemy_9.77.1.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "wikipedia": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "org.wikipedia",
+      "appVersion": "50622-r-2026-12-02",
+      "artifactName": "wikipedia_50622-r-2026-12-02.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "9gag": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.ninegag.android.app",
+      "appVersion": "8.30.07",
+      "artifactName": "9gag_8.30.07.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "bandcamp": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.bandcamp.android",
+      "appVersion": "3.3.6",
+      "artifactName": "bandcamp_3.3.6.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "booking": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.booking",
+      "appVersion": "71.6",
+      "artifactName": "booking_71.6.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "imdb": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.imdb.mobile",
+      "appVersion": "9.3.7.109370600",
+      "artifactName": "imdb_9.3.7.109370600.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "indeed": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.indeed.android.jobsearch",
+      "appVersion": "307.0.0",
+      "artifactName": "indeed_307.0.0.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "mcpedl": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.overwolf.mcpedl",
+      "appVersion": "2.4.7",
+      "artifactName": "mcpedl_2.4.7.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "photoroom": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.photoroom.app",
+      "appVersion": "2026.51.02",
+      "artifactName": "photoroom_2026.51.02.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "quora": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.quora.android",
+      "appVersion": "3.2.47",
+      "artifactName": "quora_3.2.47.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "simkl": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.simkl.lists",
+      "appVersion": "1.6.1",
+      "artifactName": "simkl_1.6.1.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "steam": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.valvesoftware.android.steam.community",
+      "appVersion": "3.10.14",
+      "artifactName": "steam_3.10.14.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "steam-chat": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.valvesoftware.android.steam.friendsui",
+      "appVersion": "1.1",
+      "artifactName": "steam-chat_1.1.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "vsco": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.vsco.cam",
+      "appVersion": "508",
+      "artifactName": "vsco_508.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "yalla-shoot": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.yallagroup.yallashoot",
+      "appVersion": "6.0.15",
+      "artifactName": "yalla-shoot_6.0.15.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "youtube-kids": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.google.android.apps.youtube.kids",
+      "appVersion": "11.47.542",
+      "artifactName": "youtube-kids_11.47.542.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "1dm": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "idm.internet.download.manager",
+      "appVersion": "21.0",
+      "artifactName": "1dm_21.0.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "files-by-google": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.google.android.apps.nbu.files",
+      "appVersion": "1.13615.1043354034.0-release",
+      "artifactName": "files-by-google_1.13615.1043354034.0-release.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "getcontact": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "app.source.getcontact",
+      "appVersion": "8.19.0",
+      "artifactName": "getcontact_8.19.0.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "google-drive": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.google.android.apps.docs",
+      "appVersion": "2.26.492.0.all.alldpi",
+      "artifactName": "google-drive_2.26.492.0.all.alldpi.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "google-health": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.fitbit.FitbitMobile",
+      "appVersion": "5.13.health-mobile-1104148438-1023845615",
+      "artifactName": "google-health_5.13.health-mobile-1104148438-1023845615.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "kmplayer": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.kmplayer",
+      "appVersion": "46.04.235",
+      "artifactName": "kmplayer_46.04.235.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "memento": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.luckydroid.droidbase",
+      "appVersion": "6.0.1",
+      "artifactName": "memento_6.0.1.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "pikpak": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.pikcloud.pikpak",
+      "appVersion": "2.7.1",
+      "artifactName": "pikpak_2.7.1.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "soul-browser": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.mycompany.app.soulbrowser",
+      "appVersion": "1.4.86",
+      "artifactName": "soul-browser_1.4.86.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "stremio": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.stremio.one",
+      "appVersion": "1.6.13",
+      "artifactName": "stremio_1.6.13.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "tapo": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.tplink.iot",
+      "appVersion": "3.23.510",
+      "artifactName": "tapo_3.23.510.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "tdm": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.tdm.manager",
+      "appVersion": "2.2.4",
+      "artifactName": "tdm_2.2.4.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "thecryptoapp": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.crypter.cryptocyrrency",
+      "appVersion": "4.0.5",
+      "artifactName": "thecryptoapp_4.0.5.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
+    },
+    "yahoo-mail": {
+      "patchesRepo": "JoFSlash/morphe-patches",
+      "patchesTag": "v1.17.1",
+      "packageName": "com.yahoo.mobile.client.android.mail",
+      "appVersion": "26.49.3",
+      "artifactName": "yahoo-mail_26.49.3.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-22T21:58:43.120Z"
     }
   }
 }
