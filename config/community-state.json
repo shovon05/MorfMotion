@@ -96,11 +96,6 @@
       "url": "https://github.com/rushiforai/morphe-patches/releases/tag/v1.24.0",
       "checkedAt": "2026-12-25T15:48:27.029Z"
     },
-    "spicetify/morphe-patches": {
-      "tag": "v1.4.0",
-      "url": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0",
-      "checkedAt": "2026-12-25T15:48:29.353Z"
-    },
     "wchill/patcheddit": {
       "tag": "v2.7.0",
       "url": "https://github.com/wchill/patcheddit/releases/tag/v2.7.0",
@@ -540,11 +535,6 @@
       "tag": "v1.14.0",
       "url": "https://github.com/zeldrisho/morphe-patches/releases/tag/v1.14.0",
       "checkedAt": "2026-12-25T15:48:31.232Z"
-    },
-    "mangothecat07/morphe-merged-patches": {
-      "tag": "v1.4.0",
-      "url": "https://github.com/mangothecat07/morphe-merged-patches/releases/tag/v1.4.0",
-      "checkedAt": "2026-12-25T15:48:24.339Z"
     }
   },
   "targets": {
@@ -932,15 +922,6 @@
       "packageName": "com.instagram.barcelona",
       "appVersion": "458.0.0.54.164",
       "artifactName": "threads_458.0.0.54.164.apk",
-      "status": "ready",
-      "updatedAt": "2026-12-25T10:46:08.452Z"
-    },
-    "spotify": {
-      "patchesRepo": "spicetify/morphe-patches",
-      "patchesTag": "v1.4.0",
-      "packageName": "com.spotify.music",
-      "appVersion": "9.2.4.2644",
-      "artifactName": "spotify_9.2.4.2644.apk",
       "status": "ready",
       "updatedAt": "2026-12-25T10:46:08.452Z"
     },

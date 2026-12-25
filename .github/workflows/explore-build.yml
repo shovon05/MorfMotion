@@ -44,6 +44,7 @@ jobs:
       contents: write
     outputs:
       should_build: ${{ steps.plan.outputs.should_build || 'false' }}
+      sync_potify: ${{ steps.plan.outputs.sync_potify || 'false' }}
       batches: ${{ steps.plan.outputs.batches || '[]' }}
       targets_arg: ${{ steps.plan.outputs.targets_arg || 'all' }}
     steps:
@@ -91,23 +92,51 @@ jobs:
 
           const tokens = (process.env.INPUT_TARGETS || "all").split(/[,\s]+/).map((s) => s.trim().toLowerCase()).filter(Boolean);
           const force = process.env.FORCE_RUN === "true" || (tokens.length > 0 && !tokens.includes("all"));
+          const wantPotify = tokens.includes("all") || tokens.includes("potify");
 
-          const plan = await discoverCommunityUpdates({
-            specs: allExploreSpecs(),
-            existingAssets,
-            force,
-          });
-          saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered, latestByRepo: plan.latestByRepo });
+          let syncPotify = false;
+          if (wantPotify) {
+            try {
+              const latestPotifyTag = execFileSync("gh", ["api", "repos/amorish/Potify/releases/latest", "--jq", ".tag_name"], {
+                encoding: "utf8",
+                stdio: ["ignore", "pipe", "ignore"],
+              }).trim();
+              let prevPotifyTag = "";
+              try {
+                const st = JSON.parse(fs.readFileSync("config/community-state.json", "utf8"));
+                prevPotifyTag = st?.targets?.potify?.patchesTag || "";
+              } catch {}
+              const hasLivePotify = existingAssets.some((a) => /^potify[-_].*\.apk$/i.test(a));
+              syncPotify = Boolean(latestPotifyTag) && (force || latestPotifyTag !== prevPotifyTag || !hasLivePotify);
+              console.log(`Potify sync check: prev=${prevPotifyTag || "none"} latest=${latestPotifyTag || "none"} live=${hasLivePotify} -> sync_potify=${syncPotify}`);
+            } catch (err) {
+              console.warn(`Potify release check failed: ${err.message}`);
+            }
+          }
 
-          const selected = force
-            ? resolveSelectedSpecs({ targets: tokens })
-            : resolveSelectedSpecs({ targets: plan.changedTargets });
+          const patchTokens = tokens.filter((t) => t !== "potify");
+          const plan = patchTokens.length > 0
+            ? await discoverCommunityUpdates({
+                specs: allExploreSpecs(),
+                existingAssets,
+                force,
+              })
+            : { changedTargets: [], newlyDiscovered: [], latestByRepo: {} };
+          if (patchTokens.length > 0) {
+            saveDiscoveryState({ newlyDiscovered: plan.newlyDiscovered, latestByRepo: plan.latestByRepo });
+          }
+
+          const selected = patchTokens.length === 0
+            ? []
+            : (force
+                ? resolveSelectedSpecs({ targets: patchTokens })
+                : resolveSelectedSpecs({ targets: plan.changedTargets }));
           const batches = [...new Set(selected.map((s) => s.batch))];
           const shouldBuild = selected.length > 0;
-          const targetsArg = force ? (process.env.INPUT_TARGETS || "all") : plan.changedTargets.join(",");
+          const targetsArg = force ? (patchTokens.join(",") || "all") : (plan.changedTargets.join(",") || "all");
 
-          console.log(`Community Track B plan: shouldBuild=${shouldBuild}, targets=${selected.length}, batches=${batches.join(", ")}`);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_build=${shouldBuild}\nbatches=${JSON.stringify(batches)}\ntargets_arg=${targetsArg || "all"}\n`);
+          console.log(`Community Track B plan: shouldBuild=${shouldBuild}, syncPotify=${syncPotify}, targets=${selected.length}, batches=${batches.join(", ")}`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `should_build=${shouldBuild}\nsync_potify=${syncPotify}\nbatches=${JSON.stringify(batches)}\ntargets_arg=${targetsArg}\n`);
           NODE
 
       - name: Persist Community discovery state
@@ -227,12 +256,126 @@ jobs:
           if-no-files-found: warn
           retention-days: 1
 
+  sync-potify:
+    name: Sync Potify (arm64-v8a)
+    needs: plan
+    if: needs.plan.outputs.sync_potify == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Download & verify latest Potify arm64 APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p output output/icons
+          gh api repos/amorish/Potify/releases/latest > potify-release.json
+          node <<'NODE' > potify-env.sh
+          const fs = require("node:fs");
+          const rel = JSON.parse(fs.readFileSync("potify-release.json", "utf8"));
+          if (rel.draft || rel.prerelease) {
+            throw new Error(`Refusing non-stable Potify release: ${rel.tag_name}`);
+          }
+          const assets = rel.assets || [];
+          const chosen =
+            assets.find((a) => /-arm64\.apk$/i.test(a.name)) ||
+            assets.find((a) => /arm64-v8a.*\.apk$/i.test(a.name));
+          if (!chosen) {
+            throw new Error(`No arm64 APK found in amorish/Potify ${rel.tag_name}`);
+          }
+          const sh = (s) => `'${String(s || "").replaceAll("'", "'\\''")}'`;
+          console.log(`POTIFY_TAG=${sh(rel.tag_name)}`);
+          console.log(`POTIFY_URL=${sh(rel.html_url || "https://github.com/amorish/Potify/releases")}`);
+          console.log(`POTIFY_ASSET=${sh(chosen.name)}`);
+          console.log(`POTIFY_DIGEST=${sh(chosen.digest || "")}`);
+          NODE
+          set -a
+          . ./potify-env.sh
+          set +a
+          gh release download "$POTIFY_TAG" --repo amorish/Potify --pattern "$POTIFY_ASSET" --dir output --clobber
+          RAW_PATH="output/${POTIFY_ASSET}"
+          test -s "$RAW_PATH"
+          python3 -m zipfile -t "$RAW_PATH"
+          if [[ "$POTIFY_DIGEST" == sha256:* ]]; then
+            expected="${POTIFY_DIGEST#sha256:}"
+            actual="$(sha256sum "$RAW_PATH" | awk '{print $1}')"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::SHA-256 mismatch for $POTIFY_ASSET ($actual != $expected)"
+              exit 1
+            fi
+            echo "Verified Potify SHA-256: $actual"
+          fi
+          CLEAN_VER="${POTIFY_TAG#v}"
+          FINAL_NAME="potify_${CLEAN_VER}.apk"
+          FINAL_PATH="output/${FINAL_NAME}"
+          mv -f "$RAW_PATH" "$FINAL_PATH"
+          python3 scripts/apk_utils.py extract-icon --apk "$FINAL_PATH" --out output/icons/potify.png || echo "::warning::Could not extract Potify icon."
+          export POTIFY_SHA256="$(sha256sum "$FINAL_PATH" | awk '{print $1}')"
+          export FINAL_PATH FINAL_NAME CLEAN_VER
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const sizeMb = `${(fs.statSync(process.env.FINAL_PATH).size / 1048576).toFixed(1)} MB`;
+          const builtAt = new Date().toISOString();
+          const manifest = {
+            builtAt,
+            records: [{
+              id: "potify",
+              label: "Potify",
+              batch: "potify-sync",
+              track: "curated",
+              packageName: "app.potify.dev",
+              effectivePackageName: "app.potify.dev",
+              patchesRepo: "amorish/Potify",
+              patchesTag: process.env.POTIFY_TAG,
+              patchesUrl: process.env.POTIFY_URL,
+              appVersion: process.env.CLEAN_VER,
+              artifactName: process.env.FINAL_NAME,
+              sizeMb,
+              sha256: process.env.POTIFY_SHA256,
+              microgRequired: false,
+              notes: "Ad-free Spotify client (arm64-v8a) with Classic UI, lyrics, and extensions.",
+              status: "ready",
+              builtAt,
+            }],
+          };
+          fs.writeFileSync("output/explore-meta-potify.json", JSON.stringify(manifest, null, 2) + "\n");
+          NODE
+
+      - name: Upload Potify artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: explore-batch-potify
+          path: |
+            output/*.apk
+            output/explore-meta-*.json
+            output/icons/*.png
+          if-no-files-found: error
+          retention-days: 1
+
   publish-explore:
     name: Publish Community Builds (explore-release)
-    needs: [plan, build-batch]
+    needs: [plan, build-batch, sync-potify]
     # Never publish on partial matrix failure: release notes are built from
     # this run's manifests only, so a dropped batch would vanish from the table.
-    if: always() && !cancelled() && needs.plan.outputs.should_build == 'true' && needs.build-batch.result == 'success'
+    if: |
+      always() && !cancelled() &&
+      (needs.plan.outputs.should_build == 'true' || needs.plan.outputs.sync_potify == 'true') &&
+      (needs.build-batch.result == 'success' || needs.build-batch.result == 'skipped') &&
+      (needs.sync-potify.result == 'success' || needs.sync-potify.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     concurrency:

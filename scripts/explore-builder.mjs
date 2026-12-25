@@ -482,41 +482,9 @@ export const EXPLORE_SPECS = [
     },
   },
 
-  // Batch 6: media-reading (Spotify, SoundCloud, ReadEra, Shazam, SofaScore, FotMob)
-  {
-    id: "spotify",
-    label: "Spotify (Spicetify + Pablobaro)",
-    batch: "media-reading",
-    category: "Music, Reading & Sports",
-    packageName: "com.spotify.music",
-    patchesRepo: "mangothecat07/morphe-merged-patches",
-    apkmirrorOrg: "spotify-ab",
-    apkmirrorRepo: "spotify-music-podcasts",
-    apkmirrorSlug: "spotify-music-and-podcasts",
-    apkpureSlug: "spotify-music-and-podcasts",
-    apkmirrorType: "bundle",
-    apkmirrorDpi: "any",
-    uptodownSlug: "spotify",
-    microgRequired: false,
-    notes: "Targets 9.2.4.2644: Spicetify + Pablobaro ad-break blocking, audio ad mute, video/playlist/popup/home ad hiding, themes & extensions.",
-    optionOverrides: {
-      enable: [
-        "Block popup ads",
-        "Disable ad breaks",
-        "Hide Home and Browse ads",
-        "Hide Premium tab",
-        "Hide ad sections",
-        "Hide ad views",
-        "Hide context menu upsells",
-        "Hide player ad cards",
-        "Hide playlist ads",
-        "Hide video ads",
-        "Mute audio ads",
-        "Spicetify extensions",
-        "Theme colors",
-      ],
-    },
-  },
+  // Batch 6: media-reading (SoundCloud, ReadEra, Shazam, SofaScore, FotMob)
+  // Note: Stock com.spotify.music patching was replaced by standalone Potify
+  // (amorish/Potify), synced automatically in explore-build.yml.
   {
     id: "soundcloud",
     label: "SoundCloud (Kondratjev)",

@@ -519,15 +519,28 @@ async function main() {
 
   try {
     const { EXPLORE_SPECS } = await import('../../scripts/explore-builder.mjs');
-    curatedIds = EXPLORE_SPECS.map((s) => s.id);
-  } catch {}
+    curatedIds = [...EXPLORE_SPECS.map((s) => s.id), 'potify'];
+  } catch {
+    curatedIds = ['potify'];
+  }
+
+  const prebuiltSpecs = [
+    {
+      id: 'potify',
+      label: 'Potify',
+      packageName: 'app.potify.dev',
+      patchesRepo: 'amorish/Potify',
+      microgRequired: false,
+      notes: 'Ad-free Spotify client (arm64-v8a) with Classic UI, lyrics, and extensions.',
+    },
+  ];
 
   if (existingJson !== null) {
     const existing = JSON.parse(existingJson);
     existingAssets = (existing.assets || []).map((a) => a.name).filter(Boolean);
     try {
       const { allExploreSpecs } = await import('../../scripts/explore-builder.mjs');
-      const specs = allExploreSpecs();
+      const specs = [...allExploreSpecs(), ...prebuiltSpecs];
       let catalogParsed = [];
       if (existingAssets.includes('EXPLORE_CATALOG.md')) {
         const tmpCatalog = '.existing-explore-catalog.md';

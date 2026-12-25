@@ -35,7 +35,7 @@ MorfMotion maintains two isolated release channels and one searchable web catalo
 | :--- | :--- |
 | [**Searchable Web Catalog**](https://shovon05.github.io/MorfMotion/) | Instant search and filtering across every Favourite and Community build, with direct APK links, official app pages, presets, and MicroG-RE links. |
 | [**`auto-release`**](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) | Production Track A builds: YouTube, YouTube Music, Reddit, Google Photos, Truecaller, InShot, and official MicroG-RE. |
-| [**`explore-release`**](https://github.com/shovon05/MorfMotion/releases/tag/explore-release) | Experimental Track B builds covering curated community suites (including Neptune Discord with launcher name `Discord`, Google Photos Aurora, Hush Meta, Spotify, and Piko X/Twitter) plus auto-discovered `awesome-morphe` targets. |
+| [**`explore-release`**](https://github.com/shovon05/MorfMotion/releases/tag/explore-release) | Experimental Track B builds covering curated community suites (including Neptune Discord with launcher name `Discord`, Google Photos Aurora, Hush Meta, Potify, and Piko X/Twitter) plus auto-discovered `awesome-morphe` targets. |
 
 > **First-time setup:** Install **MicroG-RE** from [`auto-release`](https://github.com/shovon05/MorfMotion/releases/tag/auto-release) before signing in to apps marked *Requires MicroG-RE*. Optional in-app configuration exports are maintained under [`presets/`](presets/) (`YouTube.txt`, `Music.txt`, `Reddit.txt`, `Truecaller.txt`, `Discord.json`), and Track A apps support automated OTA tracking via `npm run obtainium`.
 

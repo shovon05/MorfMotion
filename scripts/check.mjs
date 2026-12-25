@@ -657,7 +657,7 @@ try {
   assert.equal(exploreMod.normalizeHexDigest64('B1:66:EC:BB:08:B5:CC:EE:D0:27:12:7F:53:27:50:A2:84:87:F9:3C:0A:CF:E3:E5:77:7B:23:57:74:1B:89:F5').length, 64);
   assert.equal(exploreMod.exploreCatalog.facebook.forceOnDeliveryCodeMismatch, true);
   assert.equal(exploreMod.appConfigs?.discord?.apkpureSlug, 'discord-talk-chat-hang-out');
-  assert.equal(exploreMod.appConfigs?.spotify?.apkpureSlug, 'spotify-music-and-podcasts');
+  assert.equal(exploreMod.appConfigs?.spotify, undefined, 'Broken re-signed Spotify patch target should stay removed');
   assert.ok(exploreMod.appConfigs.discord.apkpurePage.startsWith('https://apkpure.com/discord-talk-chat-hang-out/'));
   assert.equal(exploreMod.exploreCatalog.pixelboard.requestedVersion, '18.6.3.1002251336-release-arm64-v8a');
   const pbCustomized = exploreMod.applyExploreOptionOverrides(

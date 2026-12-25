@@ -30,12 +30,6 @@
     ],
     "subject": "CN=Alec Lee, OU=Twitch, O=Twitch, L=San Francisco, ST=California"
   },
-  "com.spotify.music": {
-    "sha256": [
-      "6505b181933344f93893d586e399b94616183f04349cb572a9e81a3335e28ffd"
-    ],
-    "subject": "CN=Spotify,OU=Android,O=Spotify,L=Stockholm,ST=Stockholm,C=SE"
-  },
   "com.google.android.apps.photos": {
     "sha256": [
       "5aad2bee6db95d17e05a08d7d1e64c10a1511879154483916b6ae6c7fd9cb0c6",
