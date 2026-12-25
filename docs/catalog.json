@@ -1,6 +1,6 @@
 {
   "repo": "shovon05/MorfMotion",
-  "generatedAt": "2026-12-25T10:59:44.097Z",
+  "generatedAt": "2026-12-25T15:51:49.550Z",
   "microgUrl": "https://github.com/shovon05/MorfMotion/releases/download/auto-release/microg-re_7.6.2.apk",
   "certSha256": "B1:66:EC:BB:08:B5:CC:EE:D0:27:12:7F:53:27:50:A2:84:87:F9:3C:0A:CF:E3:E5:77:7B:23:57:74:1B:89:F5",
   "counts": {
@@ -8128,11 +8128,11 @@
       "id": "spotify",
       "track": "curated",
       "category": "Music, Reading & Sports",
-      "label": "Spotify (Spicetify)",
+      "label": "Spotify (Spicetify + Pablobaro)",
       "packageName": "com.spotify.music",
       "originalPackageName": "com.spotify.music",
       "version": "9.2.4.2644",
-      "patchesRepo": "spicetify/morphe-patches",
+      "patchesRepo": "mangothecat07/morphe-merged-patches",
       "patchesTag": "v1.4.0",
       "patchesUrl": "https://github.com/spicetify/morphe-patches/releases/tag/v1.4.0",
       "patchNote": "",
