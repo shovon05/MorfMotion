@@ -1,22 +1,22 @@
 {
-  "recordedAt": "2026-12-20",
+  "recordedAt": "2026-12-25",
   "apps": {
     "youtube": {
       "appVersion": "21.35.448",
       "patchesRepo": "MorpheApp/morphe-patches",
-      "patchesTag": "v2.6.0",
+      "patchesTag": "v2.7.0",
       "artifact": "youtube_21.35.448.apk"
     },
     "youtube-music": {
       "appVersion": "9.35.54",
       "patchesRepo": "MorpheApp/morphe-patches",
-      "patchesTag": "v2.6.0",
+      "patchesTag": "v2.7.0",
       "artifact": "youtube-music_9.35.54.apk"
     },
     "reddit": {
       "appVersion": "2026.40.0",
       "patchesRepo": "MorpheApp/morphe-patches",
-      "patchesTag": "v2.6.0",
+      "patchesTag": "v2.7.0",
       "artifact": "reddit_2026.40.0.apk"
     },
     "google-photos": {
