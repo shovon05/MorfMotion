@@ -2,13 +2,19 @@
     {
         "meta": {
             "created_at": "2026-12-06T17:21:30.544211Z",
-            "updated_at": "2026-12-20T07:55:38.664288815Z",
+            "updated_at": "2026-12-25T08:24:22.298297306Z",
             "source": "patches.mpp",
-            "sha256": "c9d6a073b52d43f8b3900a9b081c9a4dfb3ee51088f92894db37c7d0096a2e1d"
+            "sha256": "62d6ce436f23a1b6360d7352144c4a9bf050582e4d90ee74469680770afbd888"
         },
         "patches": {
             "Remove screenshot restriction": {
                 "enabled": false
+            },
+            "Change version code": {
+                "enabled": false,
+                "options": {
+                    "versionCode": 2147483647
+                }
             },
             "Disable ads": {
                 "enabled": true
@@ -94,6 +100,9 @@
             "Floating navigation bar": {
                 "enabled": false
             },
+            "Plain caller announcement": {
+                "enabled": true
+            },
             "Disable auto-launch": {
                 "enabled": true
             },
@@ -110,6 +119,12 @@
                 "enabled": false
             },
             "Disable nags": {
+                "enabled": true
+            },
+            "Private read receipts": {
+                "enabled": true
+            },
+            "Hide typing status": {
                 "enabled": true
             },
             "Disable Who viewed me": {
