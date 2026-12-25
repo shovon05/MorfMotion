@@ -28,7 +28,7 @@
     "truecaller": {
       "appVersion": "26.49.9",
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "artifact": "truecaller_26.49.9.apk"
     },
     "inshot": {
