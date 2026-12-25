@@ -4507,6 +4507,62 @@
       "notes": "Auto-discovered from heval99/Heval-Morphe-Patches (v3.6.0, 2 patch(es)).",
       "optionOverrides": {},
       "autoDiscovered": true
+    },
+    {
+      "id": "music-bitchord",
+      "label": "Music Bitchord (Hexclyde)",
+      "batch": "community-auto-hexclyde",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.music.bitchord",
+      "patchesRepo": "Hexclyde/bitchord-morphe-patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from Hexclyde/bitchord-morphe-patches (v1.0.20, 2 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
+    },
+    {
+      "id": "overdevs-at4k",
+      "label": "Overdevs At4k (saieshshirodkar)",
+      "batch": "community-auto-saieshshirodkar",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.overdevs.at4k",
+      "patchesRepo": "saieshshirodkar/saiesh-morphe-patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from saieshshirodkar/saiesh-morphe-patches (v1.0.7, 2 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
+    },
+    {
+      "id": "nicedayapps-iss-free",
+      "label": "Nicedayapps Iss Free (saieshshirodkar)",
+      "batch": "community-auto-saieshshirodkar",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.nicedayapps.iss_free",
+      "patchesRepo": "saieshshirodkar/saiesh-morphe-patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from saieshshirodkar/saiesh-morphe-patches (v1.0.7, 1 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
+    },
+    {
+      "id": "spocky-projengmenu",
+      "label": "Spocky Projengmenu (saieshshirodkar)",
+      "batch": "community-auto-saieshshirodkar",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.spocky.projengmenu",
+      "patchesRepo": "saieshshirodkar/saiesh-morphe-patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from saieshshirodkar/saiesh-morphe-patches (v1.0.7, 1 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
     }
   ]
 }
