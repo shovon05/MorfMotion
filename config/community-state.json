@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-25T08:24:17.422Z",
+  "updatedAt": "2026-12-25T10:46:08.452Z",
   "repos": {
     "Akshayykadam/PixelBoard": {
       "tag": "1.4.2",
@@ -545,84 +545,84 @@
   "targets": {
     "brave": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.brave.browser",
-      "appVersion": "1.101.66",
-      "artifactName": "brave_1.101.66.apk",
+      "appVersion": "1.101.67",
+      "artifactName": "brave_1.101.67.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "firefox": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "org.mozilla.firefox",
       "appVersion": "162.0.1",
       "artifactName": "firefox_162.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "smart-launcher": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "ginlemon.flowerfree",
-      "appVersion": "6.6 build 030",
-      "artifactName": "smart-launcher_6.6-build-030.apk",
+      "appVersion": "6.6 build 031",
+      "artifactName": "smart-launcher_6.6-build-031.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "niagara-launcher": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "bitpit.launcher",
       "appVersion": "1.16.41",
       "artifactName": "niagara-launcher_1.16.41.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "eyecon-global": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.eyecon.global",
       "appVersion": "4.2026.12.14.1611",
       "artifactName": "eyecon-global_4.2026.12.14.1611.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "livesport-flashscore-com": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "eu.livesport.FlashScore_com",
       "appVersion": "26.12.1",
       "artifactName": "livesport-flashscore-com_26.12.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "scores365": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.scores365",
       "appVersion": "15.0.4",
       "artifactName": "scores365_15.0.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "mozilla-focus": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "org.mozilla.focus",
       "appVersion": "162.0.1",
       "artifactName": "mozilla-focus_162.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "dr-webplayer": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.dr.webplayer",
       "appVersion": "4.40.6",
       "artifactName": "dr-webplayer_4.40.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "samsung-honeyboard": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -631,205 +631,205 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "hevy": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.hevy",
-      "appVersion": "3.5.0",
-      "artifactName": "hevy_3.5.0.apk",
+      "appVersion": "3.6.0",
+      "artifactName": "hevy_3.6.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "actionlauncher-playstore": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.actionlauncher.playstore",
       "appVersion": "53.0",
       "artifactName": "actionlauncher-playstore_53.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "kgs-addmusictovideos": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "kgs.com.addmusictovideos",
       "appVersion": "9.9",
       "artifactName": "kgs-addmusictovideos_9.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "onesports-score": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.onesports.score",
       "appVersion": "4.3.3",
       "artifactName": "onesports-score_4.3.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "xtreme-free": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.alarmclock.xtreme.free",
       "appVersion": "26.06.0",
       "artifactName": "xtreme-free_26.06.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "news-ww": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "bbc.mobile.news.ww",
       "appVersion": "2026.12.0",
       "artifactName": "news-ww_2026.12.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "mecom-berlingske": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.mecom.Berlingske",
       "appVersion": "4.5.8",
       "artifactName": "mecom-berlingske_4.5.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "mecom-bt": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.mecom.bt",
       "appVersion": "4.5.8",
       "artifactName": "mecom-bt_4.5.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "resultadosfutbol": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.resultadosfutbol.mobile",
       "appVersion": "6.8.0",
       "artifactName": "resultadosfutbol_6.8.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "appgenix-bizcal": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.appgenix.bizcal",
       "appVersion": "2.56.0",
       "artifactName": "appgenix-bizcal_2.56.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "bleacherreport-teamstream": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.bleacherreport.android.teamstream",
       "appVersion": "11.16.0.40",
       "artifactName": "bleacherreport-teamstream_11.16.0.40.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "ble-blescanner": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.macdom.ble.blescanner",
       "appVersion": "4.9",
       "artifactName": "ble-blescanner_4.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.905Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "bluemail-mail": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "me.bluemail.mail",
       "appVersion": "2.2.456",
       "artifactName": "bluemail-mail_2.2.456.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "pzolee-bluetoothscanner": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.pzolee.bluetoothscanner",
       "appVersion": "1.9.5",
       "artifactName": "pzolee-bluetoothscanner_1.9.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "dk-bold": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.bold",
       "appVersion": "6.5.2",
       "artifactName": "dk-bold_6.5.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "club-boxbox": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "club.boxbox.android",
       "appVersion": "5.4.21",
       "artifactName": "club-boxbox_5.4.21.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "radio-podcast": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "fm.castbox.audiobook.radio.podcast",
       "appVersion": "11.27.0-261014339",
       "artifactName": "radio-podcast_11.27.0-261014339.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "piriform-ccleaner": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.piriform.ccleaner",
       "appVersion": "26.16.1",
       "artifactName": "piriform-ccleaner_26.16.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "lightroom": {
       "patchesRepo": "mich111discord/MightyMichs-Patches",
-      "patchesTag": "v1.21.1",
+      "patchesTag": "v1.25.0",
       "packageName": "com.adobe.lrmobile",
       "appVersion": "12.0.11",
       "artifactName": "lightroom_12.0.11.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "photoshop-express": {
       "patchesRepo": "mich111discord/MightyMichs-Patches",
-      "patchesTag": "v1.21.1",
+      "patchesTag": "v1.25.0",
       "packageName": "com.adobe.psmobile",
       "appVersion": "18.5.45",
       "artifactName": "photoshop-express_18.5.45.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "camscanner": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.intsig.camscanner",
       "appVersion": "7.31.0.2612020000",
       "artifactName": "camscanner_7.31.0.2612020000.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "strava": {
       "patchesRepo": "RookieEnough/De-Vanced",
-      "patchesTag": "v1.6.6",
+      "patchesTag": "v1.7.0",
       "packageName": "com.strava",
       "appVersion": "477.14",
       "artifactName": "strava_477.14.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "pixelboard": {
       "patchesRepo": "Akshayykadam/PixelBoard",
@@ -838,34 +838,34 @@
       "appVersion": "18.6.3.1002251336-release-arm64-v8a",
       "artifactName": "pixelboard_18.6.3.1002251336-release-arm64-v8a.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "google-maps": {
       "patchesRepo": "bearinmindcat/morphe-patches",
-      "patchesTag": "v2.10.5",
+      "patchesTag": "v2.10.7",
       "packageName": "com.google.android.apps.maps",
       "appVersion": "26.44.06.1006895251",
       "artifactName": "google-maps_26.44.06.1006895251.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "waze": {
       "patchesRepo": "bearinmindcat/morphe-patches",
-      "patchesTag": "v2.10.5",
+      "patchesTag": "v2.10.7",
       "packageName": "com.waze",
       "appVersion": "5.27.5.0",
       "artifactName": "waze_5.27.5.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tiktok": {
       "patchesRepo": "SysAdminDoc/HushFeed",
-      "patchesTag": "v0.88.0",
+      "patchesTag": "v0.90.0",
       "packageName": "com.zhiliaoapp.musically",
-      "appVersion": "48.2.1",
-      "artifactName": "tiktok_48.2.1.apk",
+      "appVersion": "48.3.3",
+      "artifactName": "tiktok_48.3.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "telegram": {
       "patchesRepo": "SysAdminDoc/HushTelegram",
@@ -874,52 +874,52 @@
       "appVersion": "13.4.6",
       "artifactName": "telegram_13.4.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "twitch": {
       "patchesRepo": "arandomhooman/hoomans-morphe-patches",
-      "patchesTag": "v1.54.0",
+      "patchesTag": "v1.56.1",
       "packageName": "tv.twitch.android.app",
       "appVersion": "30.7.2",
       "artifactName": "twitch_30.7.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "viber": {
       "patchesRepo": "hxreborn/morphe-patches",
-      "patchesTag": "v1.108.0",
+      "patchesTag": "v1.111.0",
       "packageName": "com.viber.voip",
       "appVersion": "29.9.0.0",
       "artifactName": "viber_29.9.0.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "messenger": {
       "patchesRepo": "SysAdminDoc/HushMessenger",
-      "patchesTag": "v0.33.0",
+      "patchesTag": "v0.34.0",
       "packageName": "com.facebook.orca",
-      "appVersion": "590.0.0.61.199",
-      "artifactName": "messenger_590.0.0.61.199.apk",
+      "appVersion": "591.1.0.72.94",
+      "artifactName": "messenger_591.1.0.72.94.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "facebook": {
       "patchesRepo": "SysAdminDoc/HushFacebook",
-      "patchesTag": "v0.28.0",
+      "patchesTag": "v0.29.0",
       "packageName": "com.facebook.katana",
-      "appVersion": "589.0.0.103.55",
-      "artifactName": "facebook_589.0.0.103.55.apk",
+      "appVersion": "591.1.0.61.56",
+      "artifactName": "facebook_591.1.0.61.56.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "instagram": {
       "patchesRepo": "SysAdminDoc/HushGram",
-      "patchesTag": "stable",
+      "patchesTag": "v0.0.26",
       "packageName": "com.instagram.android",
-      "appVersion": "—",
-      "artifactName": "—",
-      "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "appVersion": "459.0.0.47.68",
+      "artifactName": "instagram_459.0.0.47.68.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "threads": {
       "patchesRepo": "SysAdminDoc/HushThreads",
@@ -928,7 +928,7 @@
       "appVersion": "458.0.0.54.164",
       "artifactName": "threads_458.0.0.54.164.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "spotify": {
       "patchesRepo": "spicetify/morphe-patches",
@@ -937,7 +937,7 @@
       "appVersion": "9.2.4.2644",
       "artifactName": "spotify_9.2.4.2644.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "soundcloud": {
       "patchesRepo": "kondratjev/morphe-patches",
@@ -946,70 +946,70 @@
       "appVersion": "2026.12.04-release",
       "artifactName": "soundcloud_2026.12.04-release.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "readera": {
       "patchesRepo": "hxreborn/morphe-patches",
-      "patchesTag": "v1.108.0",
+      "patchesTag": "v1.111.0",
       "packageName": "org.readera",
       "appVersion": "26.11.06+2360",
       "artifactName": "readera_26.11.06+2360.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "shazam": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.shazam.android",
       "appVersion": "17.3.0-261203",
       "artifactName": "shazam_17.3.0-261203.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "sofascore": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.sofascore.results",
       "appVersion": "26.12.07",
       "artifactName": "sofascore_26.12.07.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "fotmob": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.mobilefootie.wc2010",
       "appVersion": "245.18750.20261204",
       "artifactName": "fotmob_245.18750.20261204.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "proton-vpn": {
       "patchesRepo": "hxreborn/morphe-patches",
-      "patchesTag": "v1.108.0",
+      "patchesTag": "v1.111.0",
       "packageName": "ch.protonvpn.android",
-      "appVersion": "5.22.3.0",
-      "artifactName": "proton-vpn_5.22.3.0.apk",
+      "appVersion": "5.22.38.0",
+      "artifactName": "proton-vpn_5.22.38.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "proton-mail": {
       "patchesRepo": "hxreborn/morphe-patches",
-      "patchesTag": "v1.108.0",
+      "patchesTag": "v1.111.0",
       "packageName": "ch.protonmail.android",
       "appVersion": "7.12.14",
       "artifactName": "proton-mail_7.12.14.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tradingview": {
       "patchesRepo": "hxreborn/morphe-patches",
-      "patchesTag": "v1.108.0",
+      "patchesTag": "v1.111.0",
       "packageName": "com.tradingview.tradingviewapp",
       "appVersion": "1.20.87.2.1002610",
       "artifactName": "tradingview_1.20.87.2.1002610.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "macrodroid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1018,16 +1018,16 @@
       "appVersion": "5.66.9",
       "artifactName": "macrodroid_5.66.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "bereal": {
       "patchesRepo": "hxreborn/morphe-patches",
-      "patchesTag": "v1.108.0",
+      "patchesTag": "v1.111.0",
       "packageName": "com.bereal.ft",
       "appVersion": "3.101.1",
       "artifactName": "bereal_3.101.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "discord": {
       "patchesRepo": "skmedix/Neptune-Patches",
@@ -1036,16 +1036,16 @@
       "appVersion": "358.15 - Stable",
       "artifactName": "discord_358.15---Stable.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "x-twitter": {
       "patchesRepo": "crimera/piko",
-      "patchesTag": "v3.12.0",
+      "patchesTag": "v3.13.0",
       "packageName": "com.twitter.android",
-      "appVersion": "12.48.1-prod.01",
-      "artifactName": "x-twitter_12.48.1-prod.01.apk",
+      "appVersion": "12.53.0-prod.01",
+      "artifactName": "x-twitter_12.53.0-prod.01.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "sync-for-reddit": {
       "patchesRepo": "wchill/patcheddit",
@@ -1054,16 +1054,16 @@
       "appVersion": "v23.06.30-13:39",
       "artifactName": "sync-for-reddit_v23.06.30-13-39.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "duolingo": {
       "patchesRepo": "k4z3x0r/kazexor-patches",
-      "patchesTag": "v1.159.0",
+      "patchesTag": "stable",
       "packageName": "com.duolingo",
-      "appVersion": "6.109.5",
-      "artifactName": "duolingo_6.109.5.apk",
-      "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "appVersion": "—",
+      "artifactName": "—",
+      "status": "failed",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "chrome": {
       "patchesRepo": "matthewclso/chrome-morphe",
@@ -1072,7 +1072,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "skipped",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "pinterest": {
       "patchesRepo": "SysAdminDoc/HushPinterest",
@@ -1081,70 +1081,70 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "skipped",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "cricketexchange-cricketexchange": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "in.cricketexchange.app.cricketexchange",
       "appVersion": "26.12.04",
       "artifactName": "cricketexchange-cricketexchange_26.12.04.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "rcsrds-digisport": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "ro.rcsrds.digisport",
       "appVersion": "1.1.16",
       "artifactName": "rcsrds-digisport_1.1.16.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "dev47apps-obsdroidcam": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.dev47apps.obsdroidcam",
       "appVersion": "10.0",
       "artifactName": "dev47apps-obsdroidcam_10.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "easy-launcher": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "easy.launcher",
       "appVersion": "1.10.37",
       "artifactName": "easy-launcher_1.10.37.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "privatenotes-note": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "easynotes.notes.notepad.notebook.privatenotes.note",
       "appVersion": "1.3.68.1207",
       "artifactName": "privatenotes-note_1.3.68.1207.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "eurosport": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.eurosport",
       "appVersion": "8.36.0",
       "artifactName": "eurosport_8.36.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "file-manager": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.ace.ex.file.manager",
       "appVersion": "1.6.2",
       "artifactName": "file-manager_1.6.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "expert-player": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -1153,88 +1153,88 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "jazibkhan-equalizer": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.jazibkhan.equalizer",
       "appVersion": "6.3.5.8",
       "artifactName": "jazibkhan-equalizer_6.3.5.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "football433": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.football433",
       "appVersion": "2.3.688",
       "artifactName": "football433_2.3.688.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "footballaddicts-livescore": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "se.footballaddicts.livescore",
       "appVersion": "7.0.1",
       "artifactName": "footballaddicts-livescore_7.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "futbin": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.futbin",
       "appVersion": "27.20",
       "artifactName": "futbin_27.20.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "gkfriend-gpsmapcameraeditor": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.gkfriend.gpsmapcameraeditor",
       "appVersion": "1.0.35",
       "artifactName": "gkfriend-gpsmapcameraeditor_1.0.35.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "guardian": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.guardian",
       "appVersion": "6.244.23717",
       "artifactName": "guardian_6.244.23717.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "dreamspark-intervaltimer": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "cc.dreamspark.intervaltimer",
       "appVersion": "2.3.31",
       "artifactName": "dreamspark-intervaltimer_2.3.31.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "wasiliysoft-ircodefindernec": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "ru.wasiliysoft.ircodefindernec",
       "appVersion": "14.17.0 build 206 InAPP",
       "artifactName": "wasiliysoft-ircodefindernec_14.17.0-build-206-InAPP.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "jyllandsposten-jp": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.jyllandsposten.jp",
       "appVersion": "2026.11.20",
       "artifactName": "jyllandsposten-jp_2026.11.20.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "lequipe-fr": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -1243,313 +1243,313 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "pdf-reader": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.foobnix.pdf.reader",
       "appVersion": "10.2.51",
       "artifactName": "pdf-reader_10.2.51.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "l": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.l",
       "appVersion": "9.27.1",
       "artifactName": "l_9.27.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "livescore": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.livescore",
       "appVersion": "10.6",
       "artifactName": "livescore_10.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "mail-mail": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.mail.mobile.android.mail",
       "appVersion": "9.23.4",
       "artifactName": "mail-mail_9.23.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "divum-moneycontrol": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.divum.MoneyControl",
       "appVersion": "14.6.4",
       "artifactName": "divum-moneycontrol_14.6.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "flyersoft-moonreader": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.flyersoft.moonreader",
       "appVersion": "10.8",
       "artifactName": "flyersoft-moonreader_10.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "fillobotto-mp3tagger": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.fillobotto.mp3tagger",
       "appVersion": "2.4.8",
       "artifactName": "fillobotto-mp3tagger_2.4.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "myfitnesspal": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.myfitnesspal.android",
       "appVersion": "26.50.0",
       "artifactName": "myfitnesspal_26.50.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "nordjyske-reader": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.nordjyske.reader",
       "appVersion": "8.0.21",
       "artifactName": "nordjyske-reader_8.0.21.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "fyensstifts-areader": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.fyensstifts.areader",
       "appVersion": "15.32",
       "artifactName": "fyensstifts-areader_15.32.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "aasmain-areader": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.aasmain.areader",
       "appVersion": "15.32",
       "artifactName": "aasmain-areader_15.32.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "jydskevestkystenmain-areader": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.jydskevestkystenmain.areader",
       "appVersion": "15.32",
       "artifactName": "jydskevestkystenmain-areader_15.32.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "soosu-notialarm": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.soosu.notialarm",
-      "appVersion": "1.3.51",
-      "artifactName": "soosu-notialarm_1.3.51.apk",
+      "appVersion": "1.3.52",
+      "artifactName": "soosu-notialarm_1.3.52.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "one-cricket": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "one.cricket.app",
       "appVersion": "26.10.01",
       "artifactName": "one-cricket_26.10.01.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "motain-iliga": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "de.motain.iliga",
       "appVersion": "15.155.0",
       "artifactName": "motain-iliga_15.155.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "outfit7-mytalkingtomfree": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.outfit7.mytalkingtomfree",
       "appVersion": "26.6.2.9859",
       "artifactName": "outfit7-mytalkingtomfree_26.6.2.9859.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "outfit7-mytalkingtom2": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.outfit7.mytalkingtom2",
       "appVersion": "26.6.1.30742",
       "artifactName": "outfit7-mytalkingtom2_26.6.1.30742.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "pocketcolorwheel-pcw": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.pocketcolorwheel.PCW",
       "appVersion": "3.27",
       "artifactName": "pocketcolorwheel-pcw_3.27.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "project100pi-themusicplayer": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.Project100Pi.themusicplayer",
       "appVersion": "3.2.3.0_release_1",
       "artifactName": "project100pi-themusicplayer_3.2.3.0_release_1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "podcast-podcasts": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.podcast.podcasts",
       "appVersion": "9.17.0-260909124",
       "artifactName": "podcast-podcasts_9.17.0-260909124.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "pol-news": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.pol.news",
       "appVersion": "4.1.6",
       "artifactName": "pol-news_4.1.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "rte-news": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "ie.rte.news",
       "appVersion": "10.0.5",
       "artifactName": "rte-news_10.0.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "streema-simpleradio": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.streema.simpleradio",
       "appVersion": "6.3.2",
       "artifactName": "streema-simpleradio_6.3.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "smartwod-timer": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "net.smartwod.timer",
       "appVersion": "1.48.3",
       "artifactName": "smartwod-timer_1.48.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "midomimusicidentifier-freemium": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.melodis.midomiMusicIdentifier.freemium",
       "appVersion": "10.5.8",
       "artifactName": "midomimusicidentifier-freemium_10.5.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "transfermarkt-v2": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "de.transfermarkt.v2",
       "appVersion": "4.4.1",
       "artifactName": "transfermarkt-v2_4.4.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "tv2-nyhedscenter": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.tv2.nyhedscenter",
       "appVersion": "2026.12.1-10191:RELEASE",
       "artifactName": "tv2-nyhedscenter_2026.12.1-10191-RELEASE.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "astrapaging-vff": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.astrapaging.vff",
       "appVersion": "6.8.0",
       "artifactName": "astrapaging-vff_6.8.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "fyxtech-muslim": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.fyxtech.muslim",
       "appVersion": "3.5.5",
       "artifactName": "fyxtech-muslim_3.5.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "meitu-wink": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.meitu.wink",
-      "appVersion": "3.22.5",
-      "artifactName": "meitu-wink_3.22.5.apk",
+      "appVersion": "3.24.5",
+      "artifactName": "meitu-wink_3.24.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "wsj-reader-sp": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "wsj.reader_sp",
       "appVersion": "15.15.0.46456",
       "artifactName": "wsj-reader-sp_15.15.0.46456.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "client-sportacular": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.yahoo.mobile.client.android.sportacular",
-      "appVersion": "12.30.0",
-      "artifactName": "client-sportacular_12.30.0.apk",
+      "appVersion": "12.31.0",
+      "artifactName": "client-sportacular_12.31.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "yarakids-game-learning-kids": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.yarakids.game_learning_kids",
       "appVersion": "47",
       "artifactName": "yarakids-game-learning-kids_47.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "camerasideas-trimmer": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.camerasideas.trimmer",
       "appVersion": "1.730.1226",
       "artifactName": "camerasideas-trimmer_1.730.1226.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "ztnstudio-notepad": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -1558,34 +1558,34 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "pinya-mango": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "app.pinya.mango",
       "appVersion": "1.75",
       "artifactName": "pinya-mango_1.75.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "rawcam": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.rawcam.app",
       "appVersion": "1.4.8",
       "artifactName": "rawcam_1.4.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "unorderly-structured": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "io.unorderly.structured",
       "appVersion": "4.1.2",
       "artifactName": "unorderly-structured_4.1.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "canaldigital-go": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -1594,7 +1594,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "blockbuster-nordic": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -1603,79 +1603,79 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "ekstrabladet-breakingnews": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.ekstrabladet.breakingnews",
       "appVersion": "2026.09.20",
       "artifactName": "ekstrabladet-breakingnews_2026.09.20.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "no-fishbuddy-playground": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "no.fishbuddy_playground.app",
       "appVersion": "11.0.158",
       "artifactName": "no-fishbuddy-playground_11.0.158.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "monefy-lite": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.monefy.app.lite",
       "appVersion": "1.23.7",
       "artifactName": "monefy-lite_1.23.7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "nordiskfilmplus": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.nordiskfilmplus.android",
       "appVersion": "1.5.4",
       "artifactName": "nordiskfilmplus_1.5.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "tv2-tv2play": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "dk.tv2.tv2play",
       "appVersion": "2026.12-1",
       "artifactName": "tv2-tv2play_2026.12-1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "via-gp": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "mark.via.gp",
       "appVersion": "7.6.1",
       "artifactName": "via-gp_7.6.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "viaplay": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.viaplay.android",
-      "appVersion": "26.49.0",
-      "artifactName": "viaplay_26.49.0.apk",
+      "appVersion": "26.50.0",
+      "artifactName": "viaplay_26.50.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "yiuo-tv": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "yiuo.mobile.tv",
       "appVersion": "13.13.0 (build 22073)",
       "artifactName": "yiuo-tv_13.13.0-build-22073.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "adguard": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
@@ -1684,142 +1684,142 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "kman-aquamail": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "org.kman.AquaMail",
       "appVersion": "2.8.3",
       "artifactName": "kman-aquamail_2.8.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "twodoor-bookly": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.twodoor.bookly",
       "appVersion": "2.4.5",
       "artifactName": "twodoor-bookly_2.4.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "piebridge-brevent": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "me.piebridge.brevent",
       "appVersion": "4.2.32.1",
       "artifactName": "piebridge-brevent_4.2.32.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "gregacucnik-fishingpoints": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.gregacucnik.fishingpoints",
       "appVersion": "4.8.3",
       "artifactName": "gregacucnik-fishingpoints_4.8.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "nextapp-fx": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "nextapp.fx",
       "appVersion": "9.1.0.8",
       "artifactName": "nextapp-fx_9.1.0.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "projekt-launcher": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "projekt.launcher",
       "appVersion": "2.2.22",
       "artifactName": "projekt-launcher_2.2.22.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "qqlabs-minimalistlauncher": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.qqlabs.minimalistlauncher",
       "appVersion": "2.0.1v242",
       "artifactName": "qqlabs-minimalistlauncher_2.0.1v242.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "osmand": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "net.osmand",
       "appVersion": "5.4.11",
       "artifactName": "osmand_5.4.11.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "prolauncher": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "app.prolauncher",
-      "appVersion": "v2.4.5",
-      "artifactName": "prolauncher_v2.4.5.apk",
+      "appVersion": "v2.4.6",
+      "artifactName": "prolauncher_v2.4.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "fenchtose-reflog": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.fenchtose.reflog",
-      "appVersion": "26.12.2",
-      "artifactName": "fenchtose-reflog_26.12.2.apk",
+      "appVersion": "26.12.3",
+      "artifactName": "fenchtose-reflog_26.12.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "jmartindev-timetune": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.gmail.jmartindev.timetune",
       "appVersion": "5.6.3",
       "artifactName": "jmartindev-timetune_5.6.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "getupnote": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.getupnote.android",
       "appVersion": "9.22.8",
       "artifactName": "getupnote_9.22.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "faircode-email": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "eu.faircode.email",
       "appVersion": "1.2344",
       "artifactName": "faircode-email_1.2344.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "jetappfactory-jetaudio": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.jetappfactory.jetaudio",
       "appVersion": "13.2.0",
       "artifactName": "jetappfactory-jetaudio_13.2.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "wunderground-weather": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.wunderground.android.weather",
       "appVersion": "6.20.1",
       "artifactName": "wunderground-weather_6.20.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "aa-customapps": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1828,7 +1828,7 @@
       "appVersion": "2.8.5",
       "artifactName": "aa-customapps_2.8.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "messenger-web": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1837,7 +1837,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "telegram-plus": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1846,7 +1846,7 @@
       "appVersion": "12.10.1.1",
       "artifactName": "telegram-plus_12.10.1.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "king-moja": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1855,7 +1855,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mshop-shopping": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1864,7 +1864,7 @@
       "appVersion": "32.19.0.100",
       "artifactName": "mshop-shopping_32.19.0.100.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "feeperfect-airsend": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1873,7 +1873,7 @@
       "appVersion": "6.10.0",
       "artifactName": "feeperfect-airsend_6.10.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "cloudflare-onedotonedotonedotone": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1882,7 +1882,7 @@
       "appVersion": "6.38.11",
       "artifactName": "cloudflare-onedotonedotonedotone_6.38.11.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "simple-inure": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1891,7 +1891,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "life360-safetymapd": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1900,7 +1900,7 @@
       "appVersion": "26.45.0",
       "artifactName": "life360-safetymapd_26.45.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "microsoft-teams": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1909,7 +1909,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "jeffprod-cubesolver": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1918,7 +1918,7 @@
       "appVersion": "5.1.0",
       "artifactName": "jeffprod-cubesolver_5.1.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "global-google": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1927,7 +1927,7 @@
       "appVersion": "1.6.9",
       "artifactName": "global-google_1.6.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "delphicoder-flud": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1936,7 +1936,7 @@
       "appVersion": "2.2.2",
       "artifactName": "delphicoder-flud_2.2.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mobond-mindicator": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1945,7 +1945,7 @@
       "appVersion": "18.0.365",
       "artifactName": "mobond-mindicator_18.0.365.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "opera-news": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1954,7 +1954,7 @@
       "appVersion": "14.4.2254.84848",
       "artifactName": "opera-news_14.4.2254.84848.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "arjanvlek-oxygenupdater": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1963,7 +1963,7 @@
       "appVersion": "7.1.0",
       "artifactName": "arjanvlek-oxygenupdater_7.1.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "picsart-studio": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1972,7 +1972,7 @@
       "appVersion": "30.7.8",
       "artifactName": "picsart-studio_30.7.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "bluematter-qbitconnect": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1981,7 +1981,7 @@
       "appVersion": "2.0.6",
       "artifactName": "bluematter-qbitconnect_2.0.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "yablio-sendfilestotv": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1990,7 +1990,7 @@
       "appVersion": "1.4.22",
       "artifactName": "yablio-sendfilestotv_1.4.22.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "intelligems-torrdroid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -1999,7 +1999,7 @@
       "appVersion": "2.0.3",
       "artifactName": "intelligems-torrdroid_2.0.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "vizmanga": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2008,7 +2008,7 @@
       "appVersion": "4.14.6",
       "artifactName": "vizmanga_4.14.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "apple-trackerdetect": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2017,7 +2017,7 @@
       "appVersion": "1.2",
       "artifactName": "apple-trackerdetect_1.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "canva-editor": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2026,7 +2026,7 @@
       "appVersion": "2.377.0",
       "artifactName": "canva-editor_2.377.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "finalwire-aida64": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2035,7 +2035,7 @@
       "appVersion": "2.22",
       "artifactName": "finalwire-aida64_2.22.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "puzzle-blockpuzzle": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2044,7 +2044,7 @@
       "appVersion": "6.1",
       "artifactName": "puzzle-blockpuzzle_6.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "ssh-client": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2053,7 +2053,7 @@
       "appVersion": "7.11.2",
       "artifactName": "ssh-client_7.11.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "flightaware-liveflighttracker": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2062,7 +2062,7 @@
       "appVersion": "5.16.3",
       "artifactName": "flightaware-liveflighttracker_5.16.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "zwanoo-speedtest": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2071,7 +2071,7 @@
       "appVersion": "7.1.2",
       "artifactName": "zwanoo-speedtest_7.1.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "kevinforeman-nzb360": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2080,7 +2080,7 @@
       "appVersion": "25.2.2",
       "artifactName": "kevinforeman-nzb360_25.2.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "flightradar24free": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2089,7 +2089,7 @@
       "appVersion": "11.16.1",
       "artifactName": "flightradar24free_11.16.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "blurams-ipc": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2098,7 +2098,7 @@
       "appVersion": "5.1049.4.921",
       "artifactName": "blurams-ipc_5.1049.4.921.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "citymapper-release": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2107,7 +2107,7 @@
       "appVersion": "11.60",
       "artifactName": "citymapper-release_11.60.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "shueisha-mangaplus": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2116,7 +2116,7 @@
       "appVersion": "2.7.0",
       "artifactName": "shueisha-mangaplus_2.7.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "oasisfeng-greenify": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2125,7 +2125,7 @@
       "appVersion": "5.1.1",
       "artifactName": "oasisfeng-greenify_5.1.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "localaiapp-scoops": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2134,7 +2134,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "je-fit": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2143,7 +2143,7 @@
       "appVersion": "17.6.0",
       "artifactName": "je-fit_17.6.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tecso-migraconnect": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2152,7 +2152,7 @@
       "appVersion": "2.8.4",
       "artifactName": "tecso-migraconnect_2.8.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "office-excel": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2161,7 +2161,7 @@
       "appVersion": "16.0.20228.20090",
       "artifactName": "office-excel_16.0.20228.20090.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "inure-play": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2170,7 +2170,7 @@
       "appVersion": "build107.2.1",
       "artifactName": "inure-play_build107.2.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mobitroll-kahoot": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2179,7 +2179,7 @@
       "appVersion": "6.6.7",
       "artifactName": "mobitroll-kahoot_6.6.7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "bubblesoft-bubbleupnp": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2188,7 +2188,7 @@
       "appVersion": "4.6.7.1",
       "artifactName": "bubblesoft-bubbleupnp_4.6.7.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "blockerhero": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2197,7 +2197,7 @@
       "appVersion": "1.5.0",
       "artifactName": "blockerhero_1.5.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "proxyman-proxymanandroid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2206,7 +2206,7 @@
       "appVersion": "1.21.0",
       "artifactName": "proxyman-proxymanandroid_1.21.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "storymatrix-drama": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2215,7 +2215,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tranzmate": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2224,7 +2224,7 @@
       "appVersion": "5.197.1.1801",
       "artifactName": "tranzmate_5.197.1.1801.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "al-pixelhabittracker": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2233,7 +2233,7 @@
       "appVersion": "2.5.0",
       "artifactName": "al-pixelhabittracker_2.5.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "shiftyjelly-pocketcasts": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2242,7 +2242,7 @@
       "appVersion": "8.16",
       "artifactName": "shiftyjelly-pocketcasts_8.16.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "clue": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2251,7 +2251,7 @@
       "appVersion": "275.0",
       "artifactName": "clue_275.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "spotangels": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2260,7 +2260,7 @@
       "appVersion": "15.2.2",
       "artifactName": "spotangels_15.2.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "snowcorp-stickerly": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2269,7 +2269,7 @@
       "appVersion": "3.40.1",
       "artifactName": "snowcorp-stickerly_3.40.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "goodservice-theweekendest": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2278,7 +2278,7 @@
       "appVersion": "1.2.10",
       "artifactName": "goodservice-theweekendest_1.2.10.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "aaenabler": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2287,7 +2287,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "digibites-accubattery": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2296,7 +2296,7 @@
       "appVersion": "2.1.8",
       "artifactName": "digibites-accubattery_2.1.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "adobe-scan": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2305,7 +2305,7 @@
       "appVersion": "26.08.01",
       "artifactName": "adobe-scan_26.08.01.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "filereader-pdfviewer": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2314,7 +2314,7 @@
       "appVersion": "3.2.4",
       "artifactName": "filereader-pdfviewer_3.2.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "gombosdev-ampere": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2323,7 +2323,7 @@
       "appVersion": "v4.37.0",
       "artifactName": "gombosdev-ampere_v4.37.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "vitalii-andropods": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2332,7 +2332,7 @@
       "appVersion": "1.5.30",
       "artifactName": "vitalii-andropods_1.5.30.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "apps-anexplorer": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2341,7 +2341,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "live-wallpaper": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2350,7 +2350,7 @@
       "appVersion": "1.1.2",
       "artifactName": "live-wallpaper_1.1.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "kin-athena": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2359,7 +2359,7 @@
       "appVersion": "1.80",
       "artifactName": "kin-athena_1.80.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "llamalab-automate": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2368,7 +2368,7 @@
       "appVersion": "1.53.2",
       "artifactName": "llamalab-automate_1.53.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mk-awake": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2377,7 +2377,7 @@
       "appVersion": "1.10.3",
       "artifactName": "mk-awake_1.10.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "paget96-batteryguru": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2386,7 +2386,7 @@
       "appVersion": "2.5.0.9",
       "artifactName": "paget96-batteryguru_2.5.0.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "bluetooth-earphone": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2395,7 +2395,7 @@
       "appVersion": "8.32",
       "artifactName": "bluetooth-earphone_8.32.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "appground-blek": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2404,7 +2404,7 @@
       "appVersion": "6.23.1",
       "artifactName": "appground-blek_6.23.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "blocking-sites": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2413,7 +2413,7 @@
       "appVersion": "4.0.19",
       "artifactName": "blocking-sites_4.0.19.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "automan-blurwallpaper": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2422,7 +2422,7 @@
       "appVersion": "3.0.0",
       "artifactName": "automan-blurwallpaper_3.0.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "wellocution-androidapp": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2431,7 +2431,7 @@
       "appVersion": "4.6.6",
       "artifactName": "wellocution-androidapp_4.6.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "calimoto-calimoto": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2440,7 +2440,7 @@
       "appVersion": "2026.10.4",
       "artifactName": "calimoto-calimoto_2026.10.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "catalinagroup-callrecorder": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2449,7 +2449,7 @@
       "appVersion": "2.4.281",
       "artifactName": "catalinagroup-callrecorder_2.4.281.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "calm": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2458,7 +2458,7 @@
       "appVersion": "6.102",
       "artifactName": "calm_6.102.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "funnmedia-calory": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2467,7 +2467,7 @@
       "appVersion": "3.9",
       "artifactName": "funnmedia-calory_3.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "joincarbon-nutrition": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2476,7 +2476,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "screenmirroring-casttotv": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2485,7 +2485,7 @@
       "appVersion": "2.5.4",
       "artifactName": "screenmirroring-casttotv_2.5.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "km-chargemeter": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2494,7 +2494,7 @@
       "appVersion": "3.0.1",
       "artifactName": "km-chargemeter_3.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "color-note": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2503,7 +2503,7 @@
       "appVersion": "4.9.4",
       "artifactName": "color-note_4.9.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "widget-countdown": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2512,7 +2512,7 @@
       "appVersion": "3.2.0",
       "artifactName": "widget-countdown_3.2.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "cpuid-cpu-z": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2521,7 +2521,7 @@
       "appVersion": "1.60",
       "artifactName": "cpuid-cpu-z_1.60.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "newsbreak-crimeradar": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2530,7 +2530,7 @@
       "appVersion": "26.43.0",
       "artifactName": "newsbreak-crimeradar_26.43.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "eterno": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2539,7 +2539,7 @@
       "appVersion": "34.0.4",
       "artifactName": "eterno_34.0.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "driverlicenseapp": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2548,7 +2548,7 @@
       "appVersion": "4.5.78",
       "artifactName": "driverlicenseapp_4.5.78.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mahersafadi-electron": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2557,7 +2557,7 @@
       "appVersion": "3.0.3",
       "artifactName": "mahersafadi-electron_3.0.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "alphainventor-filemanager": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2566,7 +2566,7 @@
       "appVersion": "3.8.2",
       "artifactName": "alphainventor-filemanager_3.8.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "fitbod-fitbod": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2575,16 +2575,16 @@
       "appVersion": "8.33.0-0",
       "artifactName": "fitbod-fitbod_8.33.0-0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "technologies-fitia": {
       "patchesRepo": "rushiforai/morphe-patches",
-      "patchesTag": "v1.24.0",
+      "patchesTag": "stable",
       "packageName": "com.nutrition.technologies.Fitia",
-      "appVersion": "26.0.1",
-      "artifactName": "technologies-fitia_26.0.1.apk",
-      "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "appVersion": "—",
+      "artifactName": "—",
+      "status": "failed",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "kajda-fuelio": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2593,7 +2593,7 @@
       "appVersion": "10.3.4",
       "artifactName": "kajda-fuelio_10.3.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "alexandrucene-dayhistory": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2602,7 +2602,7 @@
       "appVersion": "7.6.0",
       "artifactName": "alexandrucene-dayhistory_7.6.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "hola-play": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2611,7 +2611,7 @@
       "appVersion": "AARCH64_1.248.400",
       "artifactName": "hola-play_AARCH64_1.248.400.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "duong-imagedatefixer": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2620,7 +2620,7 @@
       "appVersion": "3.7.1",
       "artifactName": "duong-imagedatefixer_3.7.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "inscode-autoclicker": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2629,7 +2629,7 @@
       "appVersion": "7.1.6",
       "artifactName": "inscode-autoclicker_7.1.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "nexstreaming-kinemasterfree": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2638,7 +2638,7 @@
       "appVersion": "8.1.13.36552.GP",
       "artifactName": "nexstreaming-kinemasterfree_8.1.13.36552.GP.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "de-komoot": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2647,7 +2647,7 @@
       "appVersion": "2026.37.5",
       "artifactName": "de-komoot_2026.37.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "dywx-larkplayer": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2656,7 +2656,7 @@
       "appVersion": "2026.12.5",
       "artifactName": "dywx-larkplayer_2026.12.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "lawfully-lawfully-ai-tracker": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2665,7 +2665,7 @@
       "appVersion": "6.8.2",
       "artifactName": "lawfully-lawfully-ai-tracker_6.8.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "seznam-mapy": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2674,7 +2674,7 @@
       "appVersion": "26.8.0",
       "artifactName": "seznam-mapy_26.8.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "pryshedko-materialpods": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2683,7 +2683,7 @@
       "appVersion": "6.72",
       "artifactName": "pryshedko-materialpods_6.72.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "meteoblue-droid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2692,7 +2692,7 @@
       "appVersion": "Cirrus Uncinus 3.0.4",
       "artifactName": "meteoblue-droid_Cirrus-Uncinus-3.0.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "minimal-widgets": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2701,7 +2701,7 @@
       "appVersion": "2.1.04",
       "artifactName": "minimal-widgets_2.1.04.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mirko-beta": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2710,7 +2710,7 @@
       "appVersion": "0.11.0",
       "artifactName": "mirko-beta_0.11.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mobisystems-office": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2719,7 +2719,7 @@
       "appVersion": "16.5.60515",
       "artifactName": "mobisystems-office_16.5.60515.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "klevico-monet": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2728,7 +2728,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "acmeaom-myradar": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2737,7 +2737,7 @@
       "appVersion": "8.73.1",
       "artifactName": "acmeaom-myradar_8.73.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "mroczis-netmonster": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2746,7 +2746,7 @@
       "appVersion": "5.0.2",
       "artifactName": "mroczis-netmonster_5.0.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "particlenews-newsbreak": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2755,7 +2755,7 @@
       "appVersion": "26.43.1",
       "artifactName": "particlenews-newsbreak_26.43.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "particlenews-newsbreaklite": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2764,7 +2764,7 @@
       "appVersion": "26.39.0",
       "artifactName": "particlenews-newsbreaklite_26.39.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "ninjavpn": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2773,7 +2773,7 @@
       "appVersion": "1.4.7",
       "artifactName": "ninjavpn_1.4.7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "metaverselabs-obdandroid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2782,7 +2782,7 @@
       "appVersion": "4.9",
       "artifactName": "metaverselabs-obdandroid_4.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "brightstripe-parcels": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2791,7 +2791,7 @@
       "appVersion": "3.0.11",
       "artifactName": "brightstripe-parcels_3.0.11.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tramb-park4night": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2800,7 +2800,7 @@
       "appVersion": "7.1.62",
       "artifactName": "tramb-park4night_7.1.62.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "monect-portable": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2809,7 +2809,7 @@
       "appVersion": "8.3.5",
       "artifactName": "monect-portable_8.3.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "photo-editor": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2818,7 +2818,7 @@
       "appVersion": "14.2",
       "artifactName": "photo-editor_14.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "verbosus-pialytic": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2827,7 +2827,7 @@
       "appVersion": "1.3.5",
       "artifactName": "verbosus-pialytic_1.3.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "glority-picturemushroom": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2836,7 +2836,7 @@
       "appVersion": "2.9.31",
       "artifactName": "glority-picturemushroom_2.9.31.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "danatech-xingseus": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2845,7 +2845,7 @@
       "appVersion": "5.38.0",
       "artifactName": "danatech-xingseus_5.38.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "rtrvr-pillo": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2854,7 +2854,7 @@
       "appVersion": "0.6.24",
       "artifactName": "rtrvr-pillo_0.6.24.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "podslink": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2863,7 +2863,7 @@
       "appVersion": "1.4.0",
       "artifactName": "podslink_1.4.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "psiphon3-subscription": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2872,7 +2872,7 @@
       "appVersion": "486",
       "artifactName": "psiphon3-subscription_486.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "rainbow-ai": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2881,7 +2881,7 @@
       "appVersion": "3.24.0",
       "artifactName": "rainbow-ai_3.24.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "recipebro-cookingbuddy": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2890,7 +2890,7 @@
       "appVersion": "1.7.21",
       "artifactName": "recipebro-cookingbuddy_1.7.21.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "curiouscompany-relink": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2899,7 +2899,7 @@
       "appVersion": "2.0.13",
       "artifactName": "curiouscompany-relink_2.0.13.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "duong-picturemanager": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2908,7 +2908,7 @@
       "appVersion": "8.30.3",
       "artifactName": "duong-picturemanager_8.30.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "truebill": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2917,7 +2917,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "explorer-filemanager": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2926,7 +2926,7 @@
       "appVersion": "2.3.0.4",
       "artifactName": "explorer-filemanager_2.3.0.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mtv-sai": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2935,7 +2935,7 @@
       "appVersion": "2.4.0",
       "artifactName": "mtv-sai_2.4.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "appostrophe-scrl": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2944,7 +2944,7 @@
       "appVersion": "1.33",
       "artifactName": "appostrophe-scrl_1.33.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "shareit-premium": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2953,7 +2953,7 @@
       "appVersion": "1.1.98",
       "artifactName": "shareit-premium_1.1.98.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "consumedbycode-slopes": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2962,7 +2962,7 @@
       "appVersion": "2026.16",
       "artifactName": "consumedbycode-slopes_2026.16.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "topicfinder-podcastdiscovery": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2971,7 +2971,7 @@
       "appVersion": "4.3.11",
       "artifactName": "topicfinder-podcastdiscovery_4.3.11.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "snow-forecast-snowforecast": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2980,7 +2980,7 @@
       "appVersion": "8.0.8",
       "artifactName": "snow-forecast-snowforecast_8.0.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "social-gamebox": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2989,7 +2989,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "sociallite": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -2998,7 +2998,7 @@
       "appVersion": "2.0.0.59",
       "artifactName": "sociallite_2.0.0.59.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "marsvard-stickermakerforwhatsapp": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3007,7 +3007,7 @@
       "appVersion": "1.0.12-7",
       "artifactName": "marsvard-stickermakerforwhatsapp_1.0.12-7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "file-explorer": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3016,7 +3016,7 @@
       "appVersion": "1.5.6.3",
       "artifactName": "file-explorer_1.5.6.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "makeevapps-tagtracker": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3025,34 +3025,34 @@
       "appVersion": "1.3.5",
       "artifactName": "makeevapps-tagtracker_1.3.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "theathletic": {
       "patchesRepo": "rushiforai/morphe-patches",
-      "patchesTag": "v1.24.0",
-      "packageName": "com.theathletic",
-      "appVersion": "13.153.0",
-      "artifactName": "theathletic_13.153.0.apk",
-      "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
-    },
-    "weather-weather": {
-      "patchesRepo": "rushiforai/morphe-patches",
       "patchesTag": "stable",
-      "packageName": "com.weather.Weather",
+      "packageName": "com.theathletic",
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
+    },
+    "weather-weather": {
+      "patchesRepo": "rushiforai/morphe-patches",
+      "patchesTag": "v1.24.0",
+      "packageName": "com.weather.Weather",
+      "appVersion": "16.26.0",
+      "artifactName": "weather-weather_16.26.0.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "lockdown-weather": {
       "patchesRepo": "rushiforai/morphe-patches",
-      "patchesTag": "v1.24.0",
+      "patchesTag": "stable",
       "packageName": "mobi.lockdown.weather",
-      "appVersion": "2.5.0-6",
-      "artifactName": "lockdown-weather_2.5.0-6.apk",
-      "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "appVersion": "—",
+      "artifactName": "—",
+      "status": "failed",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "gplay-navapp": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3061,7 +3061,7 @@
       "appVersion": "3.6.320",
       "artifactName": "gplay-navapp_3.6.320.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "wallpapers-topwallpapers": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3070,16 +3070,16 @@
       "appVersion": "7.0.1",
       "artifactName": "wallpapers-topwallpapers_7.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "toxly-scanner": {
       "patchesRepo": "rushiforai/morphe-patches",
-      "patchesTag": "v1.24.0",
+      "patchesTag": "stable",
       "packageName": "com.mindful.code.studio.toxly.scanner",
-      "appVersion": "1.20.1",
-      "artifactName": "toxly-scanner_1.20.1.apk",
-      "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "appVersion": "—",
+      "artifactName": "—",
+      "status": "failed",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "remote-control": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3088,7 +3088,7 @@
       "appVersion": "1.8.1",
       "artifactName": "remote-control_1.8.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "ilv-vradio": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3097,7 +3097,7 @@
       "appVersion": "2.9.4",
       "artifactName": "ilv-vradio_2.9.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "vythera-vyxelapps": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3106,7 +3106,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "wallverse-wallpapers": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3115,7 +3115,7 @@
       "appVersion": "4.2",
       "artifactName": "wallverse-wallpapers_4.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "boating-gps": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3124,7 +3124,7 @@
       "appVersion": "5.7.8",
       "artifactName": "boating-gps_5.7.8.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "remi-widget": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3133,7 +3133,7 @@
       "appVersion": "85.1.4",
       "artifactName": "remi-widget_85.1.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "windscribe-vpn": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3142,7 +3142,7 @@
       "appVersion": "4.3.2360",
       "artifactName": "windscribe-vpn_4.3.2360.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "windyty": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3151,7 +3151,7 @@
       "appVersion": "51.0.1",
       "artifactName": "windyty_51.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "accuweather": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3160,7 +3160,7 @@
       "appVersion": "21.1.15-3-rc",
       "artifactName": "accuweather_21.1.15-3-rc.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "teslacoilsw-launcher": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3169,7 +3169,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "acc-free": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3178,7 +3178,7 @@
       "appVersion": "5.22",
       "artifactName": "acc-free_5.22.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "adobe-reader": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3187,7 +3187,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "toneiv-cursor": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3196,7 +3196,7 @@
       "appVersion": "1.11.1",
       "artifactName": "toneiv-cursor_1.11.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "highest-aviate": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3205,7 +3205,7 @@
       "appVersion": "1.1.0-beta.1",
       "artifactName": "highest-aviate_1.1.0-beta.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "darken-bluemusic": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3214,7 +3214,7 @@
       "appVersion": "3.5.0-rc0",
       "artifactName": "darken-bluemusic_3.5.0-rc0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "darken-capod": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3223,7 +3223,7 @@
       "appVersion": "5.2.5-rc0",
       "artifactName": "darken-capod_5.2.5-rc0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "saldous-casetracker": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3232,7 +3232,7 @@
       "appVersion": "5.6.0",
       "artifactName": "saldous-casetracker_5.6.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "budget-tracker-app": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3241,7 +3241,7 @@
       "appVersion": "6.7.2",
       "artifactName": "budget-tracker-app_6.7.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "sp0n-citizen": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3250,7 +3250,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tafayor-hibernator": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3259,7 +3259,7 @@
       "appVersion": "2.57.0",
       "artifactName": "tafayor-hibernator_2.57.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "codium-hydrocoach": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3268,7 +3268,7 @@
       "appVersion": "6.0.3",
       "artifactName": "codium-hydrocoach_6.0.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "changayaf-inmigreat": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3277,7 +3277,7 @@
       "appVersion": "2.3.97",
       "artifactName": "changayaf-inmigreat_2.3.97.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tafayor-killall": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3286,7 +3286,7 @@
       "appVersion": "1.58.0",
       "artifactName": "tafayor-killall_1.58.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mega-privacy": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3295,7 +3295,7 @@
       "appVersion": "16.12(262370820)(dcdf0a7f27)",
       "artifactName": "mega-privacy_16.12-262370820-dcdf0a7f27.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "prog-mikrotik": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3304,7 +3304,7 @@
       "appVersion": "279",
       "artifactName": "prog-mikrotik_279.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "javiersantos-mlmanager": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3313,7 +3313,7 @@
       "appVersion": "5.0",
       "artifactName": "javiersantos-mlmanager_5.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "darken-myperm": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3322,7 +3322,7 @@
       "appVersion": "2.2.2-rc0",
       "artifactName": "darken-myperm_2.2.2-rc0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "faircode-netguard": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3331,7 +3331,7 @@
       "appVersion": "2.337",
       "artifactName": "faircode-netguard_2.337.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "paget96-netspeedindicator": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3340,7 +3340,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "darken-octi": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3349,7 +3349,7 @@
       "appVersion": "1.3.0-rc0",
       "artifactName": "darken-octi_1.3.0-rc0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "otp-octopilauncher": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3358,7 +3358,7 @@
       "appVersion": "1.88",
       "artifactName": "otp-octopilauncher_1.88.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "space-pro": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3367,7 +3367,7 @@
       "appVersion": "4.0.9162",
       "artifactName": "space-pro_4.0.9162.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "broadcastify-citizen": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3376,7 +3376,7 @@
       "appVersion": "1.29.0-260420093",
       "artifactName": "broadcastify-citizen_1.29.0-260420093.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "stealthcopter-portdroid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3385,7 +3385,7 @@
       "appVersion": "1.0.7",
       "artifactName": "stealthcopter-portdroid_1.0.7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "rarlab-rar": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3394,7 +3394,7 @@
       "appVersion": "7.23.build134",
       "artifactName": "rarlab-rar_7.23.build134.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "darken-sdmse": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3403,7 +3403,7 @@
       "appVersion": "2.0.3-rc0",
       "artifactName": "darken-sdmse_2.0.3-rc0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "shexa-permissionmanager": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3412,7 +3412,7 @@
       "appVersion": "3.4.6.2",
       "artifactName": "shexa-permissionmanager_3.4.6.2.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "splitwise-splitwisemobile": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3421,7 +3421,7 @@
       "appVersion": "26.7.3",
       "artifactName": "splitwise-splitwisemobile_26.7.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "search-revolutionv2": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3430,7 +3430,7 @@
       "appVersion": "2.3.3",
       "artifactName": "search-revolutionv2_2.3.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "metalsoft-trackchecker-mobile": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3439,7 +3439,7 @@
       "appVersion": "2.29.3",
       "artifactName": "metalsoft-trackchecker-mobile_2.29.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "turboscan-free": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3448,7 +3448,7 @@
       "appVersion": "1.7.3",
       "artifactName": "turboscan-free_1.7.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "toneiv-ubktouch": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3457,7 +3457,7 @@
       "appVersion": "1.17.11",
       "artifactName": "toneiv-ubktouch_1.17.11.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "regasoftware-udisc": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3466,7 +3466,7 @@
       "appVersion": "24.3.4",
       "artifactName": "regasoftware-udisc_24.3.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "prog-usbhotspot": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3475,7 +3475,7 @@
       "appVersion": "1.7",
       "artifactName": "prog-usbhotspot_1.7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "wolfram-alphapro": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3484,7 +3484,7 @@
       "appVersion": "1.0.8.20260601651",
       "artifactName": "wolfram-alphapro_1.0.8.20260601651.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "thetransitapp-droid": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3493,7 +3493,7 @@
       "appVersion": "6.3.5",
       "artifactName": "thetransitapp-droid_6.3.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "nationaledtech-spinbrowser": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3502,7 +3502,7 @@
       "appVersion": "70.3.0",
       "artifactName": "nationaledtech-spinbrowser_70.3.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "guochao-faceshow": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3511,7 +3511,7 @@
       "appVersion": "3.2.97",
       "artifactName": "guochao-faceshow_3.2.97.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "twtapp": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3520,7 +3520,7 @@
       "appVersion": "3.6.0",
       "artifactName": "twtapp_3.6.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "myanimelist": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3529,7 +3529,7 @@
       "appVersion": "2.3.16",
       "artifactName": "myanimelist_2.3.16.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "uptodown": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3538,7 +3538,7 @@
       "appVersion": "7.37",
       "artifactName": "uptodown_7.37.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "helper-prod": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3547,7 +3547,7 @@
       "appVersion": "2.0.3 (41-d04e542)",
       "artifactName": "helper-prod_2.0.3-41-d04e542.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "malwarebytes-antimalware": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3556,7 +3556,7 @@
       "appVersion": "5.27.0+564",
       "artifactName": "malwarebytes-antimalware_5.27.0+564.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "geniusscan-free": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3565,7 +3565,7 @@
       "appVersion": "7.41.0",
       "artifactName": "geniusscan-free_7.41.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "proton-pass": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3574,7 +3574,7 @@
       "appVersion": "1.41.5",
       "artifactName": "proton-pass_1.41.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "domobile-applockwatcher": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3583,7 +3583,7 @@
       "appVersion": "6.3.3",
       "artifactName": "domobile-applockwatcher_6.3.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "block-juggle": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3592,7 +3592,7 @@
       "appVersion": "10.4.5",
       "artifactName": "block-juggle_10.4.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "anetcapture-mock": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3601,7 +3601,7 @@
       "appVersion": "2.5.2-ad_mob",
       "artifactName": "anetcapture-mock_2.5.2-ad_mob.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "bookkeeping-meow": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3610,7 +3610,7 @@
       "appVersion": "1.9.9",
       "artifactName": "bookkeeping-meow_1.9.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "playit-videoplayer": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3619,7 +3619,7 @@
       "appVersion": "2.7.50.12",
       "artifactName": "playit-videoplayer_2.7.50.12.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "yatrirailways-yatri": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3628,7 +3628,7 @@
       "appVersion": "5.0.6",
       "artifactName": "yatrirailways-yatri_5.0.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "estrongs-pop": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3637,7 +3637,7 @@
       "appVersion": "—",
       "artifactName": "—",
       "status": "failed",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "office-word": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3646,7 +3646,7 @@
       "appVersion": "16.0.20228.20090",
       "artifactName": "office-word_16.0.20228.20090.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "weawow": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3655,7 +3655,7 @@
       "appVersion": "7.1.9",
       "artifactName": "weawow_7.1.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "androholic-amoledpix": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3664,7 +3664,7 @@
       "appVersion": "7.3",
       "artifactName": "androholic-amoledpix_7.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "loseweightappforwomen-womenworkoutathome": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3673,7 +3673,7 @@
       "appVersion": "2.4.0",
       "artifactName": "loseweightappforwomen-womenworkoutathome_2.4.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "heightincreaseexercise-tallerexercise": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3682,7 +3682,7 @@
       "appVersion": "1.1.17",
       "artifactName": "heightincreaseexercise-tallerexercise_1.1.17.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "homeworkouts-noequipment": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3691,7 +3691,7 @@
       "appVersion": "1.7.9",
       "artifactName": "homeworkouts-noequipment_1.7.9.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "female-fitness": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3700,7 +3700,7 @@
       "appVersion": "2.3.5",
       "artifactName": "female-fitness_2.3.5.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "inbound-walk": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3709,7 +3709,7 @@
       "appVersion": "12.3.0",
       "artifactName": "inbound-walk_12.3.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mojofiltermediallc-rpgsoundsystem": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3718,7 +3718,7 @@
       "appVersion": "3.1.17",
       "artifactName": "mojofiltermediallc-rpgsoundsystem_3.1.17.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "urbandroid-kinestop": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3727,7 +3727,7 @@
       "appVersion": "5.6",
       "artifactName": "urbandroid-kinestop_5.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "nytimes-crossword": {
       "patchesRepo": "rushiforai/morphe-patches",
@@ -3736,34 +3736,34 @@
       "appVersion": "6.41.0",
       "artifactName": "nytimes-crossword_6.41.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "google-photos-aurora": {
       "patchesRepo": "k4z3x0r/kazexor-patches",
-      "patchesTag": "v1.159.0",
+      "patchesTag": "v1.163.0",
       "packageName": "com.google.android.apps.photos",
       "appVersion": "8.4.0.1038368332",
       "artifactName": "google-photos-aurora_8.4.0.1038368332.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "lb-lwp-plus": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.lb.lwp_plus",
       "appVersion": "3.83",
       "artifactName": "lb-lwp-plus_3.83.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "yocto-wenote": {
       "patchesRepo": "heval99/Heval-Morphe-Patches",
-      "patchesTag": "v3.5.0",
+      "patchesTag": "v3.6.0",
       "packageName": "com.yocto.wenote",
       "appVersion": "6.95",
       "artifactName": "yocto-wenote_6.95.apk",
       "status": "ready",
-      "updatedAt": "2026-12-20T10:28:39.906Z"
+      "updatedAt": "2026-12-25T10:46:08.451Z"
     },
     "audible": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3772,7 +3772,7 @@
       "appVersion": "26.49.03",
       "artifactName": "audible_26.49.03.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "babbel": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3781,7 +3781,7 @@
       "appVersion": "22.27.0",
       "artifactName": "babbel_22.27.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "beelinguapp": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3790,7 +3790,7 @@
       "appVersion": "3.307",
       "artifactName": "beelinguapp_3.307.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "busuu": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3799,7 +3799,7 @@
       "appVersion": "32.53.0(1835651)",
       "artifactName": "busuu_32.53.0-1835651.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "deepl": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3808,7 +3808,7 @@
       "appVersion": "26.50",
       "artifactName": "deepl_26.50.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "hellotalk": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3817,7 +3817,7 @@
       "appVersion": "6.4.70",
       "artifactName": "hellotalk_6.4.70.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "kaloricke-tabulky": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3826,7 +3826,7 @@
       "appVersion": "3.14.72",
       "artifactName": "kaloricke-tabulky_3.14.72.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "lingq": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3835,7 +3835,7 @@
       "appVersion": "7.0.39",
       "artifactName": "lingq_7.0.39.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mimo": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3844,7 +3844,7 @@
       "appVersion": "9.42",
       "artifactName": "mimo_9.42.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "obsidian": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3853,7 +3853,7 @@
       "appVersion": "1.15.1",
       "artifactName": "obsidian_1.15.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "stats-fm": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3862,7 +3862,7 @@
       "appVersion": "2.18.0",
       "artifactName": "stats-fm_2.18.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "udemy": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3871,7 +3871,7 @@
       "appVersion": "9.77.1",
       "artifactName": "udemy_9.77.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "wikipedia": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3880,7 +3880,7 @@
       "appVersion": "50622-r-2026-12-02",
       "artifactName": "wikipedia_50622-r-2026-12-02.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "9gag": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3889,7 +3889,7 @@
       "appVersion": "8.30.07",
       "artifactName": "9gag_8.30.07.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "bandcamp": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3898,7 +3898,7 @@
       "appVersion": "3.3.6",
       "artifactName": "bandcamp_3.3.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "booking": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3907,7 +3907,7 @@
       "appVersion": "71.6",
       "artifactName": "booking_71.6.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "imdb": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3916,7 +3916,7 @@
       "appVersion": "9.3.7.109370600",
       "artifactName": "imdb_9.3.7.109370600.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "indeed": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3925,7 +3925,7 @@
       "appVersion": "307.0.0",
       "artifactName": "indeed_307.0.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "mcpedl": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3934,7 +3934,7 @@
       "appVersion": "2.4.7",
       "artifactName": "mcpedl_2.4.7.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "photoroom": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3943,7 +3943,7 @@
       "appVersion": "2026.51.02",
       "artifactName": "photoroom_2026.51.02.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "quora": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3952,7 +3952,7 @@
       "appVersion": "3.2.47",
       "artifactName": "quora_3.2.47.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "simkl": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3961,7 +3961,7 @@
       "appVersion": "1.6.1",
       "artifactName": "simkl_1.6.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "steam": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3970,7 +3970,7 @@
       "appVersion": "3.10.14",
       "artifactName": "steam_3.10.14.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "steam-chat": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3979,7 +3979,7 @@
       "appVersion": "1.1",
       "artifactName": "steam-chat_1.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "vsco": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3988,7 +3988,7 @@
       "appVersion": "508",
       "artifactName": "vsco_508.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "yalla-shoot": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -3997,7 +3997,7 @@
       "appVersion": "6.0.15",
       "artifactName": "yalla-shoot_6.0.15.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "youtube-kids": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4006,7 +4006,7 @@
       "appVersion": "11.47.542",
       "artifactName": "youtube-kids_11.47.542.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "1dm": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4015,7 +4015,7 @@
       "appVersion": "21.0",
       "artifactName": "1dm_21.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "files-by-google": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4024,7 +4024,7 @@
       "appVersion": "1.13615.1043354034.0-release",
       "artifactName": "files-by-google_1.13615.1043354034.0-release.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "getcontact": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4033,7 +4033,7 @@
       "appVersion": "8.19.0",
       "artifactName": "getcontact_8.19.0.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "google-drive": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4042,16 +4042,16 @@
       "appVersion": "2.26.492.0.all.alldpi",
       "artifactName": "google-drive_2.26.492.0.all.alldpi.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "google-health": {
       "patchesRepo": "JoFSlash/morphe-patches",
       "patchesTag": "v1.17.1",
       "packageName": "com.fitbit.FitbitMobile",
-      "appVersion": "5.13.health-mobile-1104148438-1023845615",
-      "artifactName": "google-health_5.13.health-mobile-1104148438-1023845615.apk",
+      "appVersion": "5.14.health-mobile-1104154603-1032483574",
+      "artifactName": "google-health_5.14.health-mobile-1104154603-1032483574.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "kmplayer": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4060,7 +4060,7 @@
       "appVersion": "46.04.235",
       "artifactName": "kmplayer_46.04.235.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "memento": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4069,7 +4069,7 @@
       "appVersion": "6.0.1",
       "artifactName": "memento_6.0.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "pikpak": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4078,7 +4078,7 @@
       "appVersion": "2.7.1",
       "artifactName": "pikpak_2.7.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "soul-browser": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4087,7 +4087,7 @@
       "appVersion": "1.4.86",
       "artifactName": "soul-browser_1.4.86.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "stremio": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4096,7 +4096,7 @@
       "appVersion": "1.6.13",
       "artifactName": "stremio_1.6.13.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tapo": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4105,7 +4105,7 @@
       "appVersion": "3.23.510",
       "artifactName": "tapo_3.23.510.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "tdm": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4114,16 +4114,16 @@
       "appVersion": "2.2.4",
       "artifactName": "tdm_2.2.4.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "thecryptoapp": {
       "patchesRepo": "JoFSlash/morphe-patches",
       "patchesTag": "v1.17.1",
       "packageName": "com.crypter.cryptocyrrency",
-      "appVersion": "4.0.5",
-      "artifactName": "thecryptoapp_4.0.5.apk",
+      "appVersion": "4.1.1",
+      "artifactName": "thecryptoapp_4.1.1.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     },
     "yahoo-mail": {
       "patchesRepo": "JoFSlash/morphe-patches",
@@ -4132,7 +4132,52 @@
       "appVersion": "26.49.3",
       "artifactName": "yahoo-mail_26.49.3.apk",
       "status": "ready",
-      "updatedAt": "2026-12-22T21:58:43.120Z"
+      "updatedAt": "2026-12-25T10:46:08.452Z"
+    },
+    "lemurbrowser-exts": {
+      "patchesRepo": "heval99/Heval-Morphe-Patches",
+      "patchesTag": "v3.6.0",
+      "packageName": "com.lemurbrowser.exts",
+      "appVersion": "2.7.6.049",
+      "artifactName": "lemurbrowser-exts_2.7.6.049.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-25T10:46:08.451Z"
+    },
+    "music-bitchord": {
+      "patchesRepo": "Hexclyde/bitchord-morphe-patches",
+      "patchesTag": "stable",
+      "packageName": "com.music.bitchord",
+      "appVersion": "—",
+      "artifactName": "—",
+      "status": "failed",
+      "updatedAt": "2026-12-25T10:46:08.451Z"
+    },
+    "overdevs-at4k": {
+      "patchesRepo": "saieshshirodkar/saiesh-morphe-patches",
+      "patchesTag": "stable",
+      "packageName": "com.overdevs.at4k",
+      "appVersion": "—",
+      "artifactName": "—",
+      "status": "failed",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
+    },
+    "nicedayapps-iss-free": {
+      "patchesRepo": "saieshshirodkar/saiesh-morphe-patches",
+      "patchesTag": "v1.0.7",
+      "packageName": "com.nicedayapps.iss_free",
+      "appVersion": "8.5.3",
+      "artifactName": "nicedayapps-iss-free_8.5.3.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
+    },
+    "spocky-projengmenu": {
+      "patchesRepo": "saieshshirodkar/saiesh-morphe-patches",
+      "patchesTag": "v1.0.7",
+      "packageName": "com.spocky.projengmenu",
+      "appVersion": "4.71",
+      "artifactName": "spocky-projengmenu_4.71.apk",
+      "status": "ready",
+      "updatedAt": "2026-12-25T10:46:08.452Z"
     }
   }
 }
