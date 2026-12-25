@@ -20,10 +20,10 @@
       "artifact": "reddit_2026.40.0.apk"
     },
     "google-photos": {
-      "appVersion": "7.92.0.977185651",
+      "appVersion": "8.2.1.1030128190",
       "patchesRepo": "RookieEnough/De-Vanced",
-      "patchesTag": "v1.6.6",
-      "artifact": "google-photos_7.92.0.977185651.apk"
+      "patchesTag": "v1.7.0",
+      "artifact": "google-photos_8.2.1.1030128190.apk"
     },
     "truecaller": {
       "appVersion": "26.49.9",
