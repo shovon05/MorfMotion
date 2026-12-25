@@ -547,6 +547,24 @@ try {
   });
   assert.match(mightymichReleaseCheck.stderr, /missing result JSON/i, `mightymich release-check failed unexpectedly: ${mightymichReleaseCheck.stderr}`);
 
+  // Smoke-test builder-common.generateReleaseNotes() with and without patchesSources
+  // to catch ReferenceErrors before CI fails after a full APK build.
+  const builderCommon = await import(pathToFileURL(join(root, 'scripts/builder-common.mjs')).href);
+  const notesTmpDir = mkdtempSync(join(tmpdir(), 'morfmotion-notes-'));
+  try {
+    builderCommon.generateReleaseNotes({
+      root: notesTmpDir,
+      heading: 'Test Builder Release',
+      patchesRepo: 'RookieEnough/De-Vanced',
+      patchesSources: [{ label: 'De-Vanced', repo: 'RookieEnough/De-Vanced', tag: 'v1.7.0' }],
+    });
+    const generated = readFileSync(join(notesTmpDir, 'release-notes.md'), 'utf8');
+    assert.ok(generated.includes('## Test Builder Release'), 'generateReleaseNotes must render heading');
+    assert.ok(generated.includes('RookieEnough/De-Vanced `v1.7.0`'), 'generateReleaseNotes must resolve patchesSources tag');
+  } finally {
+    rmSync(notesTmpDir, { recursive: true, force: true });
+  }
+
   const redditFix = await import(pathToFileURL(join(root, 'scripts/reddit-dex-fix.mjs')).href);
   const legacyRedditOpts = [
     { meta: { source: 'legacy' }, patches: { 'Change installer source': { enabled: false } } },

@@ -213,18 +213,27 @@ export function generateReleaseNotes({ root, heading, patchesRepo, patchesSource
   const ghRepo = process.env.GITHUB_REPOSITORY || DEFAULT_REPO;
   const microgUrl = microgDirectDownloadUrl({ repo: ghRepo, root });
   const releaseTag = process.env.RELEASE_TAG || "auto-release";
-  const primarySource = Array.isArray(patchSources) && patchSources.length
-    ? patchSources[0]
+  const primarySource = Array.isArray(patchesSources) && patchesSources.length
+    ? patchesSources[0]
     : { repo: patchesRepo };
-  let primaryTag = process.env.PATCHES_VERSION || "stable";
-  let primaryUrl = `https://github.com/${primarySource.repo}/releases`;
+  let primaryTag = primarySource.tag
+    || (primarySource.envVar && process.env[primarySource.envVar])
+    || (primarySource.configKey && patchVersionsConfig[primarySource.configKey])
+    || process.env.PATCHES_VERSION
+    || "stable";
+  let primaryUrl = primarySource.url || `https://github.com/${primarySource.repo}/releases`;
+  const primaryMetaPath = primarySource.metaFile ? join(root, primarySource.metaFile) : join(root, ".cache/tools/patches.json");
   try {
-    const pm = JSON.parse(fs.readFileSync(join(root, ".cache/tools/patches.json"), "utf8"));
-    if (metaMatchesRepo(pm, primarySource.repo)) {
+    const pm = JSON.parse(fs.readFileSync(primaryMetaPath, "utf8"));
+    if (!primarySource.repo || metaMatchesRepo(pm, primarySource.repo)) {
       primaryTag = pm.tag || primaryTag;
       primaryUrl = pm.url || `https://github.com/${primarySource.repo}/releases/tag/${encodeURIComponent(primaryTag)}`;
     }
-  } catch {}
+  } catch {
+    if (primaryTag && !["latest", "stable"].includes(primaryTag.toLowerCase())) {
+      primaryUrl = `https://github.com/${primarySource.repo}/releases/tag/${encodeURIComponent(primaryTag)}`;
+    }
+  }
 
   for (const app of Object.values(apps).sort((a, b) => a.label.localeCompare(b.label))) {
     if (app.standard) {
