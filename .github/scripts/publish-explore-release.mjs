@@ -8,16 +8,15 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CATALOG_SITE_URL,
+  COMMUNITY_TABLE_HEADER,
   DEFAULT_REPO,
-  RELEASE_TABLE_HEADER,
   REPO_ROOT,
   TRACK_A_TAG,
   cleanAppDescription,
   cleanTableText,
   fmtUtcDate,
-  formatAppRowHtml,
-  formatCompactAppRow,
   formatPatchTagLink,
+  formatSimplifiedCommunityRow,
   microgDirectDownloadUrl,
   officialAppUrl,
   presetBlobUrl,
@@ -25,11 +24,15 @@ import {
 
 export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
   const byLabel = new Map();
+  const byPkg = new Map();
   for (const s of specs) {
     if (s?.label) byLabel.set(s.label, s);
     if (s?.clonedAppName) byLabel.set(s.clonedAppName, s);
+    if (s?.clonedPackageName) byPkg.set(s.clonedPackageName, s);
+    if (s?.packageName && !byPkg.has(s.packageName)) byPkg.set(s.packageName, s);
   }
   const assetById = new Map();
+  const assetSet = new Set(existingAssets.map((a) => String(a)));
   for (const a of existingAssets) {
     const m = String(a).match(/^([a-z0-9-]+)[-_]/i);
     if (m) assetById.set(m[1].toLowerCase(), a);
@@ -37,6 +40,39 @@ export function parseExistingReadyRows(body, specs = [], existingAssets = []) {
   const records = [];
   for (const line of String(body || '').split('\n')) {
     if (!line.startsWith('|')) continue;
+    // Simplified 4-column community format: App | Version | Patch | Download
+    const simplifiedLine = line.split('|').slice(1, -1).map((c) => c.trim());
+    if (simplifiedLine.length === 4 && simplifiedLine[3].includes('/releases/download/')) {
+      const boldM = simplifiedLine[0].match(/\*\*([^*]+)\*\*/);
+      const pkgM = simplifiedLine[0].match(/`([^`]+)`/);
+      const pkg = pkgM ? pkgM[1] : '';
+      const spec = (pkg && byPkg.get(pkg)) || (boldM && byLabel.get(boldM[1]));
+      if (!spec || records.some((r) => r.id === spec.id)) continue;
+      const dlM = simplifiedLine[3].match(/\[[^\]]+\]\((https?:\/\/[^)]+)\)/);
+      const artifact = dlM ? decodeURIComponent(basename(new URL(dlM[1]).pathname)) : '';
+      if (!artifact || !assetSet.has(artifact)) continue;
+      const verM = simplifiedLine[1].match(/`([^`]+)`/);
+      const patchM = simplifiedLine[2].match(/\[[^\]]+`([^`]+)`\]\((https?:[^)]+)\)/);
+      records.push({
+        id: spec.id,
+        label: spec.label,
+        packageName: spec.packageName,
+        effectivePackageName: spec.clonedPackageName || spec.packageName,
+        patchesRepo: spec.patchesRepo,
+        patchesTag: patchM ? patchM[1] : 'stable',
+        patchesUrl: patchM ? patchM[2] : `https://github.com/${spec.patchesRepo}/releases`,
+        appVersion: verM ? verM[1] : '—',
+        artifactName: artifact,
+        appliedCount: undefined,
+        failedCount: undefined,
+        microgRequired: Boolean(spec.microgRequired),
+        notes: cleanAppDescription(spec.notes || ''),
+        status: 'ready',
+        builtAt: null,
+      });
+      continue;
+    }
+
     const boldM = line.match(/\*\*([^*]+)\*\*/) || line.match(/<strong>([^<]+)<\/strong>/);
     if (!boldM) continue;
     const spec = byLabel.get(boldM[1]);
@@ -293,12 +329,11 @@ export function buildExploreReleaseNotes({
     return h;
   };
 
-  const renderRichRow = (item) => {
+  const renderSimplifiedRow = (item) => {
     const downloadUrl = item.artifactName && item.artifactName !== '—'
       ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
       : '';
-    return formatAppRowHtml({
-      id: item.id,
+    return formatSimplifiedCommunityRow({
       label: item.label,
       packageName: item.packageName,
       effectivePackageName: item.effectivePackageName,
@@ -306,45 +341,11 @@ export function buildExploreReleaseNotes({
       patchesRepo: item.patchesRepo,
       patchesTag: item.patchesTag,
       patchesUrl: item.patchesUrl,
-      appliedCount: item.appliedCount,
-      failedCount: item.failedCount,
-      builtAt: item.builtAt,
       downloadUrl,
-      description: item.notes || item.shortDescription || '',
-      microgRequired: Boolean(item.microgRequired),
-      microgUrl: resolvedMicrogUrl,
-      repo: repoSlug,
-      root: REPO_ROOT,
-      iconSize: 36,
-    });
-  };
-
-  const renderCompactRow = (item) => {
-    const downloadUrl = item.artifactName && item.artifactName !== '—'
-      ? `https://github.com/${repoSlug}/releases/download/${tag}/${encodeURIComponent(item.artifactName)}`
-      : '';
-    return formatCompactAppRow({
-      id: item.id,
-      label: item.label,
-      packageName: item.packageName,
-      effectivePackageName: item.effectivePackageName,
-      version: item.appVersion || '—',
-      patchesRepo: item.patchesRepo,
-      patchesTag: item.patchesTag,
-      patchesUrl: item.patchesUrl,
-      appliedCount: item.appliedCount,
-      failedCount: item.failedCount,
-      downloadUrl,
-      description: item.notes || item.shortDescription || '',
-      microgRequired: Boolean(item.microgRequired),
-      microgUrl: resolvedMicrogUrl,
-      repo: repoSlug,
-      root: REPO_ROOT,
     });
   };
 
   const renderSection = ({
-    richCurated = true,
     compactSha = false,
     compactExcluded = false,
     maxCuratedRows = curated.length,
@@ -356,9 +357,9 @@ export function buildExploreReleaseNotes({
       const shownCurated = curated.slice(0, maxCuratedRows);
       if (shownCurated.length) {
         lines.push(`## Curated Highlights (${shownCurated.length === curated.length ? curated.length : `${shownCurated.length} of ${curated.length}`})`, '');
-        lines.push(...RELEASE_TABLE_HEADER);
+        lines.push(...COMMUNITY_TABLE_HEADER);
         for (const item of shownCurated) {
-          lines.push(richCurated ? renderRichRow(item) : renderCompactRow(item));
+          lines.push(renderSimplifiedRow(item));
         }
         lines.push('');
       }
@@ -372,8 +373,8 @@ export function buildExploreReleaseNotes({
       const shown = community.slice(0, maxCommunityRows);
       if (shown.length) {
         lines.push(`## All Community Targets (${shown.length === community.length ? community.length : `${shown.length} of ${community.length}`})`, '');
-        lines.push(...RELEASE_TABLE_HEADER);
-        for (const item of shown) lines.push(renderCompactRow(item));
+        lines.push(...COMMUNITY_TABLE_HEADER);
+        for (const item of shown) lines.push(renderSimplifiedRow(item));
         lines.push('');
       }
       if (shown.length < community.length) {
@@ -414,43 +415,37 @@ export function buildExploreReleaseNotes({
     return lines.join('\n').trim() + '\n';
   };
 
-  // Preserve rich HTML cards for all curated highlights first; only compact
-  // auto-discovered rows when necessary to stay safely under GitHub's cap.
   const stages = [
-    { richCurated: true, compactSha: false, compactExcluded: false },
-    { richCurated: true, compactSha: true, compactExcluded: false },
-    { richCurated: true, compactSha: true, compactExcluded: true },
-    { richCurated: false, compactSha: true, compactExcluded: true },
+    { compactSha: false, compactExcluded: false },
+    { compactSha: true, compactExcluded: false },
+    { compactSha: true, compactExcluded: true },
   ];
   for (const opts of stages) {
     const candidate = renderSection(opts);
     if (candidate.length <= maxChars) return candidate;
   }
 
-  // Keep rich curated highlights if they fit with 0+ community rows.
-  for (const richCurated of [true, false]) {
-    let lo = 0;
-    let hi = community.length;
-    let best = '';
-    while (lo <= hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const candidate = renderSection({ richCurated, compactSha: true, compactExcluded: true, maxCommunityRows: mid });
-      if (candidate.length <= maxChars) {
-        best = candidate;
-        lo = mid + 1;
-      } else {
-        hi = mid - 1;
-      }
-    }
-    if (best) return best;
-  }
-
   let lo = 0;
-  let hi = curated.length;
-  let bestCurated = renderSection({ richCurated: false, compactSha: true, compactExcluded: true, maxCuratedRows: 0, maxCommunityRows: 0 });
+  let hi = community.length;
+  let best = '';
   while (lo <= hi) {
     const mid = Math.floor((lo + hi) / 2);
-    const candidate = renderSection({ richCurated: false, compactSha: true, compactExcluded: true, maxCuratedRows: mid, maxCommunityRows: 0 });
+    const candidate = renderSection({ compactSha: true, compactExcluded: true, maxCommunityRows: mid });
+    if (candidate.length <= maxChars) {
+      best = candidate;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  if (best) return best;
+
+  lo = 0;
+  hi = curated.length;
+  let bestCurated = renderSection({ compactSha: true, compactExcluded: true, maxCuratedRows: 0, maxCommunityRows: 0 });
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const candidate = renderSection({ compactSha: true, compactExcluded: true, maxCuratedRows: mid, maxCommunityRows: 0 });
     if (candidate.length <= maxChars) {
       bestCurated = candidate;
       lo = mid + 1;

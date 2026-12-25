@@ -362,6 +362,42 @@ export const RELEASE_TABLE_HEADER = [
   "| :--- | :--- | :--- | :--- |",
 ];
 
+export const COMMUNITY_TABLE_HEADER = [
+  "| App | Version | Patch | Download |",
+  "| :--- | :--- | :--- | :--- |",
+];
+
+// Strip repo/clone suffixes like "(Hush Clone)" or "(JoFSlash)" so the
+// simplified community table shows the clean official app name.
+export function cleanOfficialAppName(rawLabel) {
+  return cleanTableText(rawLabel)
+    .replace(/\s*\([^)]*\)\s*$/, "")
+    .trim() || cleanTableText(rawLabel);
+}
+
+// Simplified 4-column Markdown row for Community Builds (explore-release):
+// Official App Name + package name | App Version | Patch Name + Version | Direct Download Link.
+export function formatSimplifiedCommunityRow({
+  label,
+  packageName,
+  effectivePackageName,
+  version,
+  patchesRepo,
+  patchesTag,
+  patchesUrl,
+  downloadUrl,
+}) {
+  const displayName = cleanOfficialAppName(label);
+  const displayPkg = effectivePackageName || packageName || "";
+  const appCell = displayPkg
+    ? `**${displayName}**<br>\`${displayPkg}\``
+    : `**${displayName}**`;
+  const verCell = `\`${version || "—"}\``;
+  const patchCell = formatPatchTagLink(patchesRepo, patchesTag, patchesUrl);
+  const downloadCell = downloadUrl ? `[Download APK](${downloadUrl})` : "—";
+  return `| ${appCell} | ${verCell} | ${patchCell} | ${downloadCell} |`;
+}
+
 // Embed/extract lossless per-app JSON metadata inside HTML comments so
 // incremental Track A single-builder updates can merge into ONE single table
 // without losing sibling rows or duplicating sections.

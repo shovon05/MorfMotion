@@ -102,6 +102,42 @@ export function slugifyAppId(packageName, fallback = "app") {
   return clean || "community-app";
 }
 
+export function extractPatchReposFromAwesomeSources(
+  sourcesJson,
+  reposJson,
+  { minStars = 15, maxRepos = 120 } = {},
+) {
+  if (!sourcesJson || typeof sourcesJson !== "object" || !reposJson || typeof reposJson !== "object") {
+    return [];
+  }
+  const byRepo = new Map();
+  for (const [url, meta] of Object.entries(sourcesJson)) {
+    if (meta?.disabled) continue;
+    if (typeof url !== "string" || !url.startsWith("https://github.com/")) continue;
+    const id = meta?.id;
+    const entry = id ? reposJson[id] : null;
+    const repo = String(entry?.repo || "").replace(/\.git$/i, "").trim();
+    if (!repo || !repo.includes("/")) continue;
+    const low = repo.toLowerCase();
+    const name = low.split("/")[1] || "";
+    if (
+      low.startsWith("morpheapp/")
+      || low.includes("awesome-morphe")
+      || /morphe-(cli|manager|api|sdk|website|docs)$/.test(name)
+      || /(^|-)revanced-patches/.test(name)
+      || ["website", "docs", "homebrew-tap"].includes(name)
+    ) continue;
+    const stars = Number(entry?.stars || 0);
+    if (stars < minStars) continue;
+    const prev = byRepo.get(repo);
+    if (!prev || stars > prev) byRepo.set(repo, stars);
+  }
+  return [...byRepo.entries()]
+    .sort((a, b) => (b[1] - a[1]) || a[0].localeCompare(b[0]))
+    .slice(0, Math.max(1, maxRepos))
+    .map(([repo]) => repo);
+}
+
 export function extractPatchReposFromAwesomeReadme(markdown) {
   // The awesome-morphe list is the approval source: accept every repo it
   // links (official Morphe tooling excluded). Whether a repo really ships
@@ -166,6 +202,19 @@ export async function discoverCommunityUpdates({
   const knownPackages = new Set(specs.map((s) => s.packageName));
 
   if (enableRemoteDiscovery) {
+    // Primary source: awesome-morphe structured registry (data/sources.json + data/repos.json).
+    // README.md no longer lists individual patch bundles.
+    try {
+      const [sourcesJson, reposJson] = await Promise.all([
+        fetchJson("https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/sources.json"),
+        fetchJson("https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/data/repos.json"),
+      ]);
+      for (const repo of extractPatchReposFromAwesomeSources(sourcesJson, reposJson)) {
+        knownRepos.add(repo);
+      }
+    } catch {
+      // Non-fatal: fall back to README.md links and already-known repositories.
+    }
     try {
       const readme = await fetchText("https://raw.githubusercontent.com/nvbangg/awesome-morphe/main/README.md");
       for (const repo of extractPatchReposFromAwesomeReadme(readme)) {

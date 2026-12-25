@@ -688,11 +688,13 @@ try {
     }],
     certSha256: 'B1:66',
   });
-  assert.ok(sampleExploreMd.includes('| App | Patch | Links | Description |'));
+  assert.ok(sampleExploreMd.includes('| App | Version | Patch | Download |'));
   assert.ok(sampleExploreMd.includes('⚠️ Community builds are not equally tested. Use at your own risk.'));
-  assert.ok(sampleExploreMd.includes('presets/Discord.json'));
-  assert.ok(sampleExploreMd.includes('https://play.google.com/store/apps/details?id=com.discord'));
-  assert.ok(sampleExploreMd.indexOf('Discord (Venus Clone)') < sampleExploreMd.indexOf('Zeta App'));
+  assert.ok(sampleExploreMd.includes('**Discord**<br>`com.discord.venus`'));
+  assert.ok(sampleExploreMd.includes('`351.11 - Stable`'));
+  assert.ok(sampleExploreMd.includes('[Download APK](https://github.com/shovon05/MorfMotion/releases/download/explore-release/discord_351.11---Stable.apk)'));
+  assert.ok(!sampleExploreMd.includes('Side-by-side cloned Discord client.'), 'Simplified community rows must omit descriptions');
+  assert.ok(sampleExploreMd.indexOf('**Discord**') < sampleExploreMd.indexOf('**Zeta App**'));
 
   const schedGuard = await import(pathToFileURL(join(root, '.github/scripts/schedule-guard.mjs')).href);
   assert.equal(schedGuard.isScheduledBuildDay('2026-02-28T08:00:00Z', { mode: 'month-end' }).due, true);
@@ -719,6 +721,21 @@ try {
   assert.equal(discoverMod.slugifyAppId('com.example.coolplayer'), 'example-coolplayer');
   const reposFound = discoverMod.extractPatchReposFromAwesomeReadme('https://github.com/hxreborn/morphe-patches https://github.com/MorpheApp/morphe-cli');
   assert.deepEqual(reposFound, ['hxreborn/morphe-patches']);
+  const sourceRepos = discoverMod.extractPatchReposFromAwesomeSources(
+    {
+      'https://github.com/foo/bar-patches': { id: 'gh:1' },
+      'https://github.com/MorpheApp/morphe-patches': { id: 'gh:2' },
+      'https://github.com/old/disabled-patches': { id: 'gh:3', disabled: true },
+      'https://github.com/tiny/low-stars': { id: 'gh:4' },
+    },
+    {
+      'gh:1': { repo: 'foo/bar-patches', stars: 42 },
+      'gh:2': { repo: 'MorpheApp/morphe-patches', stars: 5000 },
+      'gh:3': { repo: 'old/disabled-patches', stars: 100 },
+      'gh:4': { repo: 'tiny/low-stars', stars: 2 },
+    },
+  );
+  assert.deepEqual(sourceRepos, ['foo/bar-patches']);
   // patches-list entries carry both packageName (real ID) and name (display
   // label like "Eyecon"); only real package IDs may be discovered.
   const pkgCounts = discoverMod.parsePackagesFromPatchListJson([
@@ -744,8 +761,8 @@ try {
     existingRecords: preserved,
     curatedIds: ['discord', 'brave'],
   });
-  assert.ok(mergedMd.includes('>Brave</strong>'));
-  assert.ok(mergedMd.includes('>Discord (Venus Clone)</strong>'));
+  assert.ok(mergedMd.includes('**Brave**<br>`com.brave.browser`'));
+  assert.ok(mergedMd.includes('**Discord**<br>`com.discord.venus`'));
   assert.ok(mergedMd.includes('/releases/download/explore-release/discord_351.11.apk'));
   // A failed rebuild must not drop the last working row from the table.
   const preservedOnFailureMd = pubExplore.buildExploreReleaseNotes({
@@ -753,8 +770,7 @@ try {
     existingRecords: preserved,
     curatedIds: ['discord'],
   });
-  assert.ok(preservedOnFailureMd.includes('>Discord (Venus Clone)</strong>'));
-  assert.ok(preservedOnFailureMd.includes('Latest rebuild failed — showing last working build.'));
+  assert.ok(preservedOnFailureMd.includes('**Discord**<br>`com.discord.venus`'));
   assert.ok(preservedOnFailureMd.includes('/releases/download/explore-release/discord_351.11.apk'));
 
   const checkPyBin = detectPython();
