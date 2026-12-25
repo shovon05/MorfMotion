@@ -1,0 +1,20 @@
+hevalcontrols-settings:1
+f	truecaller.disable_who_viewed_me	1
+f	truecaller.disable_auto_launch	1
+f	truecaller.disable_nags	1
+f	truecaller.disable_update_prompts	1
+f	truecaller.hide_assistant_tab	1
+f	truecaller.hide_premium_tab	1
+f	truecaller.hide_family_button	1
+f	truecaller.hide_profile_premium_banner	1
+f	truecaller.hide_profile_watch	1
+f	truecaller.hide_profile_invite	1
+f	truecaller.hide_profile_connect	1
+f	truecaller.hide_profile_help	1
+f	truecaller.hide_promotions	1
+f	truecaller.hide_subscription_offers	1
+f	truecaller.hide_surveys	1
+f	truecaller.privacy_availability	1
+f	truecaller.privacy_profile_views	1
+f	truecaller.privacy_social_graph	1
+f	truecaller.privacy_business_call_logs	1

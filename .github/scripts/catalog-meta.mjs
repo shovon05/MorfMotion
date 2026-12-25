@@ -26,6 +26,7 @@ export const PRESET_FILES = {
   youtube: "YouTube.txt",
   "youtube-music": "Music.txt",
   reddit: "Reddit.txt",
+  truecaller: "Truecaller.txt",
   discord: "Discord.json",
 };
 
