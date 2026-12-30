@@ -22,7 +22,7 @@
     "google-photos": {
       "appVersion": "8.2.1.1030128190",
       "patchesRepo": "RookieEnough/De-Vanced",
-      "patchesTag": "v1.7.0",
+      "patchesTag": "v2.0.0",
       "artifact": "google-photos_8.2.1.1030128190.apk"
     },
     "truecaller": {
