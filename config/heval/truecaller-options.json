@@ -2,9 +2,9 @@
     {
         "meta": {
             "created_at": "2026-12-06T17:21:30.544211Z",
-            "updated_at": "2026-12-25T08:58:36.434202632Z",
+            "updated_at": "2026-12-30T22:59:51.884554498Z",
             "source": "patches.mpp",
-            "sha256": "62d6ce436f23a1b6360d7352144c4a9bf050582e4d90ee74469680770afbd888"
+            "sha256": "63c2572dd89b5d08246acbda0e7f8376805d2dd380682552c153fa1fe0e8a9f5"
         },
         "patches": {
             "Remove screenshot restriction": {
@@ -20,6 +20,9 @@
                 "enabled": true
             },
             "Patch settings": {
+                "enabled": true
+            },
+            "Group calls": {
                 "enabled": true
             },
             "Hide after-call screen for contacts": {
@@ -91,6 +94,9 @@
             "Show caller number in call log": {
                 "enabled": false
             },
+            "Show the time on older calls": {
+                "enabled": true
+            },
             "Swap call answer and decline buttons": {
                 "enabled": false
             },
@@ -104,6 +110,9 @@
                 "enabled": true
             },
             "Disable auto-launch": {
+                "enabled": true
+            },
+            "Block number patterns": {
                 "enabled": true
             },
             "Hide poor network warning": {
@@ -131,6 +140,9 @@
                 "enabled": true
             },
             "Hide ad controls in Privacy Center": {
+                "enabled": true
+            },
+            "Hide in recent apps": {
                 "enabled": true
             },
             "Privacy defaults": {

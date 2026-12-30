@@ -2,9 +2,9 @@
     {
         "meta": {
             "created_at": "2026-12-06T17:21:53.750418Z",
-            "updated_at": "2026-12-25T08:58:38.192456399Z",
+            "updated_at": "2026-12-30T22:59:53.864228897Z",
             "source": "patches.mpp",
-            "sha256": "b8653146bb41ca21269c79bcc93ff466f98b19064dabb84c89e5ad7c6fe5403a"
+            "sha256": "93a7b2effe4bdc76770759feb085d9be3245381b4e959e0f0a7b01971eab9876"
         },
         "patches": {
             "Fix video engine on re-sign": {
