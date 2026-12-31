@@ -1,11 +1,11 @@
 {
-  "recordedAt": "2026-12-30",
+  "recordedAt": "2026-12-31",
   "apps": {
     "youtube": {
-      "appVersion": "21.23.492",
+      "appVersion": "21.35.448",
       "patchesRepo": "MorpheApp/morphe-patches",
       "patchesTag": "v2.8.0",
-      "artifact": "youtube_21.23.492.apk"
+      "artifact": "youtube_21.35.448.apk"
     },
     "youtube-music": {
       "appVersion": "9.35.54",
