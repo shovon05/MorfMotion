@@ -4563,6 +4563,34 @@
       "notes": "Auto-discovered from saieshshirodkar/saiesh-morphe-patches (v1.0.7, 1 patch(es)).",
       "optionOverrides": {},
       "autoDiscovered": true
+    },
+    {
+      "id": "chess",
+      "label": "Chess (Showshin)",
+      "batch": "community-auto-showshin",
+      "category": "Auto-Discovered Community",
+      "packageName": "com.chess",
+      "patchesRepo": "Showshin/Showshin-Patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from Showshin/Showshin-Patches (v1.26.2, 34 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
+    },
+    {
+      "id": "simple-felicity",
+      "label": "Simple Felicity (heval99)",
+      "batch": "community-auto-heval99-5",
+      "category": "Auto-Discovered Community",
+      "packageName": "app.simple.felicity",
+      "patchesRepo": "heval99/Heval-Morphe-Patches",
+      "apkmirrorType": "bundle",
+      "apkmirrorDpi": "any",
+      "microgRequired": false,
+      "notes": "Auto-discovered from heval99/Heval-Morphe-Patches (v4.0.0, 1 patch(es)).",
+      "optionOverrides": {},
+      "autoDiscovered": true
     }
   ]
 }
